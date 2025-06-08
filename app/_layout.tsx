@@ -3,11 +3,12 @@ import '@/i18n';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import 'react-native-reanimated';
 import '../app/global.css';
+import { getCurrentUser } from '../lib/appwrite';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -15,9 +16,28 @@ export default function RootLayout() {
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
   const [queryClient] = React.useState(() => new QueryClient());
+  const [authChecked, setAuthChecked] = React.useState(false);
+  const router = useRouter();
+  const segments = useSegments();
 
-  if (!loaded) {
-    // Async font loading only occurs in development.
+  React.useEffect(() => {
+    // Only check auth for non-(auth) routes
+    const inAuth = segments[0] === '(auth)';
+    if (!inAuth) {
+      getCurrentUser().then(user => {
+        if (!user) {
+          router.replace('/(auth)/signIn');
+        } else {
+          setAuthChecked(true);
+        }
+      });
+    } else {
+      setAuthChecked(true);
+    }
+  }, [segments, router]);
+
+  if (!loaded || !authChecked) {
+    // Async font loading or auth check
     return null;
   }
 

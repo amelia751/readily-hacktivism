@@ -91,7 +91,7 @@ export default function EditProfileScreen() {
             <Text className="text-base font-semibold text-gray-500 mb-1">Display Name</Text>
             <View className="flex-row items-center mb-4">
               <TextInput
-                className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-base"
+                className="flex-1 border border-gray-300 rounded-xl px-4 pb-3 pt-1 text-base"
                 value={editDisplayName}
                 onChangeText={setEditDisplayName}
                 placeholder="Display Name"
@@ -107,7 +107,7 @@ export default function EditProfileScreen() {
             <Text className="text-base font-semibold text-gray-500 mb-1">Username</Text>
             <View className="flex-row items-center mb-4">
               <TextInput
-                className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-base"
+                className="flex-1 border border-gray-300 rounded-xl px-4 pb-3 pt-1 text-base"
                 value={editUsername}
                 onChangeText={setEditUsername}
                 placeholder="Username"
