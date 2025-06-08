@@ -1,0 +1,22 @@
+export const GOOGLE_TTS_STANDARD_CODES = {
+    en:      { languageCode: "en-US",  voice: "en-US-Neural2-D" },
+    es:      { languageCode: "es-ES",  voice: "es-ES-Neural2-B" },
+    fr:      { languageCode: "fr-FR",  voice: "fr-FR-Neural2-B" },
+    de:      { languageCode: "de-DE",  voice: "de-DE-Neural2-B" },
+    ja:      { languageCode: "ja-JP",  voice: "ja-JP-Neural2-B" },
+    it:      { languageCode: "it-IT",  voice: "it-IT-Wavenet-B" },
+    ko:      { languageCode: "ko-KR",  voice: "ko-KR-Neural2-B" },
+    'zh-CN': { languageCode: "cmn-CN", voice: "cmn-CN-Wavenet-A" },
+    ru:      { languageCode: "ru-RU",  voice: "ru-RU-Wavenet-B" },
+    hi:      { languageCode: "hi-IN",  voice: "hi-IN-Neural2-B" },
+    pt:      { languageCode: "pt-PT",  voice: "pt-PT-Wavenet-B" },
+    nl:      { languageCode: "nl-NL",  voice: "nl-NL-Wavenet-B" },
+    vi:      { languageCode: "vi-VN",  voice: "vi-VN-Standard-A" }, 
+    no:      { languageCode: "nb-NO",  voice: "nb-NO-Wavenet-B" },
+    tr:      { languageCode: "tr-TR",  voice: "tr-TR-Wavenet-B" },
+    id:      { languageCode: "id-ID",  voice: "id-ID-Wavenet-B" },
+    pl:      { languageCode: "pl-PL",  voice: "pl-PL-Wavenet-B" },
+    ar:      { languageCode: "ar-XA",  voice: "ar-XA-Wavenet-B" },
+    th:      { languageCode: "th-TH",  voice: "th-TH-Standard-A" },
+  };
+  

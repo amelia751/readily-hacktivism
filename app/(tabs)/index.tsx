@@ -1,75 +1,183 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import PrimaryHeader from '../../components/primaryHeader';
+import { COURSE_FEATURES } from '../../constants/features';
+import { Course, fetchCourse, fetchUser, User } from '../../lib/queries';
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+
+const { width } = Dimensions.get('window');
+
+
+const TOOLS = [
+ {
+   title: 'Mini Stories',
+   icon: require('../../assets/features/mini-stories.png'),
+   color: '#F9CEDF',
+ },
+ {
+   title: 'Mini Chats',
+   icon: require('../../assets/features/mini-chats.png'),
+   color: '#FFF3B0',
+ },
+ {
+   title: 'Roleplay Chatbot',
+   icon: require('../../assets/features/roleplay.png'),
+   color: '#D6ECFF',
+ },
+ {
+   title: 'Grammar Guide',
+   icon: require('../../assets/features/grammar.png'),
+   color: '#D6F5D6',
+ },
+];
+
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
-}
+ const [checking, setChecking] = useState(true);
+ const router = useRouter();
+ const queryClient = useQueryClient();
+ const { data: userRaw, isLoading: userLoading } = useQuery({ queryKey: ['user'], queryFn: fetchUser });
+ const { data: courseRaw, isLoading: courseLoading } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
+ const user: User = userRaw || {};
+ const course: Course = courseRaw || {};
+ const current_learn = course.current_learn || '';
+ const courseFeatures = current_learn && COURSE_FEATURES[current_learn] ? COURSE_FEATURES[current_learn] : null;
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+ useEffect(() => {
+   if (userLoading || courseLoading) return;
+   if (!user.id) {
+     setChecking(false);
+     return;
+   }
+   const username = user.username || '';
+   const avatar = user.avatar || '';
+   if (!username || !avatar) {
+     router.replace('/(onboarding)/createProfile');
+     return;
+   }
+   if (!course.current_learn || course.current_level === null || course.current_level === undefined || !course.current_instruct) {
+     router.replace('/(onboarding)/chooseCourse');
+     return;
+   }
+   setChecking(false);
+ }, [user, course, userLoading, courseLoading]);
+
+
+ if (checking || userLoading || courseLoading) {
+   return <View className="flex-1 items-center justify-center bg-white"><Text>Loading...</Text></View>;
+ }
+
+
+ return (
+   <SafeAreaView className="flex-1 bg-white">
+     <PrimaryHeader />
+     <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+       {/* Daily Lesson Card */}
+       <View className="bg-indigo-600 px-5 pt-7 pb-8 mb-4">
+         <Text className="text-white text-3xl font-bold mb-2">Daily Lesson</Text>
+         <Text className="text-[#E6E0FB] text-base mb-1">No time? No problem.</Text>
+         <Text className="text-[#E6E0FB] text-base mb-6">A mini lesson keeps your streak going.</Text>
+         <TouchableOpacity className="bg-white rounded-full py-3 w-full items-center justify-center">
+           <Text className="text-xl font-medium text-gray-800">Reveal It!</Text>
+         </TouchableOpacity>
+       </View>
+
+
+       {/* Learning Tools */}
+       <Text className="text-2xl font-bold text-black ml-5 mt-5 mb-2">Learning Tools</Text>
+       <View className="flex-row flex-wrap justify-evenly mb-2">
+         {TOOLS.map((tool) => {
+           let route = '';
+           if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
+           else if (tool.title === 'Mini Chats') route = '/(features)/(miniChats)/miniChats';
+           else if (tool.title === 'Roleplay Chatbot') route = '/(features)/(roleplay)/roleplay';
+           else if (tool.title === 'Grammar Guide') route = '/(features)/(grammarGuide)/grammarGuide';
+           return (
+             <TouchableOpacity
+               key={tool.title}
+               className="bg-white rounded-2xl shadow-sm mb-4 items-center relative overflow-visible"
+               style={{ width: width * 0.42, height: 120 }}
+               onPress={() => route && router.push(route as any)}
+             >
+               {/* Top Bar */}
+               <View
+                 className="absolute left-0 right-0 mt-3 mx-3 rounded-2xl"
+                 style={{
+                   top: 0,
+                   height: 40,
+                   backgroundColor: tool.color,
+                 }}
+               />
+               {/* Icon */}
+               <View
+                 className="absolute items-center justify-center self-center"
+                 style={{
+                   top: 10,
+                   width: 70,
+                   height: 70,
+                   borderRadius: 35,
+                 }}
+               >
+                 <Image source={tool.icon} className="w-[45px] h-[45px]" />
+               </View>
+               {/* Spacer for icon */}
+               <View className="h-20" />
+               {/* Title */}
+               <Text className="text-lg font-semibold text-[#393B3C] mt-2 text-center">{tool.title}</Text>
+             </TouchableOpacity>
+           );
+         })}
+       </View>
+
+
+       {/* Course-Specific Features */}
+       {courseFeatures && (
+         <>
+           <View className="border-b border-gray-300 my-5 mx-5" />
+           <Text className="text-2xl font-bold text-black ml-5 mt-2 mb-2">
+             {current_learn === 'zh-CN' ? 'Chinese Resources' : current_learn === 'hi' ? 'Hindi Resources' : 'Course Resources'}
+           </Text>
+           <View className="flex-row flex-wrap justify-evenly mb-2">
+             {courseFeatures.map((res) => (
+               <TouchableOpacity
+                 key={res.key}
+                 className="bg-white rounded-2xl shadow-sm mb-4 items-center relative overflow-visible"
+                 style={{ width: width * 0.42, height: 120 }}
+               >
+                 {/* Top Bar */}
+                 <View
+                   className="absolute left-0 right-0 mt-3 mx-3 rounded-2xl"
+                   style={{
+                     top: 0,
+                     height: 40,
+                     backgroundColor: res.color,
+                   }}
+                 />
+                 {/* Icon */}
+                 <View
+                   className="absolute items-center justify-center self-center"
+                   style={{
+                     top: 10,
+                     width: 70,
+                     height: 70,
+                     borderRadius: 35,
+                   }}
+                 >
+                   <Image source={res.icon} className="w-[45px] h-[45px]" resizeMode="contain" />
+                 </View>
+                 {/* Spacer for icon */}
+                 <View className="h-20" />
+                 {/* Title */}
+                 <Text className="text-lg font-semibold text-[#393B3C] mt-2 text-center">{res.name}</Text>
+               </TouchableOpacity>
+             ))}
+           </View>
+         </>
+       )}
+     </ScrollView>
+   </SafeAreaView>
+ );
+}

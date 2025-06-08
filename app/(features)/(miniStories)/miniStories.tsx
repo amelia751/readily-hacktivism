@@ -1,0 +1,181 @@
+import Drawer from '@/components/drawer';
+import SecondaryHeader from '@/components/secondaryHeader';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import LottieView from 'lottie-react-native';
+import React, { useState } from 'react';
+import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+const mockStories = [
+  {
+    id: '1',
+    title: 'The Aspiring Analyst',
+    description:
+      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
+    level: 'B1',
+    image: require('@/assets/images/story-handler.png'),
+    stats: { blue: 18, yellow: 7, green: '88%' },
+    duration: '1:16',
+  },
+  {
+    id: '2',
+    title: 'The Aspiring Analyst',
+    description:
+      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
+    level: 'B1',
+    image: require('@/assets/images/story-handler.png'),
+    stats: { blue: 18, yellow: 7, green: '88%' },
+    duration: '1:16',
+  },
+  {
+    id: '3',
+    title: 'The Aspiring Analyst',
+    description:
+      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
+    level: 'B1',
+    image: require('@/assets/images/story-handler.png'),
+    stats: { blue: 18, yellow: 7, green: '88%' },
+    duration: '1:16',
+  },
+];
+
+const MiniStories = () => {
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<'explore' | 'your'>('explore');
+  const [search, setSearch] = useState('');
+  const router = useRouter();
+
+  // For demo: only show stories in 'explore', empty in 'your'
+  const stories = activeTab === 'explore' ? mockStories : [];
+
+  return (
+    <View className="flex-1 bg-white">
+      <SecondaryHeader
+        icon={require('@/assets/features/mini-stories.png')}
+        label="Mini Stories"
+        onBackPress={() => router.back()}
+        onMenuPress={() => setDrawerVisible(true)}
+      />
+      {/* Tabs */}
+      <View className="flex-row border-b border-gray-200 mt-2">
+        <TouchableOpacity
+          className={`flex-1 items-center ${activeTab === 'explore' ? 'border-b-2 border-indigo-600' : ''} py-2`}
+          onPress={() => setActiveTab('explore')}
+        >
+          <Text className={`text-base font-semibold ${activeTab === 'explore' ? 'text-indigo-600' : 'text-gray-400'}`}>Explore Stories</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className={`flex-1 items-center ${activeTab === 'your' ? 'border-b-2 border-indigo-600' : ''} py-2`}
+          onPress={() => setActiveTab('your')}
+        >
+          <Text className={`text-base font-semibold ${activeTab === 'your' ? 'text-indigo-600' : 'text-gray-400'}`}>Your Stories</Text>
+        </TouchableOpacity>
+      </View>
+      {/* Language toggle, level dropdown, search */}
+      <View className="flex-row items-center mt-6 mx-6">
+        <Text className="text-2xl font-bold mr-3">Explore Stories</Text>
+        <View className="bg-black rounded-lg px-2 py-1 flex-row items-center mr-3">
+          <Image source={{ uri: 'https://flagcdn.com/us.png' }} style={{ width: 24, height: 16, borderRadius: 4, marginRight: 4 }} />
+        </View>
+        <View className="ml-auto">
+          <TouchableOpacity className="border border-gray-300 rounded px-3 py-1">
+            <Text className="font-semibold text-base">B1</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      {/* Search bar */}
+      <View className="mx-6 mt-4 mb-2">
+        <View className="flex-row items-center border border-gray-300 rounded-full px-4 bg-white">
+          <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
+          <TextInput
+            placeholder="Search"
+            value={search}
+            onChangeText={setSearch}
+            className="flex-1 py-2 text-base"
+            placeholderTextColor="#bbb"
+          />
+        </View>
+      </View>
+      {/* Content */}
+      {stories.length > 0 ? (
+        <FlatList
+          data={stories}
+          keyExtractor={item => item.id}
+          contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
+          renderItem={({ item }) => (
+            <View className="bg-white rounded-2xl mb-4 flex-row items-center shadow-sm" style={{ elevation: 2 }}>
+              <Image source={item.image} style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }} />
+              <View className="flex-1 py-3 pr-2">
+                <View className="flex-row items-center mb-1">
+                  <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
+                    <Text className="text-white font-bold text-base">{item.level}</Text>
+                  </View>
+                  <Text className="font-bold text-lg text-gray-800">{item.title}</Text>
+                </View>
+                <Text className="text-gray-500 text-sm mb-2">{item.description}</Text>
+                <View className="flex-row items-center mt-0.5">
+                  <View className="flex-row items-center mr-4">
+                    <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
+                    <Text className="text-sky-400 font-semibold text-sm">{item.stats.blue}</Text>
+                  </View>
+                  <View className="flex-row items-center mr-4">
+                    <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
+                    <Text className="text-yellow-400 font-semibold text-sm">{item.stats.yellow}</Text>
+                  </View>
+                  <View className="flex-row items-center mr-4">
+                    <Ionicons name="school" size={16} color="#1DBF73" style={{ marginRight: 2 }} />
+                    <Text className="text-green-500 font-semibold text-sm">{item.stats.green}</Text>
+                  </View>
+                  <View className="flex-row items-center ml-auto">
+                    <Ionicons name="time-outline" size={16} color="#888" style={{ marginRight: 2 }} />
+                    <Text className="text-gray-400 text-xs">{item.duration}</Text>
+                  </View>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={28} color="#bbb" style={{ marginRight: 12 }} />
+            </View>
+          )}
+        />
+      ) : (
+        <View className="flex-1 justify-center items-center mt-8">
+          <TouchableOpacity className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 mb-6">
+            <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
+            <Text className="text-white font-semibold text-base">Create a scene</Text>
+          </TouchableOpacity>
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 220, height: 220, marginBottom: 24 }}
+          />
+          <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+            You don't have any stories yet
+          </Text>
+          <Text className="text-gray-600 text-base text-center max-w-xs">
+            Create your first story or exploring ones crafted by others
+          </Text>
+        </View>
+      )}
+      {/* Pagination */}
+      <View className="flex-row items-center justify-center mb-5 mt-1">
+        <TouchableOpacity className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6">
+          <Ionicons name="chevron-back" size={20} color="#bbb" style={{ marginRight: 4 }} />
+          <Text className="text-gray-400 font-semibold text-base">Previous</Text>
+        </TouchableOpacity>
+        <Text className="text-base text-gray-700 font-medium mx-2">Page 1 of 2</Text>
+        <TouchableOpacity className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6">
+          <Text className="text-indigo-600 font-semibold text-base mr-1">Next</Text>
+          <Ionicons name="chevron-forward" size={20} color="#6366f1" />
+        </TouchableOpacity>
+      </View>
+      <Drawer
+        visible={drawerVisible}
+        onClose={() => setDrawerVisible(false)}
+        onNavigate={() => setDrawerVisible(false)}
+        username="@impossibleSunrise"
+      />
+    </View>
+  );
+};
+
+export default MiniStories;

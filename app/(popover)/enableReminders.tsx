@@ -1,0 +1,58 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import LottieView from 'lottie-react-native';
+import React from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+
+export default function EnableReminders() {
+  const router = useRouter();
+  return (
+    <View className="flex-1 bg-white px-6 pt-20 pb-8 justify-between">
+      {/* Illustration */}
+      <View className="items-center">
+        <LottieView
+          source={require('@/assets/lottie/notification-alert.json')}
+          autoPlay
+          loop
+          style={{ width: 250, height: 250 }}
+        />
+      </View>
+      {/* Title & Subtitle */}
+      <View className="items-center mb-8">
+        <Text className="text-[25px] font-bold text-center mb-2">Enable reminders</Text>
+        <Text className="text-center text-[16px] text-gray-700">They help you get the most from these features:</Text>
+      </View>
+      {/* Features List */}
+      <View className="mb-10 ml-3">
+        <View className="flex-row items-center mb-6 gap-4">
+          <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#EABDEA' }}>
+            <Image source={require('@/assets/icons/habits.png')} style={{ width: 55, height: 55 }} />
+          </View>
+          <Text className="text-xl font-light">Habits</Text>
+        </View>
+        <View className="flex-row items-center mb-6 gap-4">
+          <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#B1E3E9' }}>
+            <Image source={require('@/assets/icons/dms.png')} style={{ width: 45, height: 45 }} />
+          </View>
+          <Text className="text-xl font-light">DMs</Text>
+        </View>
+        <View className="flex-row items-center mb-6 gap-4">
+          <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#FFF9C0' }}>
+            <Image source={require('@/assets/icons/challenges.png')} style={{ width: 45, height: 45 }} />
+          </View>
+          <Text className="text-xl font-light">Challenges</Text>
+        </View>
+      </View>
+      {/* Allow Button */}
+      <View>
+        <TouchableOpacity className="bg-[#5C4CE2] rounded-full py-4 mb-4" onPress={() => {/* handle allow */}}>
+          <Text className="text-white text-center text-lg font-semibold">Allow</Text>
+        </TouchableOpacity>
+        {/* Maybe Later */}
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text className="text-center text-gray-500 text-base font-medium mb-10">Maybe Later</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+} 
