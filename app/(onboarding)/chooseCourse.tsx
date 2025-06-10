@@ -1,4 +1,5 @@
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
+import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import i18n from '@/i18n';
 import { getCurrentUser, saveUserCourseData } from '@/lib/appwrite';
@@ -10,15 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
-
-const LEVELS = [
-  "A1: I'm new to the language.",
-  "A2: I know some common words.",
-  "B1: I can have basic conversations.",
-  "B2: I can talk about various topics.",
-  "C1: I can discuss most topics.",
-  "C2: I can express myself fluently.",
-];
 
 export default function ChooseCourse() {
   const router = useRouter();
@@ -133,7 +125,7 @@ export default function ChooseCourse() {
           </View>
           <Text className="text-[25px] font-bold mb-1 text-center">{t('Select your proficiency level')}</Text>
           <Text className="text-[16px] text-center mb-6 text-gray-500">{t('You can always change it later in settings.')}</Text>
-          {LEVELS.map(lvl => (
+          {LEVELS.map((lvl: string) => (
             <TouchableOpacity
               key={lvl}
               className={`border rounded-xl px-4 py-3 mb-3 ${level === lvl ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
@@ -182,7 +174,7 @@ export default function ChooseCourse() {
             if (!user || !user.$id) throw new Error('No user logged in');
             const uid = user.$id;
             const learnLangCode = learnLang;
-            const levelIndex = LEVELS.findIndex(lvl => lvl === level); // A1=0, ..., C2=5
+            const levelIndex = LEVELS.findIndex((lvl: string) => lvl === level); // A1=0, ..., C2=5
             await saveUserCourseData({
               uid,
               learnLang: learnLangCode,

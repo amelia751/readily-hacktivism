@@ -53,7 +53,7 @@ const MiniStories = () => {
       <SecondaryHeader
         icon={require('@/assets/features/mini-stories.png')}
         label="Mini Stories"
-        onBackPress={() => router.back()}
+        onBackPress={() => router.replace('/')}
         onMenuPress={() => setDrawerVisible(true)}
       />
       {/* Tabs */}
@@ -96,6 +96,18 @@ const MiniStories = () => {
           />
         </View>
       </View>
+      {/* Create a story button for 'Your Stories' tab */}
+      {activeTab === 'your' && (
+        <View className="mx-6 mb-2">
+          <TouchableOpacity
+            className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 w-48"
+            onPress={() => router.push('/(features)/(miniStories)/createStory')}
+          >
+            <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
+            <Text className="text-white font-semibold text-base">Create a story</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {/* Content */}
       {stories.length > 0 ? (
         <FlatList
@@ -137,11 +149,7 @@ const MiniStories = () => {
           )}
         />
       ) : (
-        <View className="flex-1 justify-center items-center mt-8">
-          <TouchableOpacity className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 mb-6">
-            <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
-            <Text className="text-white font-semibold text-base">Create a scene</Text>
-          </TouchableOpacity>
+        <View className="flex-1 justify-center items-center mb-20">
           <LottieView
             source={require('@/assets/lottie/empty-box.json')}
             autoPlay
@@ -157,7 +165,7 @@ const MiniStories = () => {
         </View>
       )}
       {/* Pagination */}
-      <View className="flex-row items-center justify-center mb-5 mt-1">
+      <View className="flex-row items-center justify-center mb-10 mt-1">
         <TouchableOpacity className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6">
           <Ionicons name="chevron-back" size={20} color="#bbb" style={{ marginRight: 4 }} />
           <Text className="text-gray-400 font-semibold text-base">Previous</Text>

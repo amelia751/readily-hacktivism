@@ -1,8 +1,8 @@
 import { getCurrentUser, getUserCourses } from './appwrite';
 import { supabase } from './supabaseClient';
 
-export type User = { id?: string; username?: string; avatar?: string; email?: string };
-export type Course = { current_instruct?: string; current_learn?: string; current_level?: number };
+export type User = { id?: string; username?: string; avatar?: string; email?: string; role?: string };
+export type Course = { current_instruct?: string; current_learn?: string; current_level?: number; role?: string };
 export type SwitchCourseArgs = { code: string };
 
 export async function fetchUser(): Promise<User> {
@@ -11,11 +11,11 @@ export async function fetchUser(): Promise<User> {
   // Fetch username and avatar from Supabase
   const { data, error } = await supabase
     .from('users')
-    .select('username, avatar')
+    .select('username, avatar, role')
     .eq('id', user.$id)
     .single();
   if (error) throw new Error(error.message);
-  return { email: user.email, id: user.$id, username: data?.username || '', avatar: data?.avatar || '' };
+  return { email: user.email, id: user.$id, username: data?.username || '', avatar: data?.avatar || '', role: data?.role };
 }
 
 export async function fetchCourse(): Promise<Course> {

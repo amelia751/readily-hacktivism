@@ -6,6 +6,7 @@ export const avatarFilenames = [
   'spa-relaxation.png',
   'search.png',
   'biking.png',
+  'creative-writer.png',
 ];
 
 export const avatarMap: { [key: string]: any } = {
@@ -16,4 +17,5 @@ export const avatarMap: { [key: string]: any } = {
   'spa-relaxation.png': require('@/assets/avatars/spa-relaxation.png'),
   'search.png': require('@/assets/avatars/search.png'),
   'biking.png': require('@/assets/avatars/biking.png'),
+  'creative-writer.png': require('@/assets/avatars/creative-writer.png'),
 }; 
