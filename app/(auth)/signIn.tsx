@@ -1,5 +1,4 @@
 import { ensureUserProfile, getCurrentUser, loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
-import { ensureUserOnboarded } from '@/lib/userOnboarding';
 import { useRouter } from 'expo-router';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
@@ -13,8 +12,7 @@ const SignIn = () => {
      const user = await getCurrentUser();
      if (user) {
        const statusProfile = await ensureUserProfile(user.$id);
-       const statusOnboarded = await ensureUserOnboarded(user.$id);
-       if (statusProfile === 'new' || statusOnboarded === 'new') {
+       if (statusProfile === 'new') {
          router.replace('/(onboarding)/getStarted');
          return;
        }
@@ -33,8 +31,7 @@ const SignIn = () => {
      const user = await getCurrentUser();
      if (user) {
        const statusProfile = await ensureUserProfile(user.$id);
-       const statusOnboarded = await ensureUserOnboarded(user.$id);
-       if (statusProfile === 'new' || statusOnboarded === 'new') {
+       if (statusProfile === 'new') {
          router.replace('/(onboarding)/getStarted');
          return;
        }

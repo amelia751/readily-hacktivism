@@ -1,13 +1,13 @@
 import { generateStoryImage } from "@/utils/storyImage";
 import React, { useState } from "react";
 import {
-    ActivityIndicator,
-    Button,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput
+  ActivityIndicator,
+  Button,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput
 } from "react-native";
 
 export default function ImagenGeneratorScreen() {
@@ -24,8 +24,8 @@ export default function ImagenGeneratorScreen() {
     setError(null);
     try {
       const url = await generateStoryImage(prompt);
-      setImageUrl(url);
-      setDebug({ success: true, url });
+      setImageUrl(url.fileUrl);
+      setDebug({ success: true, ...url });
     } catch (e: any) {
       setError(e?.message || 'Failed to generate image');
       setDebug({ error: e?.message || String(e) });
@@ -59,6 +59,7 @@ export default function ImagenGeneratorScreen() {
             style={styles.image}
             resizeMode="contain"
           />
+          <Text selectable style={{ fontSize: 12, color: '#555', marginBottom: 8 }}>Image URL: {imageUrl}</Text>
         </>
       )}
       <Text style={styles.subheading}>Debug Info</Text>

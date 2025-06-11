@@ -13,12 +13,10 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const GEMINI_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/geminiAI`;
+const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
 const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
-const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1'; // Replace with your actual endpoint if different
+const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
@@ -34,26 +32,21 @@ function isLineBreakSentence(sentence: string) {
 }
 
 // --- Translate description helper ---
-async function translateDescription(input: string, targetLang: string, userId: string): Promise<string> {
-  if (!input || !targetLang || !userId) return '';
+async function translateDescription(input: string, targetLang: string): Promise<string> {
+  if (!input || !targetLang) return '';
   try {
     const prompt = `Summarize the following user input as a short, natural sentence in ${targetLang}. Only return the summary sentence, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
     const response = await fetch(GEMINI_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ prompt, userId }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
     });
     const data = await response.json();
     let summary = (data.reply || data.answer || '').trim();
-    // Fire-and-forget to sentenceProcessor for caching
     processSentence({
       sentence: summary,
       language: targetLang,
       current_instruct: targetLang,
-      userId,
     }).catch(() => {});
     return summary;
   } catch {
@@ -62,26 +55,21 @@ async function translateDescription(input: string, targetLang: string, userId: s
 }
 
 // --- Translate name helper ---
-async function translateName(input: string, targetLang: string, userId: string): Promise<string> {
-  if (!input || !targetLang || !userId) return '';
+async function translateName(input: string, targetLang: string): Promise<string> {
+  if (!input || !targetLang) return '';
   try {
     const prompt = `Based on the following user input, create a short, catchy, and natural story title in ${targetLang}. Only return the title, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
     const response = await fetch(GEMINI_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ prompt, userId }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
     });
     const data = await response.json();
     let title = (data.reply || data.answer || '').trim();
-    // Fire-and-forget to sentenceProcessor for caching
     processSentence({
       sentence: title,
       language: targetLang,
       current_instruct: targetLang,
-      userId,
     }).catch(() => {});
     return title;
   } catch {
@@ -97,7 +85,7 @@ const CreateStory = () => {
   const currentInstruct = course?.current_instruct || '';
   const [level, setLevel] = useState(currentLevelIndex);
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  const [privacy, setPrivacy] = useState(false); // false = No, true = Yes
+  const [privacy, setPrivacy] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -119,7 +107,6 @@ const CreateStory = () => {
   const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(player);
 
-  // Fetch userId from Appwrite on mount
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -131,7 +118,6 @@ const CreateStory = () => {
     return () => { cancelled = true; };
   }, []);
 
-  // Privacy toggle logic
   const canTogglePrivacy = role === 'premium';
 
   const handlePrivacyToggle = () => {
@@ -143,7 +129,6 @@ const CreateStory = () => {
     }
   };
 
-  // Gemini AI story generation and sentence processing
   const handleGenerateStory = async () => {
     setLoading(true);
     setError('');
@@ -187,14 +172,11 @@ const CreateStory = () => {
       storyPrompt += `\n\nExample:\n{\n  "story": "Once upon a time... She smiled.\n\nHe waved.",\n  "sentences": [\n    "Once upon a time...",\n    "She smiled.",\n    "\n",\n    "He waved."\n  ]\n}`;
       const response = await fetch(GEMINI_FUNCTION_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ prompt: storyPrompt, userId }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: storyPrompt }),
       });
       const data = await response.json();
-      setDebug({ ...data, userId, prompt: storyPrompt });
+      setDebug({ ...data, prompt: storyPrompt });
       const output = data.reply || data.answer || 'No answer received';
       const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
       let parsed;
@@ -204,14 +186,11 @@ const CreateStory = () => {
         parsed = cleaned;
       }
       setStoryResult(parsed);
-      // If parsed is valid and has sentences, process them and generate image/audio in parallel
       if (parsed && parsed.sentences && Array.isArray(parsed.sentences) && parsed.story) {
         setImageLoading(true);
         setAudioLoading(true);
-        // Translate description (summarize and translate to current_learn)
-        const descriptionPromise = translateDescription(description, currentLearn, userId);
-        // Generate story name (title) in current_learn
-        const namePromise = translateName(description, currentLearn, userId);
+        const descriptionPromise = translateDescription(description, currentLearn);
+        const namePromise = translateName(description, currentLearn);
         const sentencePromises = parsed.sentences.map((sentence: string, i: number) => {
           if (isLineBreakSentence(sentence)) {
             return Promise.resolve({ type: 'linebreak', key: `lb-${i}` });
@@ -220,19 +199,17 @@ const CreateStory = () => {
             sentence,
             language: currentLearn,
             current_instruct: currentInstruct,
-            userId,
           })
             .then(processed => ({ type: 'sentence', ...processed, key: `s-${i}` }))
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
         });
-        // Generate image, audio, and process sentences in parallel
         const [results, image, audio, translatedDescription, translatedName] = await Promise.all([
           Promise.all(sentencePromises),
-          generateStoryImage(parsed.story, userId).catch((err) => {
+          generateStoryImage(description).catch((err) => {
             setImageError(err?.message || 'Failed to generate image');
             return null;
           }),
-          generateStoryAudio(parsed.story, currentLearn, userId).catch((err) => {
+          generateStoryAudio(parsed.story, currentLearn).catch((err) => {
             setAudioError(err?.message || 'Failed to generate audio');
             return null;
           }),
@@ -248,7 +225,6 @@ const CreateStory = () => {
           setVoiceName(audio.voiceName);
         }
         setAudioLoading(false);
-        // --- Appwrite story document creation ---
         if (APPWRITE_RESOURCE_DATABASE_ID && APPWRITE_STORY_COLLECTION_ID && parsed.story && parsed.sentences) {
           try {
             const docId = ID.unique();
@@ -271,7 +247,6 @@ const CreateStory = () => {
               docId,
               docData
             );
-            // Fetch the created story document
             const fetchedStory = await databases.getDocument(
               APPWRITE_RESOURCE_DATABASE_ID,
               APPWRITE_STORY_COLLECTION_ID,
@@ -305,12 +280,10 @@ const CreateStory = () => {
         <View className="flex-1">
           <ScrollView className="bg-white" contentContainerStyle={{ flexGrow: 1, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
             <View className="px-6 pb-4 bg-white">
-              {/* Top illustration */}
               <View className="items-center mb-4">
                 <Image source={require('@/assets/images/creative-writing.png')} style={{ width: 120, height: 120 }} resizeMode="contain" />
               </View>
               <Text className="text-2xl font-bold text-center mb-2">What kind of stories do you need help creating?</Text>
-              {/* Level */}
               <Text className="text-lg font-bold mt-4 mb-1">Level</Text>
               <Text className="text-gray-500 mb-2">Choose the difficult level of the story.</Text>
               <TouchableOpacity
@@ -337,7 +310,6 @@ const CreateStory = () => {
                   ))}
                 </View>
               )}
-              {/* Privacy */}
               <Text className="text-lg font-bold mt-4 mb-1">Privacy</Text>
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-base font-medium text-gray-500">{privacy && canTogglePrivacy ? 'Private' : 'Public'}</Text>
@@ -355,7 +327,6 @@ const CreateStory = () => {
               {privacyError && (
                 <Text className="text-xs text-red-500 mb-1">As a free user, you cannot enact privacy.</Text>
               )}
-              {/* Description */}
               <Text className="text-lg font-bold mt-4 mb-1">Describe the story</Text>
               <Text className="text-gray-500 mb-2">Describe the setting and key details of your story</Text>
               <TextInput
@@ -370,14 +341,12 @@ const CreateStory = () => {
               <Text className="text-xs text-gray-400 mb-4">
                 e.g. 'Today, Mei Mei takes a quiet but meaningful step—she's adopting her first cat from the local shelter.'
               </Text>
-              {/* Render Gemini AI story result and processed sentences */}
               {loading && (
                 <View className="items-center my-4"><ActivityIndicator size="large" color="#6366f1" /></View>
               )}
               {error && (
                 <Text className="text-red-500 my-2">{error}</Text>
               )}
-              {/* Render processed sentences as interactive tokens */}
               {processedSentences.length > 0 && (
                 <View className="mt-6 mb-2">
                   {processedSentences.map((item, idx) => {
@@ -387,7 +356,6 @@ const CreateStory = () => {
                     if (item.type === 'error') {
                       return <Text key={item.key} className="text-xs text-red-500 mb-2">{item.error}</Text>;
                     }
-                    // item.type === 'sentence'
                     return (
                       <View key={item.key} className="flex-row flex-wrap mb-2">
                         {item.tokens.map((token: string, tIdx: number) => (
@@ -400,7 +368,6 @@ const CreateStory = () => {
                   })}
                 </View>
               )}
-              {/* Debug info */}
               {debug && (
                 <View className="bg-yellow-50 rounded-xl p-4 mt-4 border border-yellow-300">
                   <Text className="text-xs font-bold text-yellow-800 mb-1">Gemini API Debug</Text>
@@ -421,6 +388,15 @@ const CreateStory = () => {
                     style={{ width: 220, height: 220, borderRadius: 16 }}
                     resizeMode="cover"
                   />
+                  {imageUrl && (
+                    <Text selectable className="text-xs text-gray-500 mt-2">Image URL: {imageUrl}</Text>
+                  )}
+                  {imageError && (
+                    <Text className="text-xs text-red-500 mt-2">Image Error: {imageError}</Text>
+                  )}
+                  {imageLoading && (
+                    <Text className="text-xs text-yellow-600 mt-2">Image Loading...</Text>
+                  )}
                 </View>
               )}
               {audioLoading && (
@@ -451,7 +427,6 @@ const CreateStory = () => {
               )}
             </View>
           </ScrollView>
-          {/* Fixed Generate button and guidelines at the bottom */}
           <View className="absolute left-0 right-0 bottom-0 px-6 pb-6 bg-white" style={{ zIndex: 10 }}>
             <TouchableOpacity className="bg-indigo-600 rounded-full py-3" onPress={handleGenerateStory} disabled={loading}>
               <Text className="text-white text-center text-lg font-bold">{loading ? 'Generating...' : 'Generate'}</Text>
@@ -466,4 +441,4 @@ const CreateStory = () => {
   );
 };
 
-export default CreateStory; 
+export default CreateStory;

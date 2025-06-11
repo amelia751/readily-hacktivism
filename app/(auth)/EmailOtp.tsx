@@ -1,5 +1,4 @@
 import { ensureUserProfile, getCurrentUser, startEmailOtp, updateUserName, verifyEmailOtp } from '@/lib/appwrite';
-import { ensureUserOnboarded } from '@/lib/userOnboarding';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, Keyboard, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
@@ -62,8 +61,7 @@ export default function EmailOtpScreen() {
      const user = await getCurrentUser();
      if (user) {
        const statusProfile = await ensureUserProfile(user.$id);
-       const statusOnboarded = await ensureUserOnboarded(user.$id);
-       if (statusProfile === 'new' || statusOnboarded === 'new') {
+       if (statusProfile === 'new') {
          router.replace('/(onboarding)/getStarted');
          return;
        }

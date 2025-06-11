@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Button, Keyboard, ScrollView, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { Course, fetchCourse } from '../../lib/queries';
 
-const testSentence = "你叫什么名字?";
+const testSentence = "我喜欢你";
 
 // Add types for TTSVoicePlayer props
 interface TTSVoicePlayerProps {
@@ -123,7 +123,6 @@ export default function UsageTest() {
         sentence: testSentence,
         language: current_learn,
         current_instruct,
-        userId,
       });
       setResult(parsed as UsageResult);
       Alert.alert('Success', 'Saved to Appwrite!');
