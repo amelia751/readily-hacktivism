@@ -15,6 +15,7 @@ export const APPWRITE_SENTENCE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRIT
 export const APPWRITE_DICTIONARY_C0LLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_DICTIONARY_C0LLECTION_ID!;
 export const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID!;
 export const APPWRITE_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_C0LLECTION_ID!;
+export const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID!;
 
 const client = new Client();
 client
@@ -451,3 +452,41 @@ export async function getSentenceEntries({ language, sentence }: { language: str
     return null;
   }
 }
+
+export async function getUserProfile(userId: string) {
+  const result = await databases.listDocuments(
+    APPWRITE_USER_DATABASE_ID,
+    APPWRITE_PROFILE_COLLECTION_ID,
+    [Query.equal('id', userId)]
+  );
+  return result.documents[0] || null;
+}
+
+export async function createUserProfile({ id, username = '', avatar = '', current_instruct = '', current_learn = '', current_level = 0 }: { id: string, username?: string, avatar?: string, current_instruct?: string, current_learn?: string, current_level?: number }) {
+  return await databases.createDocument(
+    APPWRITE_USER_DATABASE_ID,
+    APPWRITE_PROFILE_COLLECTION_ID,
+    id,
+    { id, username, avatar, current_instruct, current_learn, current_level }
+  );
+}
+
+export async function updateUserProfile(id: string, updates: Partial<{ username: string, avatar: string, current_instruct: string, current_learn: string, current_level: number }>) {
+  return await databases.updateDocument(
+    APPWRITE_USER_DATABASE_ID,
+    APPWRITE_PROFILE_COLLECTION_ID,
+    id,
+    updates
+  );
+}
+
+export async function ensureUserProfile(userId: string) {
+  const existing = await getUserProfile(userId);
+  if (!existing) {
+    await createUserProfile({ id: userId });
+    return 'new';
+  }
+  return 'existing';
+}
+
+export { ID };

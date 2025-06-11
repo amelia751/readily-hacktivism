@@ -1,6 +1,5 @@
 import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
-import { getCurrentUser } from '@/lib/appwrite';
-import { supabase } from '@/lib/supabaseClient';
+import { getCurrentUser, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -25,18 +24,9 @@ export default function CreateProfile() {
       return;
     }
     setLoading(true);
-    // 1. Check if username exists
-    const { data: existing, error: checkError } = await supabase
-      .from('users')
-      .select('id')
-      .eq('username', username)
-      .maybeSingle();
-    if (checkError) {
-      setError('Error checking username.');
-      setLoading(false);
-      return;
-    }
-    if (existing) {
+    // 1. Check if username exists in Appwrite profile collection
+    const allProfiles = await fetchAllProfiles();
+    if (allProfiles.some((p: any) => p.username === username)) {
       setError('This username is not available.');
       setLoading(false);
       return;
@@ -48,20 +38,23 @@ export default function CreateProfile() {
       setLoading(false);
       return;
     }
-    // 3. Update Supabase user row
+    // 3. Update Appwrite profile doc
     const avatarLabel = avatarFilenames[selectedAvatar];
-    const { error: updateError } = await supabase
-      .from('users')
-      .update({ username, avatar: avatarLabel })
-      .eq('id', appwriteUser.$id);
-    if (updateError) {
-      setError('Failed to update profile.');
-      setLoading(false);
-      return;
-    }
+    await updateUserProfile(appwriteUser.$id, { username, avatar: avatarLabel });
     setLoading(false);
     router.replace('/(onboarding)/chooseCourse');
   };
+
+  // Helper to fetch all profiles for username uniqueness check
+  async function fetchAllProfiles() {
+    const { databases, APPWRITE_USER_DATABASE_ID, APPWRITE_PROFILE_COLLECTION_ID } = await import('@/lib/appwrite');
+    const result = await databases.listDocuments(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_PROFILE_COLLECTION_ID,
+      []
+    );
+    return result.documents;
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-white">

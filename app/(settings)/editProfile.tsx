@@ -1,6 +1,5 @@
 import { avatarMap } from '@/constants/preloadedAvatars';
-import { getCurrentUser } from '@/lib/appwrite';
-import { supabase } from '@/lib/supabaseClient';
+import { getCurrentUser, getUserProfile, updateUserProfile } from '@/lib/appwrite';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -22,19 +21,28 @@ export default function EditProfileScreen() {
       setDisplayName(user?.name || '');
       setEditDisplayName(user?.name || '');
       if (user?.$id) {
-        const { data, error } = await supabase
-          .from('users')
-          .select('username, avatar')
-          .eq('id', user.$id)
-          .single();
-        if (!error && data) {
-          setUsername(data.username || '');
-          setEditUsername(data.username || '');
-          setAvatar(data.avatar || null);
+        const profile = await getUserProfile(user.$id);
+        if (profile) {
+          setUsername(profile.username || '');
+          setEditUsername(profile.username || '');
+          setAvatar(profile.avatar || null);
         }
       }
     })();
   }, []);
+
+  // Add save handler for updating profile
+  const handleSave = async () => {
+    const user = await getCurrentUser();
+    if (user?.$id) {
+      await updateUserProfile(user.$id, {
+        username: editUsername,
+        avatar: avatar || undefined,
+      });
+      setUsername(editUsername);
+      // Optionally show a success message
+    }
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#f7f7fa]">
@@ -44,7 +52,7 @@ export default function EditProfileScreen() {
           <Ionicons name="close" size={28} color="#222" />
         </TouchableOpacity>
         <Text className="text-xl font-bold">Profile</Text>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={handleSave}>
           <Text className="text-base font-semibold text-[#a78bfa]">Save</Text>
         </TouchableOpacity>
       </View>

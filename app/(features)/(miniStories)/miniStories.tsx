@@ -1,10 +1,12 @@
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
+import { account, APPWRITE_RESOURCE_DATABASE_ID, databases } from '@/lib/appwrite';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Query } from 'react-native-appwrite';
 
 const mockStories = [
   {
@@ -39,14 +41,52 @@ const mockStories = [
   },
 ];
 
+const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1'; // Replace with your actual endpoint if different
+const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
+const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
+
 const MiniStories = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'explore' | 'your'>('explore');
   const [search, setSearch] = useState('');
+  const [yourStories, setYourStories] = useState<any[]>([]);
+  const [userId, setUserId] = useState<string>('');
   const router = useRouter();
 
-  // For demo: only show stories in 'explore', empty in 'your'
-  const stories = activeTab === 'explore' ? mockStories : [];
+  // Fetch current user ID on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const user = await account.get();
+        setUserId(user?.$id || '');
+      } catch {}
+    })();
+  }, []);
+
+  // Fetch user's stories when tab is 'your' and userId is available
+  useEffect(() => {
+    if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID) {
+      (async () => {
+        try {
+          const res = await databases.listDocuments(
+            APPWRITE_RESOURCE_DATABASE_ID,
+            APPWRITE_STORY_COLLECTION_ID,
+            [
+              Query.equal('creator', userId),
+              Query.orderDesc('$createdAt'),
+            ]
+          );
+          setYourStories(res.documents || []);
+        } catch (err) {
+          setYourStories([]);
+        }
+      })();
+    }
+  }, [activeTab, userId]);
+
+  // For demo: only show stories in 'explore', real stories in 'your'
+  const stories = activeTab === 'explore' ? mockStories : yourStories;
 
   return (
     <View className="flex-1 bg-white">
@@ -73,7 +113,7 @@ const MiniStories = () => {
       </View>
       {/* Language toggle, level dropdown, search */}
       <View className="flex-row items-center mt-6 mx-6">
-        <Text className="text-2xl font-bold mr-3">Explore Stories</Text>
+        <Text className="text-2xl font-bold mr-3">{activeTab === 'explore' ? 'Explore Stories' : 'Your Stories'}</Text>
         <View className="bg-black rounded-lg px-2 py-1 flex-row items-center mr-3">
           <Image source={{ uri: 'https://flagcdn.com/us.png' }} style={{ width: 24, height: 16, borderRadius: 4, marginRight: 4 }} />
         </View>
@@ -112,35 +152,42 @@ const MiniStories = () => {
       {stories.length > 0 ? (
         <FlatList
           data={stories}
-          keyExtractor={item => item.id}
+          keyExtractor={item => item.$id || item.id}
           contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
           renderItem={({ item }) => (
             <View className="bg-white rounded-2xl mb-4 flex-row items-center shadow-sm" style={{ elevation: 2 }}>
-              <Image source={item.image} style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }} />
+              <Image
+                source={
+                  item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID
+                    ? { uri: `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${item.imageID}/view?project=${APPWRITE_PROJECT_ID}` }
+                    : require('@/assets/images/story-handler.png')
+                }
+                style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+              />
               <View className="flex-1 py-3 pr-2">
                 <View className="flex-row items-center mb-1">
                   <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
-                    <Text className="text-white font-bold text-base">{item.level}</Text>
+                    <Text className="text-white font-bold text-base">B1</Text>
                   </View>
-                  <Text className="font-bold text-lg text-gray-800">{item.title}</Text>
+                  <Text className="font-bold text-lg text-gray-800">{item.name || 'Untitled'}</Text>
                 </View>
                 <Text className="text-gray-500 text-sm mb-2">{item.description}</Text>
                 <View className="flex-row items-center mt-0.5">
                   <View className="flex-row items-center mr-4">
                     <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
-                    <Text className="text-sky-400 font-semibold text-sm">{item.stats.blue}</Text>
+                    <Text className="text-sky-400 font-semibold text-sm">18</Text>
                   </View>
                   <View className="flex-row items-center mr-4">
                     <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
-                    <Text className="text-yellow-400 font-semibold text-sm">{item.stats.yellow}</Text>
+                    <Text className="text-yellow-400 font-semibold text-sm">7</Text>
                   </View>
                   <View className="flex-row items-center mr-4">
                     <Ionicons name="school" size={16} color="#1DBF73" style={{ marginRight: 2 }} />
-                    <Text className="text-green-500 font-semibold text-sm">{item.stats.green}</Text>
+                    <Text className="text-green-500 font-semibold text-sm">88%</Text>
                   </View>
                   <View className="flex-row items-center ml-auto">
                     <Ionicons name="time-outline" size={16} color="#888" style={{ marginRight: 2 }} />
-                    <Text className="text-gray-400 text-xs">{item.duration}</Text>
+                    <Text className="text-gray-400 text-xs">1:16</Text>
                   </View>
                 </View>
               </View>

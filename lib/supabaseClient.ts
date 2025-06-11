@@ -16,32 +16,3 @@ export async function testSupabaseConnection() {
   console.log('Supabase connected!');
   return true;
 }
-
-
-export async function updateCurrentCourse({
-  id,
-  current_instruct,
-  current_learn,
-  current_level,
-}: {
-  id: string;
-  current_instruct?: string;
-  current_learn?: string;
-  current_level?: number;
-}) {
-  // Only include fields that are actually provided
-  const toUpdate: any = {};
-  if (current_instruct !== undefined) toUpdate.current_instruct = current_instruct;
-  if (current_learn !== undefined) toUpdate.current_learn = current_learn;
-  if (current_level !== undefined) toUpdate.current_level = current_level;
-
-  const { data, error } = await supabase
-    .from('users')
-    .update(toUpdate)
-    .eq('id', id)
-    .single();
-  if (error) {
-    throw new Error(error.message);
-  }
-  return data;
-}

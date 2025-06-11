@@ -1,7 +1,10 @@
+import { ensureUserProfile } from './appwrite';
 import { supabase } from './supabaseClient';
 
-export async function ensureUserInSupabase(userId: string): Promise<'new' | 'existing'> {
-  // Check if user exists
+export { ensureUserProfile };
+
+export async function ensureUserOnboarded(userId: string): Promise<'new' | 'existing'> {
+  // Check if user exists in Supabase
   const { data, error } = await supabase
     .from('users')
     .select('id')

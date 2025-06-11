@@ -1,14 +1,13 @@
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
-import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import i18n from '@/i18n';
-import { getCurrentUser, saveUserCourseData } from '@/lib/appwrite';
-import { updateCurrentCourse } from '@/lib/supabaseClient';
+import { getCurrentUser, saveUserCourseData, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { LEVELS } from '../../constants/levels';
 
 const { width } = Dimensions.get('window');
 
@@ -56,14 +55,9 @@ export default function ChooseCourse() {
             setError(null);
             try {
               await i18n.changeLanguage(nativeLang);
-              // Immediately update current_instruct in Supabase
               const user = await getCurrentUser();
               if (user && user.$id) {
-                await updateCurrentCourse({
-                  id: user.$id,
-                  current_instruct: nativeLang,
-                  // Don't update current_learn/current_level yet
-                });
+                await updateUserProfile(user.$id, { current_instruct: nativeLang });
               }
               setStep(1);
             } catch (err: any) {
@@ -180,11 +174,9 @@ export default function ChooseCourse() {
               learnLang: learnLangCode,
               level: levelIndex,
             });
-            await updateCurrentCourse({
-              id: uid,
+            await updateUserProfile(uid, {
               current_learn: learnLangCode,
               current_level: levelIndex,
-              // No need to update current_instruct here
             });
             router.replace('/(onboarding)/featureDemo');
           } catch (err: any) {

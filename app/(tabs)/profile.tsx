@@ -1,6 +1,5 @@
 import { avatarMap } from '@/constants/preloadedAvatars';
-import { account, getCurrentUser } from '@/lib/appwrite';
-import { supabase } from '@/lib/supabaseClient';
+import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
@@ -20,14 +19,10 @@ export default function ProfileScreen() {
       setCreatedAt(user?.$createdAt || null);
       setDisplayName(user?.name || null);
       if (user?.$id) {
-        const { data, error } = await supabase
-          .from('users')
-          .select('username, avatar')
-          .eq('id', user.$id)
-          .single();
-        if (!error && data) {
-          setUsername(data.username || null);
-          setAvatar(data.avatar || null);
+        const profile = await getUserProfile(user.$id);
+        if (profile) {
+          setUsername(profile.username || null);
+          setAvatar(profile.avatar || null);
         }
       }
       setLoading(false);

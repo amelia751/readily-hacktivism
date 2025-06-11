@@ -1,11 +1,14 @@
 import SecondaryHeader from '@/components/secondaryHeader';
 import SmartDictionary from '@/components/smartDictionary';
 import { LEVELS } from '@/constants/levels';
-import { account } from '@/lib/appwrite';
+import { account, databases, ID } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { processSentence } from '@/utils/sentenceProcessor';
+import { generateStoryAudio } from '@/utils/storyAudio';
+import { generateStoryImage } from '@/utils/storyImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -13,6 +16,11 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, T
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const GEMINI_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/geminiAI`;
+const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
+const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
+const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1'; // Replace with your actual endpoint if different
+const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 function stripCodeFences(str: string) {
   return str.replace(/^```json\s*/i, '')
@@ -23,6 +31,62 @@ function stripCodeFences(str: string) {
 
 function isLineBreakSentence(sentence: string) {
   return sentence.trim() === '' || /^\s*\n+\s*$/.test(sentence);
+}
+
+// --- Translate description helper ---
+async function translateDescription(input: string, targetLang: string, userId: string): Promise<string> {
+  if (!input || !targetLang || !userId) return '';
+  try {
+    const prompt = `Summarize the following user input as a short, natural sentence in ${targetLang}. Only return the summary sentence, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
+    const response = await fetch(GEMINI_FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ prompt, userId }),
+    });
+    const data = await response.json();
+    let summary = (data.reply || data.answer || '').trim();
+    // Fire-and-forget to sentenceProcessor for caching
+    processSentence({
+      sentence: summary,
+      language: targetLang,
+      current_instruct: targetLang,
+      userId,
+    }).catch(() => {});
+    return summary;
+  } catch {
+    return '';
+  }
+}
+
+// --- Translate name helper ---
+async function translateName(input: string, targetLang: string, userId: string): Promise<string> {
+  if (!input || !targetLang || !userId) return '';
+  try {
+    const prompt = `Based on the following user input, create a short, catchy, and natural story title in ${targetLang}. Only return the title, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
+    const response = await fetch(GEMINI_FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ prompt, userId }),
+    });
+    const data = await response.json();
+    let title = (data.reply || data.answer || '').trim();
+    // Fire-and-forget to sentenceProcessor for caching
+    processSentence({
+      sentence: title,
+      language: targetLang,
+      current_instruct: targetLang,
+      userId,
+    }).catch(() => {});
+    return title;
+  } catch {
+    return '';
+  }
 }
 
 const CreateStory = () => {
@@ -42,7 +106,18 @@ const CreateStory = () => {
   const [debug, setDebug] = useState<any>(null);
   const [userId, setUserId] = useState('');
   const [processedSentences, setProcessedSentences] = useState<any[]>([]);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [audioUri, setAudioUri] = useState<string | null>(null);
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [voiceLabel, setVoiceLabel] = useState<string | null>(null);
+  const [voiceName, setVoiceName] = useState<string | null>(null);
   const role = course?.role || 'user';
+
+  const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
+  const audioStatus = useAudioPlayerStatus(player);
 
   // Fetch userId from Appwrite on mount
   useEffect(() => {
@@ -75,6 +150,14 @@ const CreateStory = () => {
     setStoryResult(null);
     setDebug(null);
     setProcessedSentences([]);
+    setImageUrl(null);
+    setImageError(null);
+    setImageLoading(false);
+    setAudioUri(null);
+    setAudioError(null);
+    setAudioLoading(false);
+    setVoiceLabel(null);
+    setVoiceName(null);
     try {
       let storyPrompt = `You are a story generator. Please reset any previous context and generate a new story. The story should be written in ${currentLearn}. `;
       switch (level) {
@@ -121,8 +204,14 @@ const CreateStory = () => {
         parsed = cleaned;
       }
       setStoryResult(parsed);
-      // If parsed is valid and has sentences, process them
-      if (parsed && parsed.sentences && Array.isArray(parsed.sentences)) {
+      // If parsed is valid and has sentences, process them and generate image/audio in parallel
+      if (parsed && parsed.sentences && Array.isArray(parsed.sentences) && parsed.story) {
+        setImageLoading(true);
+        setAudioLoading(true);
+        // Translate description (summarize and translate to current_learn)
+        const descriptionPromise = translateDescription(description, currentLearn, userId);
+        // Generate story name (title) in current_learn
+        const namePromise = translateName(description, currentLearn, userId);
         const sentencePromises = parsed.sentences.map((sentence: string, i: number) => {
           if (isLineBreakSentence(sentence)) {
             return Promise.resolve({ type: 'linebreak', key: `lb-${i}` });
@@ -136,8 +225,63 @@ const CreateStory = () => {
             .then(processed => ({ type: 'sentence', ...processed, key: `s-${i}` }))
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
         });
-        const results = await Promise.all(sentencePromises);
+        // Generate image, audio, and process sentences in parallel
+        const [results, image, audio, translatedDescription, translatedName] = await Promise.all([
+          Promise.all(sentencePromises),
+          generateStoryImage(parsed.story, userId).catch((err) => {
+            setImageError(err?.message || 'Failed to generate image');
+            return null;
+          }),
+          generateStoryAudio(parsed.story, currentLearn, userId).catch((err) => {
+            setAudioError(err?.message || 'Failed to generate audio');
+            return null;
+          }),
+          descriptionPromise,
+          namePromise,
+        ]);
         setProcessedSentences(results);
+        setImageUrl(image?.fileUrl || null);
+        setImageLoading(false);
+        if (audio && audio.audioUri) {
+          setAudioUri(audio.audioUri);
+          setVoiceLabel(audio.voiceLabel);
+          setVoiceName(audio.voiceName);
+        }
+        setAudioLoading(false);
+        // --- Appwrite story document creation ---
+        if (APPWRITE_RESOURCE_DATABASE_ID && APPWRITE_STORY_COLLECTION_ID && parsed.story && parsed.sentences) {
+          try {
+            const docId = ID.unique();
+            const docData: any = {
+              story: parsed.story,
+              sentences: parsed.sentences,
+            };
+            if (image && image.imageID) docData.imageID = image.imageID;
+            if (audio && audio.audioID) docData.audioID = audio.audioID;
+            if (userId) docData.creator = userId;
+            if (audio && audio.voiceLabel) docData.voice = audio.voiceLabel;
+            if (currentLearn) docData.language = currentLearn;
+            if (typeof privacy === 'boolean') docData.private = privacy;
+            if (translatedDescription) docData.description = translatedDescription;
+            if (translatedName) docData.name = translatedName;
+            docData.read = 0;
+            const storyDoc = await databases.createDocument(
+              APPWRITE_RESOURCE_DATABASE_ID,
+              APPWRITE_STORY_COLLECTION_ID,
+              docId,
+              docData
+            );
+            // Fetch the created story document
+            const fetchedStory = await databases.getDocument(
+              APPWRITE_RESOURCE_DATABASE_ID,
+              APPWRITE_STORY_COLLECTION_ID,
+              docId
+            );
+            setStoryResult(fetchedStory);
+          } catch (err: any) {
+            setError(err?.message || 'Failed to save story to database.');
+          }
+        }
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to generate story.');
@@ -263,6 +407,46 @@ const CreateStory = () => {
                   <Text selectable className="text-xs text-yellow-900">
                     {JSON.stringify(debug, null, 2)}
                   </Text>
+                </View>
+              )}
+              {((storyResult && storyResult.imageID) || imageUrl) && (
+                <View className="items-center my-4">
+                  <Image
+                    source={{
+                      uri:
+                        (storyResult && storyResult.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID)
+                          ? `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${storyResult.imageID}/view?project=${APPWRITE_PROJECT_ID}`
+                          : imageUrl || undefined,
+                    }}
+                    style={{ width: 220, height: 220, borderRadius: 16 }}
+                    resizeMode="cover"
+                  />
+                </View>
+              )}
+              {audioLoading && (
+                <View className="items-center my-2"><ActivityIndicator size="small" color="#6366f1" /></View>
+              )}
+              {audioError && (
+                <Text className="text-red-500 my-2">{audioError}</Text>
+              )}
+              {audioUri && voiceLabel && (
+                <View className="items-center my-2">
+                  <TouchableOpacity
+                    className="flex-row items-center bg-indigo-100 rounded-full px-4 py-2 mb-1"
+                    onPress={async () => {
+                      if (audioStatus?.isLoaded) {
+                        await player.seekTo(0);
+                        await player.play();
+                      } else {
+                        await player.play();
+                      }
+                    }}
+                    disabled={audioLoading}
+                  >
+                    <Ionicons name={audioStatus?.playing ? 'volume-high' : 'play'} size={22} color="#6366f1" style={{ marginRight: 8 }} />
+                    <Text className="text-indigo-700 font-semibold text-base">Play Story Audio ({voiceLabel})</Text>
+                  </TouchableOpacity>
+                  <Text className="text-xs text-gray-400">Voice: {voiceName}</Text>
                 </View>
               )}
             </View>
