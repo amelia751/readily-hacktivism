@@ -1,7 +1,7 @@
 import SecondaryHeader from '@/components/secondaryHeader';
 import SmartDictionary from '@/components/smartDictionary';
 import { LEVELS } from '@/constants/levels';
-import { account, databases, ID } from '@/lib/appwrite';
+import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { processSentence } from '@/utils/sentenceProcessor';
 import { generateStoryAudio } from '@/utils/storyAudio';
@@ -31,12 +31,26 @@ function isLineBreakSentence(sentence: string) {
   return sentence.trim() === '' || /^\s*\n+\s*$/.test(sentence);
 }
 
+// --- JWT-fetch helper for Gemini endpoints ---
+async function fetchWithJwt(url: string, options: any = {}) {
+  let token = await getValidJwt();
+  options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+  let resp = await fetch(url, options);
+  if (resp.status === 401) {
+    // expired, refresh once
+    token = await getValidJwt(true);
+    options.headers.Authorization = `Bearer ${token}`;
+    resp = await fetch(url, options);
+  }
+  return resp;
+}
+
 // --- Translate description helper ---
 async function translateDescription(input: string, targetLang: string): Promise<string> {
   if (!input || !targetLang) return '';
   try {
     const prompt = `Summarize the following user input as a short, natural sentence in ${targetLang}. Only return the summary sentence, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
-    const response = await fetch(GEMINI_FUNCTION_URL, {
+    const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt }),
@@ -46,7 +60,6 @@ async function translateDescription(input: string, targetLang: string): Promise<
     processSentence({
       sentence: summary,
       language: targetLang,
-      current_instruct: targetLang,
     }).catch(() => {});
     return summary;
   } catch {
@@ -59,7 +72,7 @@ async function translateName(input: string, targetLang: string): Promise<string>
   if (!input || !targetLang) return '';
   try {
     const prompt = `Based on the following user input, create a short, catchy, and natural story title in ${targetLang}. Only return the title, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
-    const response = await fetch(GEMINI_FUNCTION_URL, {
+    const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt }),
@@ -69,7 +82,6 @@ async function translateName(input: string, targetLang: string): Promise<string>
     processSentence({
       sentence: title,
       language: targetLang,
-      current_instruct: targetLang,
     }).catch(() => {});
     return title;
   } catch {
@@ -170,11 +182,13 @@ const CreateStory = () => {
       storyPrompt += `Here is the context and details for the story: ${description}\n`;
       storyPrompt += `\nReturn a JSON object with two fields: 'story' (the full story as a string) and 'sentences' (an array of the story broken into sentences, preserving line breaks as their own array element if present).`;
       storyPrompt += `\n\nExample:\n{\n  "story": "Once upon a time... She smiled.\n\nHe waved.",\n  "sentences": [\n    "Once upon a time...",\n    "She smiled.",\n    "\n",\n    "He waved."\n  ]\n}`;
-      const response = await fetch(GEMINI_FUNCTION_URL, {
+      // --- Gemini call now uses fetchWithJwt! ---
+      const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: storyPrompt }),
       });
+
       const data = await response.json();
       setDebug({ ...data, prompt: storyPrompt });
       const output = data.reply || data.answer || 'No answer received';
@@ -186,6 +200,7 @@ const CreateStory = () => {
         parsed = cleaned;
       }
       setStoryResult(parsed);
+
       if (parsed && parsed.sentences && Array.isArray(parsed.sentences) && parsed.story) {
         setImageLoading(true);
         setAudioLoading(true);
@@ -198,7 +213,6 @@ const CreateStory = () => {
           return processSentence({
             sentence,
             language: currentLearn,
-            current_instruct: currentInstruct,
           })
             .then(processed => ({ type: 'sentence', ...processed, key: `s-${i}` }))
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
@@ -231,6 +245,7 @@ const CreateStory = () => {
             const docData: any = {
               story: parsed.story,
               sentences: parsed.sentences,
+              level: level,
             };
             if (image && image.imageID) docData.imageID = image.imageID;
             if (audio && audio.audioID) docData.audioID = audio.audioID;
@@ -442,3 +457,4 @@ const CreateStory = () => {
 };
 
 export default CreateStory;
+ 

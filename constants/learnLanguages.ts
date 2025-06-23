@@ -12,7 +12,6 @@ export const LEARN_LANGUAGES = [
   { code: 'pt', label: 'Portuguese', flag: 'https://cdn-icons-png.flaticon.com/512/197/197463.png', credit: 'https://www.flaticon.com/free-icons/portugal' },
   { code: 'nl', label: 'Dutch', flag: 'https://cdn-icons-png.flaticon.com/512/197/197441.png', credit: 'https://www.flaticon.com/free-icons/netherlands' },
   { code: 'vi', label: 'Vietnamese', flag: 'https://cdn-icons-png.flaticon.com/512/197/197473.png', credit: 'https://www.flaticon.com/free-icons/vietnam' },
-  { code: 'no', label: 'Norwegian', flag: 'https://cdn-icons-png.flaticon.com/512/197/197579.png', credit: 'https://www.flaticon.com/free-icons/norway' },
   { code: 'tr', label: 'Turkish', flag: 'https://cdn-icons-png.flaticon.com/512/197/197557.png', credit: 'https://www.flaticon.com/free-icons/turkey' },
   { code: 'id', label: 'Indonesian', flag: 'https://cdn-icons-png.flaticon.com/512/197/197386.png', credit: 'https://www.flaticon.com/free-icons/indonesia' },
   { code: 'pl', label: 'Polish', flag: 'https://cdn-icons-png.flaticon.com/512/197/197529.png', credit: 'https://www.flaticon.com/free-icons/poland' },

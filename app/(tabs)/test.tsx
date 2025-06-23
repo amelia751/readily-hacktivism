@@ -5,9 +5,8 @@ import SmartDictionary from '../../components/smartDictionary';
 export default function TestScreen() {
   return (
     <View className="flex-1 justify-center items-center bg-white">
-      <SmartDictionary word="变成" />
+      <SmartDictionary word="美丽" />
     </View>
   );
 }
-
 

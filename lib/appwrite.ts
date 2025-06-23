@@ -189,26 +189,25 @@ export async function getUserCourses(uid: string) {
   }
 } 
 
+
+
+// Save a new dictionary entry with all translations at once
 export async function saveTermToAppwrite({
   audioID,
   language,
   term,
   partOfSpeech,
   usage,
-  definitionAttr, // e.g. "vi"
-  definitionValue, // e.g. "chạy"
-  source, // e.g. "en"
-  pronunciation // e.g. "chạy" (IPA, Pinyin, etc.)
+  pronunciation,
+  translations, // object
 }: {
   audioID: string;
   language: string;
   term: string;
   partOfSpeech: string;
   usage: string;
-  definitionAttr: string;
-  definitionValue: string;
-  source: string;
   pronunciation: string;
+  translations: Record<string, { definition: string }>;
 }) {
   return await databases.createDocument(
     APPWRITE_RESOURCE_DATABASE_ID,
@@ -220,34 +219,31 @@ export async function saveTermToAppwrite({
       term,
       partOfSpeech,
       usage,
-      pronunciation, // <-- added here
-      [definitionAttr]: definitionValue,
-      source,
+      pronunciation,
+      translations: [JSON.stringify(translations)],
     }
   );
 }
 
-
-export async function updateTermDefinition({
+// Update translations for an existing entry
+export async function updateTermTranslations({
   docId,
-  definitionAttr,
-  definitionValue
+  translations
 }: {
   docId: string;
-  definitionAttr: string;
-  definitionValue: string;
+  translations: Record<string, { definition: string }>;
 }) {
   return await databases.updateDocument(
     APPWRITE_RESOURCE_DATABASE_ID,
     APPWRITE_DICTIONARY_C0LLECTION_ID,
     docId,
     {
-      [definitionAttr]: definitionValue
+      translations: [JSON.stringify(translations)],
     }
   );
 }
 
-// Query ALL dictionary entries for a term/language (multiple meanings)
+// Fetch all dictionary entries for a given language/term
 export async function getDictionaryEntries({ language, term }: { language: string; term: string }) {
   try {
     const result = await databases.listDocuments(
@@ -258,12 +254,89 @@ export async function getDictionaryEntries({ language, term }: { language: strin
         Query.equal('term', term),
       ]
     );
-    return result.documents; // May be []
+    return result.documents || [];
   } catch (error) {
     console.error('Failed to fetch dictionary entries:', error);
     return [];
   }
 }
+
+
+// export async function saveTermToAppwrite({
+//   audioID,
+//   language,
+//   term,
+//   partOfSpeech,
+//   usage,
+//   definitionAttr, // e.g. "vi"
+//   definitionValue, // e.g. "chạy"
+//   source, // e.g. "en"
+//   pronunciation // e.g. "chạy" (IPA, Pinyin, etc.)
+// }: {
+//   audioID: string;
+//   language: string;
+//   term: string;
+//   partOfSpeech: string;
+//   usage: string;
+//   definitionAttr: string;
+//   definitionValue: string;
+//   source: string;
+//   pronunciation: string;
+// }) {
+//   return await databases.createDocument(
+//     APPWRITE_RESOURCE_DATABASE_ID,
+//     APPWRITE_DICTIONARY_C0LLECTION_ID,
+//     ID.unique(),
+//     {
+//       audioID,
+//       language,
+//       term,
+//       partOfSpeech,
+//       usage,
+//       pronunciation, // <-- added here
+//       [definitionAttr]: definitionValue,
+//       source,
+//     }
+//   );
+// }
+
+
+// export async function updateTermDefinition({
+//   docId,
+//   definitionAttr,
+//   definitionValue
+// }: {
+//   docId: string;
+//   definitionAttr: string;
+//   definitionValue: string;
+// }) {
+//   return await databases.updateDocument(
+//     APPWRITE_RESOURCE_DATABASE_ID,
+//     APPWRITE_DICTIONARY_C0LLECTION_ID,
+//     docId,
+//     {
+//       [definitionAttr]: definitionValue
+//     }
+//   );
+// }
+
+// // Query ALL dictionary entries for a term/language (multiple meanings)
+// export async function getDictionaryEntries({ language, term }: { language: string; term: string }) {
+//   try {
+//     const result = await databases.listDocuments(
+//       APPWRITE_RESOURCE_DATABASE_ID,
+//       APPWRITE_DICTIONARY_C0LLECTION_ID,
+//       [
+//         Query.equal('language', language),
+//         Query.equal('term', term),
+//       ]
+//     );
+//     return result.documents; // May be []
+//   } catch (error) {
+//     console.error('Failed to fetch dictionary entries:', error);
+//     return [];
+//   }
+// }
 
 // export async function saveSentenceToAppwrite({
 //   sentence,
@@ -377,26 +450,135 @@ export async function getDictionaryEntries({ language, term }: { language: strin
 //   }
 // }
 
+// export async function saveSentenceToAppwrite({
+//   sentence,
+//   language,
+//   tokens,
+//   male1,
+//   male2,
+//   female1,
+//   female2,
+//   translationAttr, // e.g., "en"
+//   translationValue // e.g., "Hello!"
+// }: {
+//   sentence: string;
+//   language: string;
+//   tokens: string[];
+//   male1: string;
+//   male2: string;
+//   female1: string;
+//   female2: string;
+//   translationAttr: string; // e.g. "vi"
+//   translationValue: string;
+// }) {
+//   return await databases.createDocument(
+//     APPWRITE_RESOURCE_DATABASE_ID,
+//     APPWRITE_SENTENCE_COLLECTION_ID,
+//     ID.unique(),
+//     {
+//       sentence,
+//       language,
+//       tokens,
+//       male1,
+//       male2,
+//       female1,
+//       female2,
+//       [translationAttr]: translationValue, // dynamically set only the requested translation
+//     }
+//   );
+// }
+
+// export async function updateSentenceTranslation({
+//   docId,
+//   translationAttr,
+//   translationValue
+// }: {
+//   docId: string;
+//   translationAttr: string;
+//   translationValue: string;
+// }) {
+//   return await databases.updateDocument(
+//     APPWRITE_RESOURCE_DATABASE_ID,
+//     APPWRITE_SENTENCE_COLLECTION_ID,
+//     docId,
+//     {
+//       [translationAttr]: translationValue
+//     }
+//   );
+// }
+
+// export async function getSentenceEntries({ language, sentence }: { language: string; sentence: string }) {
+//   try {
+//     const result = await databases.listDocuments(
+//       APPWRITE_RESOURCE_DATABASE_ID,
+//       APPWRITE_SENTENCE_COLLECTION_ID,
+//       [
+//         Query.equal('language', language),
+//         Query.equal('sentence', sentence),
+//       ]
+//     );
+//     if (!result.documents.length) return null;
+//     const doc = result.documents[0];
+//     return doc;
+//   } catch (error) {
+//     console.error('Failed to fetch sentence entry:', error);
+//     return null;
+//   }
+// }
+
+// Save new sentence with all translations at once
+// export async function saveSentenceToAppwrite({
+//   sentence,
+//   language,
+//   tokens,
+//   male1,
+//   male2,
+//   female1,
+//   female2,
+//   translations, // object: { en: "...", zh-CN: "...", ... }
+// }: {
+//   sentence: string;
+//   language: string;
+//   tokens: string[];
+//   male1: string;
+//   male2: string;
+//   female1: string;
+//   female2: string;
+//   translations: Record<string, string>;
+// }) {
+//   return await databases.createDocument(
+//     APPWRITE_RESOURCE_DATABASE_ID,
+//     APPWRITE_SENTENCE_COLLECTION_ID,
+//     ID.unique(),
+//     {
+//       sentence,
+//       language,
+//       tokens: JSON.stringify(tokens),
+//       translations: [JSON.stringify(translations)],
+//       male1,
+//       male2,
+//       female1,
+//       female2,
+//     }
+//   );
+// }
+
+
+// Save new sentence with one voice/audio per doc
 export async function saveSentenceToAppwrite({
   sentence,
   language,
   tokens,
-  male1,
-  male2,
-  female1,
-  female2,
-  translationAttr, // e.g., "en"
-  translationValue // e.g., "Hello!"
+  translations, // object: { en: "...", zh-CN: "...", ... }
+  voice,        // e.g. "th-TH-Chirp3-HD-Zephyr"
+  audio,        // audioID string
 }: {
   sentence: string;
   language: string;
   tokens: string[];
-  male1: string;
-  male2: string;
-  female1: string;
-  female2: string;
-  translationAttr: string; // e.g. "vi"
-  translationValue: string;
+  translations: Record<string, string>;
+  voice: string;
+  audio: string;
 }) {
   return await databases.createDocument(
     APPWRITE_RESOURCE_DATABASE_ID,
@@ -405,36 +587,35 @@ export async function saveSentenceToAppwrite({
     {
       sentence,
       language,
-      tokens,
-      male1,
-      male2,
-      female1,
-      female2,
-      [translationAttr]: translationValue, // dynamically set only the requested translation
+      tokens: JSON.stringify(tokens),
+      translations: [JSON.stringify(translations)],
+      voice,
+      audio,
     }
   );
 }
 
-export async function updateSentenceTranslation({
+
+// Update ALL translations at once (optional, rarely needed)
+export async function updateSentenceTranslations({
   docId,
-  translationAttr,
-  translationValue
+  translations
 }: {
   docId: string;
-  translationAttr: string;
-  translationValue: string;
+  translations: Record<string, string>;
 }) {
   return await databases.updateDocument(
     APPWRITE_RESOURCE_DATABASE_ID,
     APPWRITE_SENTENCE_COLLECTION_ID,
     docId,
     {
-      [translationAttr]: translationValue
+      translations: [JSON.stringify(translations)],
     }
   );
 }
 
-export async function getSentenceEntries({ language, sentence }: { language: string; sentence: string }) {
+// Fetch the sentence entry by language and sentence string
+export async function getSentenceEntry({ language, sentence }: { language: string; sentence: string }) {
   try {
     const result = await databases.listDocuments(
       APPWRITE_RESOURCE_DATABASE_ID,
@@ -445,13 +626,31 @@ export async function getSentenceEntries({ language, sentence }: { language: str
       ]
     );
     if (!result.documents.length) return null;
-    const doc = result.documents[0];
-    return doc;
+    return result.documents[0];
   } catch (error) {
     console.error('Failed to fetch sentence entry:', error);
     return null;
   }
 }
+
+// Fetch the sentence entry by language and sentence string
+// export async function getSentenceEntry({ language, sentence }: { language: string; sentence: string }) {
+//   try {
+//     const result = await databases.listDocuments(
+//       APPWRITE_RESOURCE_DATABASE_ID,
+//       APPWRITE_SENTENCE_COLLECTION_ID,
+//       [
+//         Query.equal('language', language),
+//         Query.equal('sentence', sentence),
+//       ]
+//     );
+//     if (!result.documents.length) return null;
+//     return result.documents[0];
+//   } catch (error) {
+//     console.error('Failed to fetch sentence entry:', error);
+//     return null;
+//   }
+// }
 
 export async function getUserProfile(userId: string) {
   const result = await databases.listDocuments(
@@ -490,3 +689,42 @@ export async function ensureUserProfile(userId: string) {
 }
 
 export { ID };
+
+
+
+let jwtToken: string | null = null;
+let jwtExpiry: number | null = null;
+
+/** Get a new JWT from Appwrite, cache and return it */
+export async function refreshJwt() {
+  const { jwt } = await account.createJWT();
+  jwtToken = jwt;
+  jwtExpiry = Date.now() + 55 * 60 * 1000; // 55 minutes from now
+  return jwtToken;
+}
+
+/** Use cached JWT if fresh, else refresh. Optionally force refresh. */
+export async function getValidJwt(forceRefresh = false) {
+  if (
+    forceRefresh ||
+    !jwtToken ||
+    !jwtExpiry ||
+    Date.now() > jwtExpiry - 60000
+  ) {
+    return await refreshJwt();
+  }
+  return jwtToken;
+}
+
+export async function fetchWithJwt(url: string, options: any = {}) {
+  let token = await getValidJwt();
+  options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+  let resp = await fetch(url, options);
+  if (resp.status === 401) {
+    // Token expired? Force refresh once
+    token = await getValidJwt(true);
+    options.headers.Authorization = `Bearer ${token}`;
+    resp = await fetch(url, options);
+  }
+  return resp;
+}

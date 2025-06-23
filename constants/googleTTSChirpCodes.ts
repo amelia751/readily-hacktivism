@@ -1,174 +1,219 @@
 export const GOOGLE_TTS_CHIRP_CODES = {
-    en: {
-      languageCode: "en-US",
-      voices: [
-        { label: "male1",   voice: "en-US-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "en-US-Chirp3-HD-Puck" },
-        { label: "female1", voice: "en-US-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "en-US-Chirp3-HD-Zephyr" }
-      ]
-    },
-    es: {
-      languageCode: "es-ES",
-      voices: [
-        { label: "male1",   voice: "es-ES-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "es-ES-Chirp3-HD-Puck" },
-        { label: "female1", voice: "es-ES-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "es-ES-Chirp3-HD-Zephyr" }
-      ]
-    },
-    fr: {
-      languageCode: "fr-FR",
-      voices: [
-        { label: "male1",   voice: "fr-FR-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "fr-FR-Chirp3-HD-Puck" },
-        { label: "female1", voice: "fr-FR-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "fr-FR-Chirp3-HD-Zephyr" }
-      ]
-    },
-    de: {
-      languageCode: "de-DE",
-      voices: [
-        { label: "male1",   voice: "de-DE-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "de-DE-Chirp3-HD-Puck" },
-        { label: "female1", voice: "de-DE-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "de-DE-Chirp3-HD-Zephyr" }
-      ]
-    },
-    ja: {
-      languageCode: "ja-JP",
-      voices: [
-        { label: "male1",   voice: "ja-JP-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "ja-JP-Chirp3-HD-Puck" },
-        { label: "female1", voice: "ja-JP-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "ja-JP-Chirp3-HD-Zephyr" }
-      ]
-    },
-    it: {
-      languageCode: "it-IT",
-      voices: [
-        { label: "male1",   voice: "it-IT-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "it-IT-Chirp3-HD-Puck" },
-        { label: "female1", voice: "it-IT-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "it-IT-Chirp3-HD-Zephyr" }
-      ]
-    },
-    ko: {
-      languageCode: "ko-KR",
-      voices: [
-        { label: "male1",   voice: "ko-KR-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "ko-KR-Chirp3-HD-Puck" },
-        { label: "female1", voice: "ko-KR-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "ko-KR-Chirp3-HD-Zephyr" }
-      ]
-    },
-    'zh-CN': {
-      languageCode: "cmn-CN",
-      voices: [
-        { label: "male1",   voice: "cmn-CN-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "cmn-CN-Chirp3-HD-Puck" },
-        { label: "female1", voice: "cmn-CN-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "cmn-CN-Chirp3-HD-Zephyr" }
-      ]
-    },
-    ru: {
-      languageCode: "ru-RU",
-      voices: [
-        { label: "male1",   voice: "ru-RU-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "ru-RU-Chirp3-HD-Puck" },
-        { label: "female1", voice: "ru-RU-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "ru-RU-Chirp3-HD-Zephyr" }
-      ]
-    },
-    hi: {
-      languageCode: "hi-IN",
-      voices: [
-        { label: "male1",   voice: "hi-IN-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "hi-IN-Chirp3-HD-Puck" },
-        { label: "female1", voice: "hi-IN-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "hi-IN-Chirp3-HD-Zephyr" }
-      ]
-    },
-    pt: {
-        languageCode: "pt-BR",
-        voices: [
-          { label: "male1",   voice: "pt-BR-Chirp3-HD-Charon" },
-          { label: "male2",   voice: "pt-BR-Chirp3-HD-Puck" },
-          { label: "female1", voice: "pt-BR-Chirp3-HD-Aoede" },
-          { label: "female2", voice: "pt-BR-Chirp3-HD-Zephyr" }
-        ]
-    },
-    nl: {
-      languageCode: "nl-NL",
-      voices: [
-        { label: "male1",   voice: "nl-NL-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "nl-NL-Chirp3-HD-Puck" },
-        { label: "female1", voice: "nl-NL-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "nl-NL-Chirp3-HD-Zephyr" }
-      ]
-    },
-    vi: {
-      languageCode: "vi-VN",
-      voices: [
-        { label: "male1",   voice: "vi-VN-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "vi-VN-Chirp3-HD-Puck" },
-        { label: "female1", voice: "vi-VN-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "vi-VN-Chirp3-HD-Zephyr" }
-      ]
-    },
-    no: {
-      languageCode: "nb-NO",
-      voices: [
-        { label: "male1",   voice: "nb-NO-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "nb-NO-Chirp3-HD-Puck" },
-        { label: "female1", voice: "nb-NO-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "nb-NO-Chirp3-HD-Zephyr" }
-      ]
-    },
-    tr: {
-      languageCode: "tr-TR",
-      voices: [
-        { label: "male1",   voice: "tr-TR-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "tr-TR-Chirp3-HD-Puck" },
-        { label: "female1", voice: "tr-TR-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "tr-TR-Chirp3-HD-Zephyr" }
-      ]
-    },
-    id: {
-      languageCode: "id-ID",
-      voices: [
-        { label: "male1",   voice: "id-ID-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "id-ID-Chirp3-HD-Puck" },
-        { label: "female1", voice: "id-ID-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "id-ID-Chirp3-HD-Zephyr" }
-      ]
-    },
-    pl: {
-      languageCode: "pl-PL",
-      voices: [
-        { label: "male1",   voice: "pl-PL-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "pl-PL-Chirp3-HD-Puck" },
-        { label: "female1", voice: "pl-PL-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "pl-PL-Chirp3-HD-Zephyr" }
-      ]
-    },
-    ar: {
-      languageCode: "ar-XA",
-      voices: [
-        { label: "male1",   voice: "ar-XA-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "ar-XA-Chirp3-HD-Puck" },
-        { label: "female1", voice: "ar-XA-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "ar-XA-Chirp3-HD-Zephyr" }
-      ]
-    },
-    th: {
-      languageCode: "th-TH",
-      voices: [
-        { label: "male1",   voice: "th-TH-Chirp3-HD-Charon" },
-        { label: "male2",   voice: "th-TH-Chirp3-HD-Puck" },
-        { label: "female1", voice: "th-TH-Chirp3-HD-Aoede" },
-        { label: "female2", voice: "th-TH-Chirp3-HD-Zephyr" }
-      ]
-    }
-  };
+  en: {
+    languageCode: "en-US",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "en-US-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "en-US-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "en-US-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "en-US-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "en-US-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "en-US-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "en-US-Chirp3-HD-Zephyr" },
+    ]
+  },
+  es: {
+    languageCode: "es-ES",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "es-ES-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "es-ES-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "es-ES-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "es-ES-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "es-ES-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "es-ES-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "es-ES-Chirp3-HD-Zephyr" },
+    ]
+  },
+  fr: {
+    languageCode: "fr-FR",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "fr-FR-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "fr-FR-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "fr-FR-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "fr-FR-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "fr-FR-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "fr-FR-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "fr-FR-Chirp3-HD-Zephyr" },
+    ]
+  },
+  de: {
+    languageCode: "de-DE",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "de-DE-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "de-DE-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "de-DE-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "de-DE-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "de-DE-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "de-DE-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "de-DE-Chirp3-HD-Zephyr" },
+    ]
+  },
+  ja: {
+    languageCode: "ja-JP",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "ja-JP-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "ja-JP-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "ja-JP-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "ja-JP-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "ja-JP-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "ja-JP-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "ja-JP-Chirp3-HD-Zephyr" },
+    ]
+  },
+  it: {
+    languageCode: "it-IT",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "it-IT-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "it-IT-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "it-IT-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "it-IT-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "it-IT-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "it-IT-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "it-IT-Chirp3-HD-Zephyr" },
+    ]
+  },
+  ko: {
+    languageCode: "ko-KR",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "ko-KR-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "ko-KR-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "ko-KR-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "ko-KR-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "ko-KR-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "ko-KR-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "ko-KR-Chirp3-HD-Zephyr" },
+    ]
+  },
+  'zh-CN': {
+    languageCode: "cmn-CN",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "cmn-CN-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "cmn-CN-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "cmn-CN-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "cmn-CN-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "cmn-CN-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "cmn-CN-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "cmn-CN-Chirp3-HD-Zephyr" },
+    ]
+  },
+  ru: {
+    languageCode: "ru-RU",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "ru-RU-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "ru-RU-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "ru-RU-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "ru-RU-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "ru-RU-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "ru-RU-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "ru-RU-Chirp3-HD-Zephyr" },
+    ]
+  },
+  hi: {
+    languageCode: "hi-IN",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "hi-IN-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "hi-IN-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "hi-IN-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "hi-IN-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "hi-IN-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "hi-IN-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "hi-IN-Chirp3-HD-Zephyr" },
+    ]
+  },
+  pt: {
+    languageCode: "pt-BR",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "pt-BR-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "pt-BR-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "pt-BR-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "pt-BR-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "pt-BR-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "pt-BR-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "pt-BR-Chirp3-HD-Zephyr" },
+    ]
+  },
+  nl: {
+    languageCode: "nl-NL",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "nl-NL-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "nl-NL-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "nl-NL-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "nl-NL-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "nl-NL-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "nl-NL-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "nl-NL-Chirp3-HD-Zephyr" },
+    ]
+  },
+  vi: {
+    languageCode: "vi-VN",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "vi-VN-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "vi-VN-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "vi-VN-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "vi-VN-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "vi-VN-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "vi-VN-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "vi-VN-Chirp3-HD-Zephyr" },
+    ]
+  },
+  tr: {
+    languageCode: "tr-TR",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "tr-TR-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "tr-TR-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "tr-TR-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "tr-TR-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "tr-TR-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "tr-TR-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "tr-TR-Chirp3-HD-Zephyr" },
+    ]
+  },
+  id: {
+    languageCode: "id-ID",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "id-ID-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "id-ID-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "id-ID-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "id-ID-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "id-ID-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "id-ID-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "id-ID-Chirp3-HD-Zephyr" },
+    ]
+  },
+  pl: {
+    languageCode: "pl-PL",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "pl-PL-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "pl-PL-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "pl-PL-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "pl-PL-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "pl-PL-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "pl-PL-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "pl-PL-Chirp3-HD-Zephyr" },
+    ]
+  },
+  ar: {
+    languageCode: "ar-XA",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "ar-XA-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "ar-XA-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "ar-XA-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "ar-XA-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "ar-XA-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "ar-XA-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "ar-XA-Chirp3-HD-Zephyr" },
+    ]
+  },
+  th: {
+    languageCode: "th-TH",
+    voices: [
+      { name: "Charon", gender: "Male", voice: "th-TH-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "th-TH-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "th-TH-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "th-TH-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "th-TH-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "th-TH-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "th-TH-Chirp3-HD-Zephyr" },
+    ]
+  },
+};
   

@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Button, Keyboard, ScrollView, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { Course, fetchCourse } from '../../lib/queries';
 
-const testSentence = "我喜欢你";
+const testSentence = "我觉得很开心";
 
 // Add types for TTSVoicePlayer props
 interface TTSVoicePlayerProps {
