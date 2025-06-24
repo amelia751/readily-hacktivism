@@ -2,7 +2,6 @@ import SmartDictionary from '@/components/smartDictionary';
 import { databases } from '@/lib/appwrite';
 import { processSentence } from '@/utils/sentenceProcessor';
 import { generateStoryAudio } from '@/utils/storyAudio';
-import { generateStoryImage } from '@/utils/storyImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -96,7 +95,6 @@ const StoryDetail = () => {
                 const processed = await processSentence({
                   sentence,
                   language: storyDoc.language,
-                  current_instruct: storyDoc.current_instruct || storyDoc.language,
                 });
                 return { type: 'sentence', ...processed, key: `s-${i}` };
               } catch (err: any) {
@@ -112,12 +110,6 @@ const StoryDetail = () => {
         let imgUrl = null;
         if (storyDoc.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
           imgUrl = `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${storyDoc.imageID}/view?project=${APPWRITE_PROJECT_ID}`;
-        } else if (!storyDoc.imageID) {
-          try {
-            const image = await generateStoryImage(storyDoc.description || storyDoc.story || '');
-            imgUrl = image.fileUrl;
-            updatedFields.imageID = image.imageID;
-          } catch (err) {}
         }
         setImageUrl(imgUrl);
         // 6. Check for audio
@@ -185,62 +177,66 @@ const StoryDetail = () => {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+    <SafeAreaView className="flex-1 bg-white">
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 0 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 12 }}>
+      <View className="flex-row items-center px-4 pt-4 pb-2 bg-white">
+        <TouchableOpacity onPress={() => router.back()} className="mr-3">
           <Ionicons name="chevron-back" size={28} color="#222" />
         </TouchableOpacity>
-        <Image source={require('@/assets/features/mini-stories.png')} style={{ width: 32, height: 32, marginRight: 10 }} />
-        <Text style={{ fontWeight: 'bold', fontSize: 18, flex: 1 }}>Mini Story</Text>
-        <TouchableOpacity style={{ marginLeft: 8 }}>
+        <Image source={require('@/assets/features/mini-stories.png')} className="w-8 h-8 mr-2" />
+        <Text className="font-bold text-lg flex-1">Mini Story</Text>
+        <TouchableOpacity className="ml-2">
           <Ionicons name="menu" size={28} color="#222" />
         </TouchableOpacity>
       </View>
       {/* Story Card */}
-      <View style={{ backgroundColor: '#fff', borderRadius: 18, margin: 16, marginTop: 8, padding: 18, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-          {imageUrl && (
-            <Image source={{ uri: imageUrl }} style={{ width: 70, height: 70, borderRadius: 12, marginRight: 14 }} resizeMode="cover" />
-          )}
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
-              <View style={{ backgroundColor: '#6366f1', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginRight: 8 }}>
-                <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>{story.level ? story.level : 'B1'}</Text>
-              </View>
-              <Text style={{ fontWeight: 'bold', fontSize: 20 }}>{story.name || 'Untitled'}</Text>
-            </View>
-            <Text style={{ color: '#666', fontSize: 13 }}>{story.description}</Text>
+      <View className="bg-white rounded-2xl mx-4 mt-2 mb-2 p-5 shadow-sm" style={{ elevation: 2 }}>
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            className="w-full h-48 rounded-xl mb-4 bg-gray-100"
+            resizeMode="cover"
+          />
+        ) : (
+          <View className="w-full h-48 rounded-xl mb-4 bg-gray-100 items-center justify-center">
+            <Text className="text-gray-400 text-lg">Image coming soon</Text>
           </View>
-          {/* Sound and Edit buttons */}
-          <TouchableOpacity onPress={() => setAudioSheetVisible(true)} style={{ marginLeft: 10 }}>
-            <Ionicons name="volume-high" size={28} color="#6366f1" />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { /* TODO: edit logic */ }} style={{ marginLeft: 10 }}>
-            <Ionicons name="create-outline" size={26} color="#6366f1" />
-          </TouchableOpacity>
+        )}
+        <View className="flex-row items-center mb-2">
+          <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
+            <Text className="text-white font-bold text-base">{story.level ? story.level : 'B1'}</Text>
+          </View>
+          <Text className="font-bold text-lg text-gray-800">{story.name || 'Untitled'}</Text>
         </View>
-        {/* Translation toggle */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 2 }}>
-          <Text style={{ fontSize: 15, color: '#222', marginRight: 10 }}>Translation</Text>
-          <Switch value={showTranslation} onValueChange={setShowTranslation} />
-        </View>
+        <Text className="text-gray-500 text-sm">{story.description}</Text>
+        {/* Sound and Edit buttons */}
+        <TouchableOpacity onPress={() => setAudioSheetVisible(true)} className="ml-2">
+          <Ionicons name="volume-high" size={28} color="#6366f1" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => { /* TODO: edit logic */ }} className="ml-2">
+          <Ionicons name="create-outline" size={26} color="#6366f1" />
+        </TouchableOpacity>
+      </View>
+      {/* Translation toggle */}
+      <View className="flex-row items-center mt-2 mb-1">
+        <Text className="text-[15px] text-gray-900 mr-2">Translation</Text>
+        <Switch value={showTranslation} onValueChange={setShowTranslation} />
       </View>
       {/* Tokens paginated */}
-      <ScrollView style={{ flex: 1, marginHorizontal: 16 }} contentContainerStyle={{ paddingBottom: 80 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <ScrollView className="flex-1 mx-4" contentContainerStyle={{ paddingBottom: 80 }}>
+        <View className="flex-row flex-wrap items-start">
           {pageTokens.map((item, idx) => {
             if (item.type === 'linebreak') {
-              return <View key={item.key} style={{ width: '100%', height: 16 }} />;
+              return <View key={item.key} className="w-full h-4" />;
             }
             // If token is punctuation, render as plain text
             if (PUNCTUATION_SET.has(item.token)) {
               return (
-                <Text key={item.key} style={{ marginRight: 4, marginBottom: 4, fontSize: 17, color: '#222' }}>{item.token}</Text>
+                <Text key={item.key} className="mr-1 mb-1 text-[17px] text-gray-900">{item.token}</Text>
               );
             }
             return (
-              <View key={item.key} style={{ marginRight: 4, marginBottom: 4 }}>
+              <View key={item.key} className="mr-1 mb-1">
                 <SmartDictionary word={item.token} />
               </View>
             );
@@ -248,22 +244,22 @@ const StoryDetail = () => {
         </View>
       </ScrollView>
       {/* Pagination controls */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#eee' }}>
+      <View className="flex-row items-center justify-center py-3 bg-white border-t border-gray-200">
         <TouchableOpacity
           onPress={() => setPage(p => Math.max(0, p - 1))}
           disabled={page === 0}
-          style={{ opacity: page === 0 ? 0.5 : 1, flexDirection: 'row', alignItems: 'center', marginRight: 16 }}
+          className={`flex-row items-center mr-4 ${page === 0 ? 'opacity-50' : ''}`}
         >
           <Ionicons name="chevron-back" size={20} color={page === 0 ? '#ccc' : '#6366f1'} />
-          <Text style={{ color: page === 0 ? '#ccc' : '#6366f1', fontWeight: 'bold', fontSize: 16 }}>Previous</Text>
+          <Text className={`font-bold text-base ${page === 0 ? 'text-gray-300' : 'text-indigo-600'}`}>Previous</Text>
         </TouchableOpacity>
-        <Text style={{ color: '#222', fontSize: 16, marginHorizontal: 8 }}>Page {page + 1} of {totalPages}</Text>
+        <Text className="text-base text-gray-900 mx-2">Page {page + 1} of {totalPages}</Text>
         <TouchableOpacity
           onPress={() => setPage(p => Math.min(totalPages - 1, p + 1))}
           disabled={page === totalPages - 1}
-          style={{ opacity: page === totalPages - 1 ? 0.5 : 1, flexDirection: 'row', alignItems: 'center', marginLeft: 16 }}
+          className={`flex-row items-center ml-4 ${page === totalPages - 1 ? 'opacity-50' : ''}`}
         >
-          <Text style={{ color: page === totalPages - 1 ? '#ccc' : '#6366f1', fontWeight: 'bold', fontSize: 16, marginRight: 2 }}>Next</Text>
+          <Text className={`font-bold text-base mr-1 ${page === totalPages - 1 ? 'text-gray-300' : 'text-indigo-600'}`}>Next</Text>
           <Ionicons name="chevron-forward" size={20} color={page === totalPages - 1 ? '#ccc' : '#6366f1'} />
         </TouchableOpacity>
       </View>
@@ -274,11 +270,11 @@ const StoryDetail = () => {
         transparent
         onRequestClose={() => setAudioSheetVisible(false)}
       >
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.15)' }}>
-          <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 18, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8 }}>
-            <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 8 }}>{story.name || 'Audio'}</Text>
+        <View className="flex-1 justify-end bg-black/15">
+          <View className="bg-white rounded-t-2xl p-5 items-center shadow-md">
+            <Text className="font-bold text-lg mb-2">{story.name || 'Audio'}</Text>
             {/* Audio controls */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 12 }}>
+            <View className="flex-row items-center my-3">
               <TouchableOpacity
                 onPress={async () => {
                   if (audioStatus?.playing) {
@@ -287,7 +283,7 @@ const StoryDetail = () => {
                     await player.play();
                   }
                 }}
-                style={{ marginHorizontal: 16 }}
+                className="mx-4"
                 disabled={!audioUri}
               >
                 <Ionicons name={audioStatus?.playing ? 'pause' : 'play'} size={38} color="#6366f1" />
@@ -297,21 +293,26 @@ const StoryDetail = () => {
                   await player.seekTo(0);
                   await player.pause();
                 }}
-                style={{ marginHorizontal: 16 }}
+                className="mx-4"
                 disabled={!audioUri}
               >
                 <Ionicons name="stop" size={32} color="#6366f1" />
               </TouchableOpacity>
             </View>
             {/* Progress bar and time */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', marginTop: 8 }}>
-              <Text style={{ color: '#888', fontSize: 13, width: 48 }}>{audioStatus?.positionMillis ? (audioStatus.positionMillis / 1000).toFixed(0).padStart(2, '0') : '00:00'}</Text>
-              <View style={{ flex: 1, height: 4, backgroundColor: '#eee', borderRadius: 2, marginHorizontal: 8 }}>
-                <View style={{ width: `${audioStatus && audioStatus.durationMillis ? (audioStatus.positionMillis / audioStatus.durationMillis) * 100 : 0}%`, height: 4, backgroundColor: '#6366f1', borderRadius: 2 }} />
+            <View className="flex-row items-center w-full mt-2">
+              <Text className="text-gray-500 text-xs w-12">{audioStatus?.positionMillis ? ((audioStatus.positionMillis / 1000).toFixed(0).padStart(2, '0')) : '00:00'}</Text>
+              <View className="flex-1 h-1 bg-gray-200 rounded mx-2 overflow-hidden">
+                <View style={{ width: `${audioStatus?.durationMillis ? (audioStatus.positionMillis ?? 0) / (audioStatus.durationMillis || 1) * 100 : 0}%` }} className="h-1 bg-indigo-600 rounded" />
               </View>
-              <Text style={{ color: '#888', fontSize: 13, width: 48, textAlign: 'right' }}>{audioStatus?.durationMillis ? (audioStatus.durationMillis / 1000).toFixed(0).padStart(2, '0') : '00:00'}</Text>
+              <Text className="text-gray-500 text-xs w-12 text-right">{audioStatus?.durationMillis ? ((audioStatus.durationMillis / 1000).toFixed(0).padStart(2, '0')) : '00:00'}</Text>
             </View>
-            <TouchableOpacity onPress={() => setAudioSheetVisible(false)} style={{ position: 'absolute', right: 18, top: 18 }}>
+            <Text className="text-xs text-gray-500">
+              {audioStatus?.positionMillis !== undefined && audioStatus?.durationMillis !== undefined
+                ? `${Math.floor((audioStatus.positionMillis ?? 0) / 1000)} / ${Math.floor((audioStatus.durationMillis ?? 0) / 1000)}s`
+                : ''}
+            </Text>
+            <TouchableOpacity onPress={() => setAudioSheetVisible(false)} className="absolute right-5 top-5">
               <Ionicons name="close" size={28} color="#222" />
             </TouchableOpacity>
           </View>

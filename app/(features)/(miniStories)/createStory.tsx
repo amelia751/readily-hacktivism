@@ -5,7 +5,6 @@ import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { processSentence } from '@/utils/sentenceProcessor';
 import { generateStoryAudio } from '@/utils/storyAudio';
-import { generateStoryImage } from '@/utils/storyImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -106,9 +105,6 @@ const CreateStory = () => {
   const [debug, setDebug] = useState<any>(null);
   const [userId, setUserId] = useState('');
   const [processedSentences, setProcessedSentences] = useState<any[]>([]);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [imageLoading, setImageLoading] = useState(false);
-  const [imageError, setImageError] = useState<string | null>(null);
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -147,9 +143,6 @@ const CreateStory = () => {
     setStoryResult(null);
     setDebug(null);
     setProcessedSentences([]);
-    setImageUrl(null);
-    setImageError(null);
-    setImageLoading(false);
     setAudioUri(null);
     setAudioError(null);
     setAudioLoading(false);
@@ -159,13 +152,13 @@ const CreateStory = () => {
       let storyPrompt = `You are a story generator. Please reset any previous context and generate a new story. The story should be written in ${currentLearn}. `;
       switch (level) {
         case 0:
-          storyPrompt += `The story should be very simple and short (less than 150 words) as the user is new to the ${currentLearn} language. `;
+          storyPrompt += `The story should be very simple and short (less than 200 words) as the user is new to the ${currentLearn} language. `;
           break;
         case 1:
-          storyPrompt += `The story should be short (less than 250 words) and use simple language as the user knows some common words in ${currentLearn}. `;
+          storyPrompt += `The story should be short (less than 300 words) and use simple language as the user knows some common words in ${currentLearn}. `;
           break;
         case 2:
-          storyPrompt += `The story should be medium length (less than 350 words) and use words with intermediate level difficulties as the user can have basic conversations in ${currentLearn}. `;
+          storyPrompt += `The story should be medium length (less than 400 words) and use words with intermediate level difficulties as the user can have basic conversations in ${currentLearn}. `;
           break;
         case 3:
           storyPrompt += `The story should be medium length (less than 450 words) and use high intermediate language but not too difficult, as the user can talk about various topics in ${currentLearn}. `;
@@ -202,7 +195,6 @@ const CreateStory = () => {
       setStoryResult(parsed);
 
       if (parsed && parsed.sentences && Array.isArray(parsed.sentences) && parsed.story) {
-        setImageLoading(true);
         setAudioLoading(true);
         const descriptionPromise = translateDescription(description, currentLearn);
         const namePromise = translateName(description, currentLearn);
@@ -217,12 +209,8 @@ const CreateStory = () => {
             .then(processed => ({ type: 'sentence', ...processed, key: `s-${i}` }))
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
         });
-        const [results, image, audio, translatedDescription, translatedName] = await Promise.all([
+        const [results, audio, translatedDescription, translatedName] = await Promise.all([
           Promise.all(sentencePromises),
-          generateStoryImage(description).catch((err) => {
-            setImageError(err?.message || 'Failed to generate image');
-            return null;
-          }),
           generateStoryAudio(parsed.story, currentLearn).catch((err) => {
             setAudioError(err?.message || 'Failed to generate audio');
             return null;
@@ -231,8 +219,6 @@ const CreateStory = () => {
           namePromise,
         ]);
         setProcessedSentences(results);
-        setImageUrl(image?.fileUrl || null);
-        setImageLoading(false);
         if (audio && audio.audioUri) {
           setAudioUri(audio.audioUri);
           setVoiceLabel(audio.voiceLabel);
@@ -247,7 +233,6 @@ const CreateStory = () => {
               sentences: parsed.sentences,
               level: level,
             };
-            if (image && image.imageID) docData.imageID = image.imageID;
             if (audio && audio.audioID) docData.audioID = audio.audioID;
             if (userId) docData.creator = userId;
             if (audio && audio.voiceLabel) docData.voice = audio.voiceLabel;
@@ -389,29 +374,6 @@ const CreateStory = () => {
                   <Text selectable className="text-xs text-yellow-900">
                     {JSON.stringify(debug, null, 2)}
                   </Text>
-                </View>
-              )}
-              {((storyResult && storyResult.imageID) || imageUrl) && (
-                <View className="items-center my-4">
-                  <Image
-                    source={{
-                      uri:
-                        (storyResult && storyResult.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID)
-                          ? `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${storyResult.imageID}/view?project=${APPWRITE_PROJECT_ID}`
-                          : imageUrl || undefined,
-                    }}
-                    style={{ width: 220, height: 220, borderRadius: 16 }}
-                    resizeMode="cover"
-                  />
-                  {imageUrl && (
-                    <Text selectable className="text-xs text-gray-500 mt-2">Image URL: {imageUrl}</Text>
-                  )}
-                  {imageError && (
-                    <Text className="text-xs text-red-500 mt-2">Image Error: {imageError}</Text>
-                  )}
-                  {imageLoading && (
-                    <Text className="text-xs text-yellow-600 mt-2">Image Loading...</Text>
-                  )}
                 </View>
               )}
               {audioLoading && (

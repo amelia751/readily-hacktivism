@@ -7,6 +7,7 @@ import { getCurrentUser, getUserCourses } from '../lib/appwrite';
 import { Course, fetchCourse, switchCourse, SwitchCourseArgs } from '../lib/queries';
 import { useModalStore } from '../store/useModalStore';
 import AddCourseModal from './AddCourseModal';
+import { CourseToggle } from './courseToggle';
 
 const FIRE_ICON = require('../assets/icons/fire.png');
 const GEM_ICON = require('../assets/icons/gem.png');
@@ -133,9 +134,7 @@ export default function PrimaryHeader() {
        onLayout={onHeaderLayout}
      >
        {/* Flag */}
-       <TouchableOpacity className="flex-1 items-center justify-center mr-1" onPress={handleFlagPress}>
-         <Image source={{ uri: flag! }} className="w-9 h-9" />
-       </TouchableOpacity>
+       <CourseToggle />
        {/* Fire + Streak */}
        <View className="flex-row items-center justify-center ml-4">
          <Image source={FIRE_ICON} className="w-8 h-8 mr-1" />

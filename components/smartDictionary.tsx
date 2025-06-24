@@ -1,15 +1,15 @@
 import { GOOGLE_TTS_STANDARD_CODES } from '@/constants/googleTTSStandardCodes';
 import { PART_OF_SPEECH_MAP } from '@/constants/partOfSpeech';
 import {
-    account,
-    APPWRITE_VOCAB_AUDIO_BUCKET_ID,
-    fetchWithJwt,
-    getDictionaryEntries,
-    saveTermToAppwrite,
-    storage
+  account,
+  APPWRITE_VOCAB_AUDIO_BUCKET_ID,
+  fetchWithJwt,
+  getDictionaryEntries,
+  saveTermToAppwrite,
+  storage
 } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
-import { processSentence } from '@/utils/sentenceProcessor';
+import { processUsage } from '@/utils/usageProcessor';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -316,10 +316,10 @@ const SmartDictionary = ({ word }: { word: string }) => {
             translations: obj.translations,
           });
           if (!newAudioID) newAudioID = audioID;
-          processSentence({
+          const processed = await processUsage({
             sentence: obj.usage,
             language: current_learn,
-            gender: Math.random() < 0.5 ? "Male" : "Female"
+            current_instruct,
           });
         }
         foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });

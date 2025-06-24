@@ -1,13 +1,13 @@
 import { generateStoryImage } from "@/utils/storyImage";
 import React, { useState } from "react";
 import {
-    ActivityIndicator,
-    Button,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput
+  ActivityIndicator,
+  Button,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput
 } from "react-native";
 
 export default function ImagenGeneratorScreen() {
@@ -27,8 +27,22 @@ export default function ImagenGeneratorScreen() {
       setImageUrl(url.fileUrl);
       setDebug({ success: true, ...url });
     } catch (e: any) {
-      setError(e?.message || 'Failed to generate image');
-      setDebug({ error: e?.message || String(e) });
+      // Try to extract error details from a possible fetch error
+      let errorDetails: any = {
+        message: e?.message || 'Failed to generate image',
+        stack: e?.stack || '',
+      };
+      // If the error has a response or data property, include it
+      if (e?.response) {
+        try {
+          const data = await e.response.json?.() || await e.response.text?.();
+          errorDetails.gptResponse = data;
+        } catch {}
+      } else if (e?.data) {
+        errorDetails.gptResponse = e.data;
+      }
+      setError(errorDetails.message);
+      setDebug({ error: errorDetails });
     }
     setLoading(false);
   };
@@ -50,7 +64,16 @@ export default function ImagenGeneratorScreen() {
         disabled={loading || !prompt.trim()}
       />
       {loading && <ActivityIndicator className="mt-5" />}
-      {error && <Text style={{ color: 'red', marginTop: 10 }}>{error}</Text>}
+      {error && (
+        <>
+          <Text style={{ color: 'red', marginTop: 10, fontWeight: 'bold' }}>{error}</Text>
+          {debug?.error && (
+            <ScrollView style={[styles.debugBox, { backgroundColor: '#3a2323', borderColor: 'red', borderWidth: 1 }]}> 
+              <Text selectable style={{ color: '#fff' }}>{JSON.stringify(debug.error, null, 2)}</Text>
+            </ScrollView>
+          )}
+        </>
+      )}
       {imageUrl && (
         <>
           <Text style={styles.subheading}>Generated Image</Text>

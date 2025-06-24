@@ -3,7 +3,7 @@ import { openAuthSessionAsync } from 'expo-web-browser';
 import { Account, Client, Databases, ID, OAuthProvider, Query, Storage } from 'react-native-appwrite';
 
 export const config = {
-  platform: 'com.readily.learn-readily',
+  platform: 'com.learnreadily.readily',
   endpoint: process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT,
   projectId: process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID,
 };
@@ -16,6 +16,8 @@ export const APPWRITE_DICTIONARY_C0LLECTION_ID = process.env.EXPO_PUBLIC_APPWRIT
 export const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID!;
 export const APPWRITE_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_C0LLECTION_ID!;
 export const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID!;
+export const APPWRITE_USAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_C0LLECTION_ID!;
+export const APPWRITE_USAGE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_AUDIO_BUCKET_ID!;
 
 const client = new Client();
 client
@@ -46,70 +48,172 @@ export async function testAppwriteCourseCollection() {
   }
 }
 
-// --- Auth functions as before ---
+// --- Auth function for Expo Go---
+
+// export async function loginWithGoogle() {
+//   try {
+//     const redirectUri = Linking.createURL('/');
+//     const response = await account.createOAuth2Token(
+//       OAuthProvider.Google,
+//       redirectUri
+//     );
+//     if (!response) throw new Error('Create OAuth2 token failed');
+
+//     const browserResult = await openAuthSessionAsync(
+//       response.toString(),
+//       redirectUri
+//     );
+//     if (browserResult.type !== 'success')
+//       throw new Error('Create OAuth2 token failed');
+
+//     const url = new URL(browserResult.url);
+//     const secret = url.searchParams.get('secret')?.toString();
+//     const userId = url.searchParams.get('userId')?.toString();
+//     if (!secret || !userId) throw new Error('Create OAuth2 token failed');
+
+//     const session = await account.createSession(userId, secret);
+//     if (!session) throw new Error('Failed to create session');
+
+//     return true;
+//   } catch (error) {
+//     console.error(error);
+//     return false;
+//   }
+// }
+
+// export async function loginWithFacebook() {
+//   try {
+//     const redirectUri = Linking.createURL('/');
+//     const response = await account.createOAuth2Token(
+//       OAuthProvider.Facebook,
+//       redirectUri
+//     );
+//     if (!response) throw new Error('Create OAuth2 token failed');
+
+//     const browserResult = await openAuthSessionAsync(
+//       response.toString(),
+//       redirectUri
+//     );
+//     if (browserResult.type !== 'success')
+//       throw new Error('Create OAuth2 token failed');
+
+//     const url = new URL(browserResult.url);
+//     const secret = url.searchParams.get('secret')?.toString();
+//     const userId = url.searchParams.get('userId')?.toString();
+//     if (!secret || !userId) throw new Error('Create OAuth2 token failed');
+
+//     const session = await account.createSession(userId, secret);
+//     if (!session) throw new Error('Failed to create session');
+
+//     return true;
+//   } catch (error) {
+//     console.error(error);
+//     return false;
+//   }
+// }
 
 export async function loginWithGoogle() {
   try {
-    const redirectUri = Linking.createURL('/');
+    // Step 1: Build the redirect URI with a guaranteed hostname
+    let redirectUri = new URL(Linking.createURL('/', { isTripleSlashed: false }));
+    if (!redirectUri.hostname) {
+      redirectUri.hostname = 'localhost';
+    }
+    // Debug output for redirectUri
+    console.log("DEBUG: redirectUri:", redirectUri.toString());
+
+    // Step 2: Start OAuth2 flow
     const response = await account.createOAuth2Token(
       OAuthProvider.Google,
-      redirectUri
+      redirectUri.toString()
     );
-    if (!response) throw new Error('Create OAuth2 token failed');
+    console.log("DEBUG: OAuth2Token response:", response);
 
+    if (!response) throw new Error("Create OAuth2 token failed");
+
+    // Step 3: Open auth session
     const browserResult = await openAuthSessionAsync(
-      response.toString(),
-      redirectUri
+      response.href ? response.href.toString() : response.toString(),
+      redirectUri.toString()
     );
-    if (browserResult.type !== 'success')
-      throw new Error('Create OAuth2 token failed');
+    console.log("DEBUG: browserResult:", browserResult);
 
+    if (browserResult.type !== "success")
+      throw new Error("OAuth2 token flow was cancelled or failed");
+
+    // Step 4: Extract credentials from redirect
     const url = new URL(browserResult.url);
-    const secret = url.searchParams.get('secret')?.toString();
-    const userId = url.searchParams.get('userId')?.toString();
-    if (!secret || !userId) throw new Error('Create OAuth2 token failed');
+    const secret = url.searchParams.get('secret');
+    const userId = url.searchParams.get('userId');
+    console.log("DEBUG: secret:", secret, "userId:", userId);
 
+    if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+
+    // Step 5: Create Appwrite session
     const session = await account.createSession(userId, secret);
-    if (!session) throw new Error('Failed to create session');
+    console.log("DEBUG: Appwrite session created:", session);
 
-    return true;
+    // Step 6: Optional - fetch user
+    const user = await account.get();
+    console.log("DEBUG: Authenticated user:", user);
+
+    return user; // or true if you want just a flag
   } catch (error) {
-    console.error(error);
+    console.error("OAuth login failed:", error);
     return false;
   }
 }
 
 export async function loginWithFacebook() {
   try {
-    const redirectUri = Linking.createURL('/');
+    // Step 1: Build the redirect URI with a guaranteed hostname
+    let redirectUri = new URL(Linking.createURL('/', { isTripleSlashed: false }));
+    if (!redirectUri.hostname) {
+      redirectUri.hostname = 'localhost';
+    }
+    console.log("DEBUG: Facebook redirectUri:", redirectUri.toString());
+
+    // Step 2: Start OAuth2 flow
     const response = await account.createOAuth2Token(
       OAuthProvider.Facebook,
-      redirectUri
+      redirectUri.toString()
     );
-    if (!response) throw new Error('Create OAuth2 token failed');
+    console.log("DEBUG: Facebook OAuth2Token response:", response);
 
+    if (!response) throw new Error("Create OAuth2 token failed");
+
+    // Step 3: Open auth session
     const browserResult = await openAuthSessionAsync(
-      response.toString(),
-      redirectUri
+      response.href ? response.href.toString() : response.toString(),
+      redirectUri.toString()
     );
-    if (browserResult.type !== 'success')
-      throw new Error('Create OAuth2 token failed');
+    console.log("DEBUG: Facebook browserResult:", browserResult);
 
+    if (browserResult.type !== "success")
+      throw new Error("OAuth2 token flow was cancelled or failed");
+
+    // Step 4: Extract credentials from redirect
     const url = new URL(browserResult.url);
-    const secret = url.searchParams.get('secret')?.toString();
-    const userId = url.searchParams.get('userId')?.toString();
-    if (!secret || !userId) throw new Error('Create OAuth2 token failed');
+    const secret = url.searchParams.get('secret');
+    const userId = url.searchParams.get('userId');
+    console.log("DEBUG: Facebook secret:", secret, "userId:", userId);
 
+    if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+
+    // Step 5: Create Appwrite session
     const session = await account.createSession(userId, secret);
-    if (!session) throw new Error('Failed to create session');
+    console.log("DEBUG: Facebook Appwrite session created:", session);
 
-    return true;
+    // Step 6: Optional - fetch user
+    const user = await account.get();
+    console.log("DEBUG: Facebook Authenticated user:", user);
+
+    return user; // or true if you just want a flag
   } catch (error) {
-    console.error(error);
+    console.error("Facebook OAuth login failed:", error);
     return false;
   }
 }
-
 // --- Misc account helpers as before ---
 
 export async function startEmailOtp(email: string) {
@@ -727,4 +831,52 @@ export async function fetchWithJwt(url: string, options: any = {}) {
     resp = await fetch(url, options);
   }
   return resp;
+}
+
+export async function saveUsageToAppwrite({
+  sentence,
+  language,
+  tokens,
+  translations,
+  voice,
+  audio,
+}: {
+  sentence: string;
+  language: string;
+  tokens: string[];
+  translations: Record<string, string>;
+  voice: string;
+  audio: string;
+}) {
+  return await databases.createDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_USAGE_COLLECTION_ID,
+    ID.unique(),
+    {
+      sentence,
+      language,
+      tokens: JSON.stringify(tokens),
+      translations: [JSON.stringify(translations)],
+      voice,
+      audio,
+    }
+  );
+}
+
+export async function getUsageEntry({ language, sentence }: { language: string; sentence: string }) {
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_RESOURCE_DATABASE_ID,
+      APPWRITE_USAGE_COLLECTION_ID,
+      [
+        Query.equal('language', language),
+        Query.equal('sentence', sentence),
+      ]
+    );
+    if (!result.documents.length) return null;
+    return result.documents[0];
+  } catch (error) {
+    console.error('Failed to fetch usage entry:', error);
+    return null;
+  }
 }

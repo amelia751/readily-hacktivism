@@ -42,6 +42,12 @@ export default function ExploreScreen() {
       >
         <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18 }}>Get Started</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        style={{ backgroundColor: '#6366F1', padding: 16, borderRadius: 8 }}
+        onPress={() => router.push('/(call)/call')}
+      >
+        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18 }}>Call</Text>
+      </TouchableOpacity>
     </View>
   );
 }

@@ -122,7 +122,7 @@ export default function UsageTest() {
       const parsed = await processSentence({
         sentence: testSentence,
         language: current_learn,
-        current_instruct,
+        gender: current_instruct as "Male" | "Female",
       });
       setResult(parsed as UsageResult);
       Alert.alert('Success', 'Saved to Appwrite!');
