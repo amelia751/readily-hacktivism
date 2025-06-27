@@ -1,5 +1,5 @@
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
-import { getCurrentUser, saveUserCourseData, updateUserProfile } from '@/lib/appwrite';
+import { useAddCourse, useUser, useUserCourses } from '@/lib/queries';
 import { t } from 'i18next';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Modal, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -25,20 +25,54 @@ export default function AddCourseModal({
   const [step, setStep] = useState(1);
   const [learnLang, setLearnLang] = useState('');
   const [level, setLevel] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [userId, setUserId] = useState<string>('');
-  const [currentInstruct, setCurrentInstruct] = useState('');
+  const [availableLanguages, setAvailableLanguages] = useState(LEARN_LANGUAGES);
 
-  // Fetch userId from Appwrite
+  // React Query hooks
+  const { data: user, isLoading: userLoading } = useUser();
+  const { data: userCourses = [], isLoading: coursesLoading } = useUserCourses(user?.id);
+  const addCourseMutation = useAddCourse();
+
+  // Filter available languages based on existing courses
   useEffect(() => {
-    async function fetchUser() {
-      const user = await getCurrentUser();
-      if (user && user.$id) {
-        setUserId(user.$id);
-      }
+    if (userCourses && userCourses.length > 0) {
+      const existingLanguageCodes = userCourses.map((course: any) => course.learn_lang);
+      const filteredLanguages = LEARN_LANGUAGES.filter(
+        lang => !existingLanguageCodes.includes(lang.code)
+      );
+      setAvailableLanguages(filteredLanguages);
+    } else {
+      setAvailableLanguages(LEARN_LANGUAGES);
     }
-    if (visible) fetchUser();
+  }, [userCourses]);
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (visible) {
+      setStep(1);
+      setLearnLang('');
+      setLevel('');
+    }
   }, [visible]);
+
+  const handleAddCourse = async () => {
+    if (!user?.id || !learnLang || !level) {
+      Alert.alert('Error', 'Missing required information');
+      return;
+    }
+
+    try {
+      await addCourseMutation.mutateAsync({
+        uid: user.id,
+        learn_lang: learnLang,
+        level: LEVELS.indexOf(level),
+      });
+      
+      if (onCourseAdded) onCourseAdded();
+      onClose();
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to save course');
+    }
+  };
 
   // Step 1: Select language to learn
   if (step === 1) {
@@ -53,25 +87,39 @@ export default function AddCourseModal({
           </TouchableOpacity>
           <View>
             <Text className="text-[25px] font-bold mt-10 mb-10 text-center">{t('Select a language to learn')}</Text>
-            <ScrollView className="max-h-[580px]" showsVerticalScrollIndicator={false}>
-              {LEARN_LANGUAGES.map(lang => (
-                <TouchableOpacity
-                  key={lang.code}
-                  className={`flex-row items-center border rounded-xl px-4 py-3 mb-3 ${learnLang === lang.code ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
-                  onPress={() => setLearnLang(lang.code)}
-                >
-                  <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
-                  <Text className="text-[17px]">{t(lang.label)}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            {userLoading || coursesLoading ? (
+              <View className="flex-1 justify-center items-center">
+                <Text className="text-gray-500">Loading available languages...</Text>
+              </View>
+            ) : availableLanguages.length === 0 ? (
+              <View className="flex-1 justify-center items-center">
+                <Text className="text-gray-500 text-center">
+                  You already have courses for all available languages!
+                </Text>
+              </View>
+            ) : (
+              <ScrollView className="max-h-[580px]" showsVerticalScrollIndicator={false}>
+                {availableLanguages.map(lang => (
+                  <TouchableOpacity
+                    key={lang.code}
+                    className={`flex-row items-center border rounded-xl px-4 py-3 mb-3 ${learnLang === lang.code ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
+                    onPress={() => setLearnLang(lang.code)}
+                  >
+                    <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
+                    <Text className="text-[17px]">{t(lang.label)}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
           </View>
           <TouchableOpacity
             className="bg-indigo-600 py-4 w-full rounded-full mt-2 mb-10"
-            disabled={!learnLang}
+            disabled={!learnLang || userLoading || coursesLoading || availableLanguages.length === 0}
             onPress={() => setStep(2)}
           >
-            <Text className="text-white text-[18px] font-bold text-center">{t('Continue')}</Text>
+            <Text className="text-white text-[18px] font-bold text-center">
+              {userLoading || coursesLoading ? 'Loading...' : t('Continue')}
+            </Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -104,31 +152,11 @@ export default function AddCourseModal({
           <View className="px-6">
             <TouchableOpacity
               className="bg-indigo-600 py-4 w-full rounded-full mt-2 mb-10"
-              disabled={!level || loading || !userId}
-              onPress={async () => {
-                setLoading(true);
-                try {
-                  // Save course data (Appwrite)
-                  await saveUserCourseData({
-                    uid: userId,
-                    learnLang: learnLang,
-                    level: LEVELS.indexOf(level),
-                  });
-                  // Update current_learn and current_level in Appwrite profile
-                  await updateUserProfile(userId, {
-                      current_learn: learnLang,
-                      current_level: LEVELS.indexOf(level),
-                  });
-                  if (onCourseAdded) onCourseAdded();
-                  onClose();
-                } catch (err: any) {
-                  Alert.alert('Error', err.message || 'Failed to save course');
-                }
-                setLoading(false);
-              }}
+              disabled={!level || addCourseMutation.isPending || !user?.id}
+              onPress={handleAddCourse}
             >
               <Text className="text-white text-[18px] font-bold text-center">
-                {loading ? t('Saving...') : t('Continue')}
+                {addCourseMutation.isPending ? t('Saving...') : t('Continue')}
               </Text>
             </TouchableOpacity>
           </View>

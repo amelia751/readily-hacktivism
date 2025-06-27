@@ -5,6 +5,7 @@ import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, APPWRITE_RESOURCE_DATABASE_ID, databases } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
+import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -70,9 +71,30 @@ const MiniStories = () => {
   const current_learn = course.current_learn || '';
   const instructLang = NATIVE_LANGUAGES.find(l => l.code === current_instruct);
   const learnLang = LEARN_LANGUAGES.find(l => l.code === current_learn);
-  const [showLearn, setShowLearn] = useState(false);
-  const [selectedLevel, setSelectedLevel] = useState(course.current_level ?? 2);
+  const [showLearn, setShowLearn] = useState(true);
+  const [selectedLevel, setSelectedLevel] = useState(-1); // -1 means "All"
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
+  
+  // Translation states
+  const [translatedStories, setTranslatedStories] = useState<{[key: string]: {name?: string, description?: string}}>({});
+  const [translationCache, setTranslationCache] = useState<Map<string, any>>(new Map());
+  const [isTranslating, setIsTranslating] = useState(false);
+
+  // Helper function to determine font size based on language
+  const getStoryFontSizes = (language: string) => {
+    // Languages with shorter tokens (keep current size)
+    const shortTokenLanguages = ['zh-CN', 'ja', 'ko', 'th', 'zh', 'zh-TW'];
+    const isShortToken = shortTokenLanguages.includes(language);
+    
+    return {
+      nameClass: isShortToken ? 'text-lg' : 'text-base', // lg for short token, base for others
+      descriptionClass: isShortToken ? 'text-sm' : 'text-xs' // sm for short token, xs for others
+    };
+  };
+
+  const removeTrailingPunctuation = (text: string) => {
+    return text.replace(/[.!?。！？]*$/, '');
+  };
 
   // Fetch current user ID on mount
   useEffect(() => {
@@ -85,54 +107,182 @@ const MiniStories = () => {
   }, []);
 
   // Fetch user's stories when tab is 'your' and userId is available
+  const [yourLoading, setYourLoading] = useState(false);
   useEffect(() => {
-    if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID) {
+    if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID && !yourLoading) {
+      setYourLoading(true);
       (async () => {
         try {
+          const queries = [
+            Query.equal('creator', userId),
+            Query.orderDesc('$createdAt'),
+          ];
+          
+          // Only add level filter if not "All" (selectedLevel !== -1)
+          if (selectedLevel !== -1) {
+            queries.push(Query.equal('level', selectedLevel));
+          }
+          
           const res = await databases.listDocuments(
             APPWRITE_RESOURCE_DATABASE_ID,
             APPWRITE_STORY_COLLECTION_ID,
-            [
-              Query.equal('creator', userId),
-              Query.orderDesc('$createdAt'),
-            ]
+            queries
           );
           setYourStories(res.documents || []);
         } catch (err) {
           setYourStories([]);
+        } finally {
+          setYourLoading(false);
         }
       })();
     }
-  }, [activeTab, userId]);
+  }, [activeTab, userId, selectedLevel]);
 
   // Fetch public stories for explore tab with pagination and level filter
   useEffect(() => {
-    if (activeTab === 'explore' && APPWRITE_STORY_COLLECTION_ID) {
+    if (activeTab === 'explore' && APPWRITE_STORY_COLLECTION_ID && !exploreLoading) {
+      setExploreLoading(true);
       (async () => {
         try {
+          const queries = [
+            Query.equal('private', false),
+            Query.orderDesc('$createdAt'),
+            Query.limit(10),
+            Query.offset(explorePage * 10),
+          ];
+          
+          // Only add level filter if not "All" (selectedLevel !== -1)
+          if (selectedLevel !== -1) {
+            queries.push(Query.equal('level', selectedLevel));
+          }
+          
           const res = await databases.listDocuments(
             APPWRITE_RESOURCE_DATABASE_ID,
             APPWRITE_STORY_COLLECTION_ID,
-            [
-              Query.equal('private', false),
-              Query.equal('level', selectedLevel),
-              Query.orderDesc('$createdAt'),
-              Query.limit(10),
-              Query.offset(explorePage * 10),
-            ]
+            queries
           );
           setExploreStories(res.documents || []);
           setExploreTotal(res.total || 0);
         } catch (err) {
           setExploreStories([]);
           setExploreTotal(0);
+        } finally {
+          setExploreLoading(false);
         }
       })();
     }
   }, [activeTab, explorePage, selectedLevel]);
 
+  // Batch translation function to reduce database calls
+  const batchTranslateStories = async (storiesToTranslate: any[]) => {
+    if (!current_instruct || isTranslating || storiesToTranslate.length === 0) return;
+    
+    setIsTranslating(true);
+    
+    try {
+      const translations: {[key: string]: {name?: string, description?: string}} = {};
+      
+      // Process all unique sentences at once
+      const uniqueSentences = new Set<string>();
+      const sentenceMap = new Map<string, { storyId: string, type: 'name' | 'description' }[]>();
+      
+      storiesToTranslate.forEach(story => {
+        const storyId = story.$id || story.id;
+        
+        // Skip if already translated
+        if (translatedStories[storyId]) return;
+        
+        if (story.name) {
+          const cacheKey = `${story.language}-${story.name}`;
+          if (translationCache.has(cacheKey)) {
+            // Use cached translation
+            const cached = translationCache.get(cacheKey);
+            if (!translations[storyId]) translations[storyId] = {};
+            translations[storyId].name = cached.translations?.[current_instruct];
+          } else {
+            uniqueSentences.add(story.name);
+            if (!sentenceMap.has(story.name)) {
+              sentenceMap.set(story.name, []);
+            }
+            sentenceMap.get(story.name)!.push({ storyId, type: 'name' });
+          }
+        }
+        
+        if (story.description) {
+          const cacheKey = `${story.language}-${story.description}`;
+          if (translationCache.has(cacheKey)) {
+            // Use cached translation
+            const cached = translationCache.get(cacheKey);
+            if (!translations[storyId]) translations[storyId] = {};
+            translations[storyId].description = cached.translations?.[current_instruct];
+          } else {
+            uniqueSentences.add(story.description);
+            if (!sentenceMap.has(story.description)) {
+              sentenceMap.set(story.description, []);
+            }
+            sentenceMap.get(story.description)!.push({ storyId, type: 'description' });
+          }
+        }
+      });
+      
+      // Process unique sentences
+      for (const sentence of uniqueSentences) {
+        try {
+          const story = storiesToTranslate.find(s => s.name === sentence || s.description === sentence);
+          if (!story) continue;
+          
+          const processed = await processSentence({
+            sentence,
+            language: story.language,
+          });
+          
+          // Cache the result
+          const cacheKey = `${story.language}-${sentence}`;
+          setTranslationCache(prev => new Map(prev.set(cacheKey, processed)));
+          
+          // Apply to all stories using this sentence
+          const mappings = sentenceMap.get(sentence) || [];
+          mappings.forEach(({ storyId, type }) => {
+            if (!translations[storyId]) translations[storyId] = {};
+            translations[storyId][type] = processed.translations?.[current_instruct];
+          });
+        } catch (error) {
+          console.error('Error translating sentence:', sentence, error);
+        }
+      }
+      
+      // Update state with all translations at once
+      setTranslatedStories(prev => ({
+        ...prev,
+        ...translations
+      }));
+    } catch (error) {
+      console.error('Error in batch translation:', error);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
   // For demo: only show stories in 'explore', real stories in 'your'
   const stories = activeTab === 'explore' ? exploreStories : yourStories;
+
+  // Handle translation when language toggle changes (optimized)
+  useEffect(() => {
+    if (showLearn && current_instruct && stories.length > 0) {
+      // Filter stories that need translation
+      const storiesToTranslate = stories.filter(story => 
+        !translatedStories[story.$id || story.id] && 
+        (story.name || story.description)
+      );
+      
+      if (storiesToTranslate.length > 0) {
+        batchTranslateStories(storiesToTranslate);
+      }
+    } else {
+      // Clear translations when showLearn is false (showing original language)
+      setTranslatedStories({});
+    }
+  }, [showLearn, current_instruct, stories]);
 
   return (
     <View className="flex-1 bg-white">
@@ -192,22 +342,33 @@ const MiniStories = () => {
                 top: 1,
               }}
             >
-              {showLearn && learnLang && (
-                <Image source={{ uri: learnLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
-              )}
-              {!showLearn && instructLang && (
+              {showLearn && instructLang && (
                 <Image source={{ uri: instructLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
+              )}
+              {!showLearn && learnLang && (
+                <Image source={{ uri: learnLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
               )}
             </View>
         </View>
         </TouchableOpacity>
         <View className="ml-auto relative">
           <TouchableOpacity className="border border-gray-300 rounded px-3 py-1 flex-row items-center" onPress={() => setShowLevelDropdown(v => !v)}>
-            <Text className="font-semibold text-base">{LEVELS[selectedLevel].slice(0, 2)}</Text>
+            <Text className="font-semibold text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
             <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#888" style={{ marginLeft: 4 }} />
           </TouchableOpacity>
           {showLevelDropdown && (
             <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+              <TouchableOpacity
+                key="all"
+                className={`px-4 py-2 ${selectedLevel === -1 ? 'bg-indigo-50' : ''}`}
+                onPress={() => {
+                  setSelectedLevel(-1);
+                  setShowLevelDropdown(false);
+                  setExplorePage(0);
+                }}
+              >
+                <Text className="text-base"> </Text>
+              </TouchableOpacity>
               {LEVELS.map((lvl, idx) => (
                 <TouchableOpacity
                   key={lvl}
@@ -227,13 +388,13 @@ const MiniStories = () => {
       </View>
       {/* Search bar */}
       <View className="mx-6 mt-4 mb-2">
-        <View className="flex-row items-center border border-gray-300 rounded-full px-4 bg-white">
+        <View className="flex-row items-center border border-gray-300 rounded-full px-4 py-3 bg-white" style={{ borderWidth: 1 }}>
           <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
           <TextInput
             placeholder="Search"
             value={search}
             onChangeText={setSearch}
-            className="flex-1 py-2 text-base"
+            className="flex-1 text-base"
             placeholderTextColor="#bbb"
           />
         </View>
@@ -252,7 +413,7 @@ const MiniStories = () => {
       )}
       {/* Content */}
       {exploreLoading && activeTab === 'explore' ? (
-        <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/loading.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
+        <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/shopping-fun.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
       ) : stories.length > 0 ? (
         <FlatList
           data={stories}
@@ -269,7 +430,7 @@ const MiniStories = () => {
                 source={
                   item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID
                     ? { uri: `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${item.imageID}/view?project=${APPWRITE_PROJECT_ID}` }
-                    : require('@/assets/images/story-handler.png')
+                    : require('@/assets/images/creative-writing.png')
                 }
                 style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
               />
@@ -278,9 +439,17 @@ const MiniStories = () => {
                   <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
                     <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
                   </View>
-                  <Text className="font-bold text-lg text-gray-800">{item.name || 'Untitled'}</Text>
+                  <Text className={`font-bold text-gray-800 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}>
+                    {removeTrailingPunctuation(showLearn && translatedStories[item.$id || item.id]?.name 
+                      ? translatedStories[item.$id || item.id].name 
+                      : (item.name || 'Untitled'))}
+                  </Text>
                 </View>
-                <Text className="text-gray-500 text-sm mb-2">{item.description}</Text>
+                <Text className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}>
+                  {showLearn && translatedStories[item.$id || item.id]?.description 
+                    ? translatedStories[item.$id || item.id].description 
+                    : item.description}
+                </Text>
                 <View className="flex-row items-center mt-0.5">
                   <View className="flex-row items-center mr-4">
                     <View className="w-4 h-2 bg-sky-400 rounded mr-1" />

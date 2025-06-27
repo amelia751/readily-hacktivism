@@ -1,16 +1,15 @@
+import LoadingStory from '@/components/loading/loadingStory';
 import SecondaryHeader from '@/components/secondaryHeader';
-import SmartDictionary from '@/components/smartDictionary';
 import { LEVELS } from '@/constants/levels';
 import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
-import { processSentence } from '@/utils/sentenceProcessor';
 import { generateStoryAudio } from '@/utils/storyAudio';
+import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
@@ -70,7 +69,7 @@ async function translateDescription(input: string, targetLang: string): Promise<
 async function translateName(input: string, targetLang: string): Promise<string> {
   if (!input || !targetLang) return '';
   try {
-    const prompt = `Based on the following user input, create a short, catchy, and natural story title in ${targetLang}. Only return the title, no extra text, no JSON, no formatting.\n\nInput: ${input}`;
+    const prompt = `Create an engaging, creative story title in ${targetLang} that captures the essence and emotion of this story concept. The title should be intriguing, memorable, and make readers want to read the story. Avoid simply summarizing the plot - instead focus on the mood, theme, or a compelling element that draws readers in. Keep it concise (2-6 words). Only return the title, no extra text, no JSON, no formatting.\n\nStory concept: ${input}`;
     const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -101,19 +100,8 @@ const CreateStory = () => {
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [storyResult, setStoryResult] = useState<any>(null);
-  const [debug, setDebug] = useState<any>(null);
   const [userId, setUserId] = useState('');
-  const [processedSentences, setProcessedSentences] = useState<any[]>([]);
-  const [audioUri, setAudioUri] = useState<string | null>(null);
-  const [audioLoading, setAudioLoading] = useState(false);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [voiceLabel, setVoiceLabel] = useState<string | null>(null);
-  const [voiceName, setVoiceName] = useState<string | null>(null);
   const role = course?.role || 'user';
-
-  const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
-  const audioStatus = useAudioPlayerStatus(player);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,18 +126,44 @@ const CreateStory = () => {
   };
 
   const handleGenerateStory = async () => {
+    // Input validation
+    if (!description.trim()) {
+      Alert.alert('Missing Information', 'Please enter a story description before generating.');
+      return;
+    }
+    
+    if (description.length > 500) {
+      Alert.alert('Description Too Long', 'Description must be 500 characters or less.');
+      return;
+    }
+
+    // Confirmation dialog
+    Alert.alert(
+      'Create Story',
+      'This will create a new story based on your description.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Confirm',
+          style: 'default',
+          onPress: () => {
+            generateStoryConfirmed();
+          },
+        },
+      ]
+    );
+  };
+
+  const generateStoryConfirmed = async () => {
     setLoading(true);
     setError('');
-    setStoryResult(null);
-    setDebug(null);
-    setProcessedSentences([]);
-    setAudioUri(null);
-    setAudioError(null);
-    setAudioLoading(false);
-    setVoiceLabel(null);
-    setVoiceName(null);
+    
     try {
       let storyPrompt = `You are a story generator. Please reset any previous context and generate a new story. The story should be written in ${currentLearn}. `;
+      
       switch (level) {
         case 0:
           storyPrompt += `The story should be very simple and short (less than 200 words) as the user is new to the ${currentLearn} language. `;
@@ -172,10 +186,12 @@ const CreateStory = () => {
         default:
           storyPrompt += `The story should be appropriate for the user's level in ${currentLearn}. `;
       }
+      
       storyPrompt += `Here is the context and details for the story: ${description}\n`;
       storyPrompt += `\nReturn a JSON object with two fields: 'story' (the full story as a string) and 'sentences' (an array of the story broken into sentences, preserving line breaks as their own array element if present).`;
       storyPrompt += `\n\nExample:\n{\n  "story": "Once upon a time... She smiled.\n\nHe waved.",\n  "sentences": [\n    "Once upon a time...",\n    "She smiled.",\n    "\n",\n    "He waved."\n  ]\n}`;
-      // --- Gemini call now uses fetchWithJwt! ---
+      
+      // Generate story content
       const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -183,21 +199,20 @@ const CreateStory = () => {
       });
 
       const data = await response.json();
-      setDebug({ ...data, prompt: storyPrompt });
       const output = data.reply || data.answer || 'No answer received';
       const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
       let parsed;
       try {
         parsed = JSON.parse(cleaned);
       } catch {
-        parsed = cleaned;
+        throw new Error('Failed to parse story content');
       }
-      setStoryResult(parsed);
 
       if (parsed && parsed.sentences && Array.isArray(parsed.sentences) && parsed.story) {
-        setAudioLoading(true);
+        // Process sentences and generate audio in background
         const descriptionPromise = translateDescription(description, currentLearn);
         const namePromise = translateName(description, currentLearn);
+        
         const sentencePromises = parsed.sentences.map((sentence: string, i: number) => {
           if (isLineBreakSentence(sentence)) {
             return Promise.resolve({ type: 'linebreak', key: `lb-${i}` });
@@ -209,61 +224,60 @@ const CreateStory = () => {
             .then(processed => ({ type: 'sentence', ...processed, key: `s-${i}` }))
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
         });
+
         const [results, audio, translatedDescription, translatedName] = await Promise.all([
           Promise.all(sentencePromises),
-          generateStoryAudio(parsed.story, currentLearn).catch((err) => {
-            setAudioError(err?.message || 'Failed to generate audio');
-            return null;
-          }),
+          generateStoryAudio(parsed.story, currentLearn).catch(() => null),
           descriptionPromise,
           namePromise,
         ]);
-        setProcessedSentences(results);
-        if (audio && audio.audioUri) {
-          setAudioUri(audio.audioUri);
-          setVoiceLabel(audio.voiceLabel);
-          setVoiceName(audio.voiceName);
-        }
-        setAudioLoading(false);
+
+        // Save story to database
         if (APPWRITE_RESOURCE_DATABASE_ID && APPWRITE_STORY_COLLECTION_ID && parsed.story && parsed.sentences) {
-          try {
-            const docId = ID.unique();
-            const docData: any = {
-              story: parsed.story,
-              sentences: parsed.sentences,
-              level: level,
-            };
-            if (audio && audio.audioID) docData.audioID = audio.audioID;
-            if (userId) docData.creator = userId;
-            if (audio && audio.voiceLabel) docData.voice = audio.voiceLabel;
-            if (currentLearn) docData.language = currentLearn;
-            if (typeof privacy === 'boolean') docData.private = privacy;
-            if (translatedDescription) docData.description = translatedDescription;
-            if (translatedName) docData.name = translatedName;
-            docData.read = 0;
-            const storyDoc = await databases.createDocument(
-              APPWRITE_RESOURCE_DATABASE_ID,
-              APPWRITE_STORY_COLLECTION_ID,
-              docId,
-              docData
-            );
-            const fetchedStory = await databases.getDocument(
-              APPWRITE_RESOURCE_DATABASE_ID,
-              APPWRITE_STORY_COLLECTION_ID,
-              docId
-            );
-            setStoryResult(fetchedStory);
-          } catch (err: any) {
-            setError(err?.message || 'Failed to save story to database.');
-          }
+          const docId = ID.unique();
+          const docData: any = {
+            story: parsed.story,
+            sentences: parsed.sentences,
+            level: level,
+          };
+          
+          if (audio && audio.audioID) docData.audioID = audio.audioID;
+          if (userId) docData.creator = userId;
+          if (audio && audio.voiceName) docData.voice = audio.voiceName;
+          if (currentLearn) docData.language = currentLearn;
+          if (typeof privacy === 'boolean') docData.private = privacy;
+          if (translatedDescription) docData.description = translatedDescription;
+          if (translatedName) docData.name = translatedName;
+          docData.read = 0;
+          
+          await databases.createDocument(
+            APPWRITE_RESOURCE_DATABASE_ID,
+            APPWRITE_STORY_COLLECTION_ID,
+            docId,
+            docData
+          );
+          
+          // Redirect to the story page
+          router.replace(`/(features)/(miniStories)/${docId}`);
         }
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to generate story.');
-    } finally {
       setLoading(false);
     }
   };
+
+  // Show loading screen when generating
+  if (loading) {
+    return <LoadingStory 
+      currentStage="preparing"
+      onStageComplete={(stage) => {
+        if (stage === 'complete') {
+          // This will be handled by the redirect in generateStoryConfirmed
+        }
+      }} 
+    />;
+  }
 
   return (
     <View className="flex-1 bg-white">
@@ -329,87 +343,48 @@ const CreateStory = () => {
               )}
               <Text className="text-lg font-bold mt-4 mb-1">Describe the story</Text>
               <Text className="text-gray-500 mb-2">Describe the setting and key details of your story</Text>
-              <TextInput
-                className="border border-gray-300 rounded-xl p-4 text-base bg-white mb-2"
-                placeholder="Aa"
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                scrollEnabled
-                style={{ height: 120, textAlignVertical: 'top' }}
-              />
+              <View className="relative">
+                <TextInput
+                  className="border border-gray-300 rounded-xl p-4 text-base bg-white mb-2"
+                  placeholder="Aa"
+                  value={description}
+                  onChangeText={setDescription}
+                  multiline
+                  scrollEnabled
+                  style={{ height: 120, textAlignVertical: 'top' }}
+                  maxLength={550}
+                />
+                <View className="mt-1 px-1">
+                  {description.length <= 500 ? (
+                    <Text className="text-gray-600 text-xs font-['Inter-Regular']">
+                      {500 - description.length} characters remaining
+                    </Text>
+                  ) : (
+                    <Text className="text-red-600 text-xs font-['Inter-Regular']">
+                      {description.length - 500} characters exceeded
+                    </Text>
+                  )}
+                </View>
+              </View>
               <Text className="text-xs text-gray-400 mb-4">
                 e.g. 'Today, Mei Mei takes a quiet but meaningful step—she's adopting her first cat from the local shelter.'
               </Text>
-              {loading && (
-                <View className="items-center my-4"><ActivityIndicator size="large" color="#6366f1" /></View>
-              )}
               {error && (
                 <Text className="text-red-500 my-2">{error}</Text>
-              )}
-              {processedSentences.length > 0 && (
-                <View className="mt-6 mb-2">
-                  {processedSentences.map((item, idx) => {
-                    if (item.type === 'linebreak') {
-                      return <View key={item.key} style={{ height: 16 }} />;
-                    }
-                    if (item.type === 'error') {
-                      return <Text key={item.key} className="text-xs text-red-500 mb-2">{item.error}</Text>;
-                    }
-                    return (
-                      <View key={item.key} className="flex-row flex-wrap mb-2">
-                        {item.tokens.map((token: string, tIdx: number) => (
-                          <View key={tIdx} style={{ marginRight: 4, marginBottom: 4 }}>
-                            <SmartDictionary word={token} />
-                          </View>
-                        ))}
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-              {debug && (
-                <View className="bg-yellow-50 rounded-xl p-4 mt-4 border border-yellow-300">
-                  <Text className="text-xs font-bold text-yellow-800 mb-1">Gemini API Debug</Text>
-                  <Text selectable className="text-xs text-yellow-900">
-                    {JSON.stringify(debug, null, 2)}
-                  </Text>
-                </View>
-              )}
-              {audioLoading && (
-                <View className="items-center my-2"><ActivityIndicator size="small" color="#6366f1" /></View>
-              )}
-              {audioError && (
-                <Text className="text-red-500 my-2">{audioError}</Text>
-              )}
-              {audioUri && voiceLabel && (
-                <View className="items-center my-2">
-                  <TouchableOpacity
-                    className="flex-row items-center bg-indigo-100 rounded-full px-4 py-2 mb-1"
-                    onPress={async () => {
-                      if (audioStatus?.isLoaded) {
-                        await player.seekTo(0);
-                        await player.play();
-                      } else {
-                        await player.play();
-                      }
-                    }}
-                    disabled={audioLoading}
-                  >
-                    <Ionicons name={audioStatus?.playing ? 'volume-high' : 'play'} size={22} color="#6366f1" style={{ marginRight: 8 }} />
-                    <Text className="text-indigo-700 font-semibold text-base">Play Story Audio ({voiceLabel})</Text>
-                  </TouchableOpacity>
-                  <Text className="text-xs text-gray-400">Voice: {voiceName}</Text>
-                </View>
               )}
             </View>
           </ScrollView>
           <View className="absolute left-0 right-0 bottom-0 px-6 pb-6 bg-white" style={{ zIndex: 10 }}>
-            <TouchableOpacity className="bg-indigo-600 rounded-full py-3" onPress={handleGenerateStory} disabled={loading}>
-              <Text className="text-white text-center text-lg font-bold">{loading ? 'Generating...' : 'Generate'}</Text>
+            <TouchableOpacity 
+              className="bg-indigo-600 rounded-full py-3" 
+              onPress={handleGenerateStory} 
+              disabled={loading || description.length > 500}
+              style={{ opacity: (loading || description.length > 500) ? 0.5 : 1 }}
+            >
+              <Text className="text-white text-center text-lg font-bold">Generate</Text>
             </TouchableOpacity>
             <Text className="text-xs text-gray-400 text-left mt-2 mb-4 ml-2">
-              By continuing, you confirm that you understand and agree to our <Text className="text-indigo-500 underline">community guidelines</Text>.
+              This will use AI to generate your story.
             </Text>
           </View>
         </View>

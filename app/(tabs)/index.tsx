@@ -23,7 +23,7 @@ const TOOLS = [
    color: '#FFF3B0',
  },
  {
-   title: 'Roleplay Chatbot',
+       title: 'Roleplay Chat',
    icon: require('../../assets/features/roleplay.png'),
    color: '#D6ECFF',
  },
@@ -93,7 +93,7 @@ export default function HomeScreen() {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
            else if (tool.title === 'Mini Chats') route = '/(features)/(miniChats)/miniChats';
-           else if (tool.title === 'Roleplay Chatbot') route = '/(features)/(roleplay)/roleplay';
+           else if (tool.title === 'Roleplay Chat') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Grammar Guide') route = '/(features)/(grammarGuide)/grammarGuide';
            return (
              <TouchableOpacity

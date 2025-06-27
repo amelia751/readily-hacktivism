@@ -1,0 +1,921 @@
+import { avatarMap } from '@/constants/preloadedAvatars';
+import { account, databases, ID, Query } from '@/lib/appwrite';
+import { useRouter } from 'expo-router';
+import { TriangleAlert as AlertTriangle, Check, ChevronLeft, MessageCircle, MoveVertical as MoreVertical, Search, X } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const { width } = Dimensions.get('window');
+
+const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID;
+const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID;
+const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID;
+const APPWRITE_CHAT_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAT_DATABASE_ID;
+const APPWRITE_ROOM_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROOM_COLLECTION_ID;
+
+// Debug environment variables
+console.log('Environment Variables Check:');
+console.log('USER_DATABASE_ID:', APPWRITE_USER_DATABASE_ID);
+console.log('FRIEND_COLLECTION_ID:', APPWRITE_FRIEND_COLLECTION_ID);
+console.log('PROFILE_COLLECTION_ID:', APPWRITE_PROFILE_COLLECTION_ID);
+
+interface Friend {
+  id: string;
+  username: string;
+  name: string;
+  avatar: string;
+  status?: 'online' | 'offline';
+  lastSeen?: string;
+  mutualFriends?: number;
+  isBlocked?: boolean;
+}
+
+interface FriendRequest {
+  id: string;
+  username: string;
+  name: string;
+  avatar: string;
+  mutualFriends?: number;
+  sentAt: string;
+  type: 'incoming' | 'outgoing';
+}
+
+interface FriendDocument {
+  $id: string;
+  id: string;
+  username: string;
+  name: string;
+  avatar: string;
+  friends: string[];
+  pending: string[];
+  request: string[];
+}
+
+export default function FriendsScreen() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'friends' | 'pending' | 'requests'>('friends');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
+  const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
+  const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
+  const [showUnfriendModal, setShowUnfriendModal] = useState(false);
+  const [showAddFriendModal, setShowAddFriendModal] = useState(false);
+  const [addFriendInput, setAddFriendInput] = useState('');
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUserDoc, setCurrentUserDoc] = useState<FriendDocument | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
+
+  useEffect(() => {
+    initializeFriendsSystem();
+  }, []);
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  const initializeFriendsSystem = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Validate environment variables
+      if (!APPWRITE_USER_DATABASE_ID || !APPWRITE_FRIEND_COLLECTION_ID || !APPWRITE_PROFILE_COLLECTION_ID) {
+        const missingVars = [];
+        if (!APPWRITE_USER_DATABASE_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID');
+        if (!APPWRITE_FRIEND_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID');
+        if (!APPWRITE_PROFILE_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID');
+        
+        throw new Error(`Missing environment variables: ${missingVars.join(', ')}`);
+      }
+
+      // Get current user
+      const user = await account.get();
+      setCurrentUser(user);
+
+      // Check if user already exists in friends collection
+      let userFriendDoc: FriendDocument | null = null;
+      try {
+        userFriendDoc = await databases.getDocument(
+          APPWRITE_USER_DATABASE_ID!,
+          APPWRITE_FRIEND_COLLECTION_ID!,
+          user.$id
+        ) as unknown as FriendDocument;
+      } catch (error: any) {
+        if (error.code === 404) {
+          throw new Error('Friend profile not found. Please complete onboarding process.');
+        } else {
+          throw error;
+        }
+      }
+
+      setCurrentUserDoc(userFriendDoc);
+      
+      // Load friends data
+      await loadFriendsData(userFriendDoc);
+
+    } catch (err: any) {
+      console.error('Friends system initialization error:', err);
+      setError(err.message || 'Failed to initialize friends system');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadFriendsData = async (userDoc: FriendDocument) => {
+    try {
+      // Load friends list
+      const friendsData: Friend[] = [];
+      if (userDoc.friends && userDoc.friends.length > 0) {
+        for (const friendId of userDoc.friends) {
+          try {
+            const friendDoc = await databases.getDocument(
+              APPWRITE_USER_DATABASE_ID!,
+              APPWRITE_FRIEND_COLLECTION_ID!,
+              friendId
+            ) as unknown as FriendDocument;
+            friendsData.push({
+              id: friendDoc.id,
+              username: friendDoc.username,
+              name: friendDoc.name,
+              avatar: friendDoc.avatar,
+              status: 'offline' // Default status, could be enhanced with real-time presence
+            });
+          } catch (error) {
+            console.error(`Failed to load friend ${friendId}:`, error);
+          }
+        }
+      }
+      setFriends(friendsData);
+
+      // Load pending requests (incoming)
+      const pendingData: FriendRequest[] = [];
+      if (userDoc.pending && userDoc.pending.length > 0) {
+        for (const senderId of userDoc.pending) {
+          try {
+            const senderDoc = await databases.getDocument(
+              APPWRITE_USER_DATABASE_ID!,
+              APPWRITE_FRIEND_COLLECTION_ID!,
+              senderId
+            ) as unknown as FriendDocument;
+            pendingData.push({
+              id: senderDoc.id,
+              username: senderDoc.username,
+              name: senderDoc.name,
+              avatar: senderDoc.avatar,
+              sentAt: 'recently', // Could be enhanced with timestamp
+              type: 'incoming'
+            });
+          } catch (error) {
+            console.error(`Failed to load pending request from ${senderId}:`, error);
+          }
+        }
+      }
+      setPendingRequests(pendingData);
+
+      // Load sent requests (outgoing)
+      const sentData: FriendRequest[] = [];
+      if (userDoc.request && userDoc.request.length > 0) {
+        for (const receiverId of userDoc.request) {
+          try {
+            const receiverDoc = await databases.getDocument(
+              APPWRITE_USER_DATABASE_ID!,
+              APPWRITE_FRIEND_COLLECTION_ID!,
+              receiverId
+            ) as unknown as FriendDocument;
+            sentData.push({
+              id: receiverDoc.id,
+              username: receiverDoc.username,
+              name: receiverDoc.name,
+              avatar: receiverDoc.avatar,
+              sentAt: 'recently', // Could be enhanced with timestamp
+              type: 'outgoing'
+            });
+          } catch (error) {
+            console.error(`Failed to load sent request to ${receiverId}:`, error);
+          }
+        }
+      }
+      setSentRequests(sentData);
+
+    } catch (err: any) {
+      console.error('Failed to load friends data:', err);
+    }
+  };
+
+  const findUserByUsername = async (username: string): Promise<FriendDocument | null> => {
+    try {
+      // Use the username as-is since it's already without @
+      const cleanUsername = username.trim();
+      
+      // Query friend collection by username using proper Appwrite query
+      const response = await databases.listDocuments(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        [
+          Query.equal('username', cleanUsername)
+        ]
+      );
+
+      if (response.documents.length > 0) {
+        return response.documents[0] as unknown as FriendDocument;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Error finding user by username:', error);
+      return null;
+    }
+  };
+
+  const sendFriendRequest = async (username: string) => {
+    try {
+      if (!currentUser || !currentUserDoc) {
+        Alert.alert('Error', 'User not logged in');
+        return;
+      }
+
+      // Find the target user
+      const targetUser = await findUserByUsername(username);
+      if (!targetUser) {
+        Alert.alert('User Not Found', `No user found with username "${username}"`);
+        return;
+      }
+
+      if (targetUser.id === currentUser.$id) {
+        Alert.alert('Error', "You can't send a friend request to yourself");
+        return;
+      }
+
+      // Check if already friends
+      if (currentUserDoc.friends.includes(targetUser.id)) {
+        Alert.alert('Already Friends', `You are already friends with @${targetUser.username}`);
+        return;
+      }
+
+      // Check if request already sent
+      if (currentUserDoc.request.includes(targetUser.id)) {
+        Alert.alert('Request Already Sent', `You have already sent a friend request to @${targetUser.username}`);
+        return;
+      }
+
+      // Check if there's a pending request from them
+      if (currentUserDoc.pending.includes(targetUser.id)) {
+        Alert.alert('Pending Request', `@${targetUser.username} has already sent you a friend request. Check your pending requests.`);
+        return;
+      }
+
+      // Update current user's request array
+      const updatedCurrentUserRequests = [...currentUserDoc.request, targetUser.id];
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        currentUser.$id,
+        { request: updatedCurrentUserRequests }
+      );
+
+      // Update target user's pending array
+      const updatedTargetUserPending = [...targetUser.pending, currentUser.$id];
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        targetUser.id,
+        { pending: updatedTargetUserPending }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { ...prev, request: updatedCurrentUserRequests } : null);
+      setSentRequests(prev => [...prev, {
+        id: targetUser.id,
+        username: targetUser.username,
+        name: targetUser.name,
+        avatar: targetUser.avatar,
+        sentAt: 'just now',
+        type: 'outgoing'
+      }]);
+
+      Alert.alert('Success', `Friend request sent to @${targetUser.username}`);
+      setAddFriendInput('');
+      setShowAddFriendModal(false);
+
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to send friend request');
+    }
+  };
+
+  const acceptFriendRequest = async (senderId: string) => {
+    try {
+      if (!currentUser || !currentUserDoc) return;
+
+      // Remove from pending and add to friends for current user
+      const updatedPending = currentUserDoc.pending.filter(id => id !== senderId);
+      const updatedFriends = [...currentUserDoc.friends, senderId];
+
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        currentUser.$id,
+        { 
+          pending: updatedPending,
+          friends: updatedFriends
+        }
+      );
+
+      // Get sender document and update their request array and friends
+      const senderDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        senderId
+      ) as unknown as FriendDocument;
+
+      const updatedSenderRequests = senderDoc.request.filter(id => id !== currentUser.$id);
+      const updatedSenderFriends = [...senderDoc.friends, currentUser.$id];
+
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        senderId,
+        { 
+          request: updatedSenderRequests,
+          friends: updatedSenderFriends
+        }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { 
+        ...prev, 
+        pending: updatedPending,
+        friends: updatedFriends
+      } : null);
+
+      setPendingRequests(prev => prev.filter(req => req.id !== senderId));
+      setFriends(prev => [...prev, {
+        id: senderDoc.id,
+        username: senderDoc.username,
+        name: senderDoc.name,
+        avatar: senderDoc.avatar,
+        status: 'offline'
+      }]);
+
+      // Create or find existing chat room for the two friends
+      try {
+        if (APPWRITE_CHAT_DATABASE_ID && APPWRITE_ROOM_COLLECTION_ID) {
+          // Check if a room already exists between these two users
+          const existingRoomsResponse = await databases.listDocuments(
+            APPWRITE_CHAT_DATABASE_ID,
+            APPWRITE_ROOM_COLLECTION_ID,
+            [
+              Query.contains('participants', currentUser.$id),
+              Query.contains('participants', senderId)
+            ]
+          );
+
+          // Filter to find exact match (both users in participants array)
+          const existingRoom = existingRoomsResponse.documents.find((room: any) => 
+            room.participants.length === 2 && 
+            room.participants.includes(currentUser.$id) && 
+            room.participants.includes(senderId)
+          );
+
+          if (existingRoom) {
+            console.log('Found existing chat room between users');
+          } else {
+            // Create new room only if none exists
+            await databases.createDocument(
+              APPWRITE_CHAT_DATABASE_ID,
+              APPWRITE_ROOM_COLLECTION_ID,
+              ID.unique(), // Let Appwrite generate unique ID
+              {
+                participants: [currentUser.$id, senderId],
+                just_created: true,
+                last_read_message: ''
+              }
+            );
+            console.log('Successfully created new chat room for friends');
+          }
+        }
+      } catch (error) {
+        console.error('Failed to create/find chat room:', error);
+        // Don't fail the friend request acceptance if room creation fails
+      }
+
+      Alert.alert('Success', `You are now friends with @${senderDoc.username}`);
+
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to accept friend request');
+    }
+  };
+
+  const rejectFriendRequest = async (senderId: string) => {
+    try {
+      if (!currentUser || !currentUserDoc) return;
+
+      // Remove from current user's pending
+      const updatedPending = currentUserDoc.pending.filter(id => id !== senderId);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        currentUser.$id,
+        { pending: updatedPending }
+      );
+
+      // Remove from sender's request array
+      const senderDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        senderId
+      ) as unknown as FriendDocument;
+
+      const updatedSenderRequests = senderDoc.request.filter(id => id !== currentUser.$id);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        senderId,
+        { request: updatedSenderRequests }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { ...prev, pending: updatedPending } : null);
+      setPendingRequests(prev => prev.filter(req => req.id !== senderId));
+
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to reject friend request');
+    }
+  };
+
+  const cancelFriendRequest = async (receiverId: string) => {
+    try {
+      if (!currentUser || !currentUserDoc) return;
+
+      // Remove from current user's request array
+      const updatedRequests = currentUserDoc.request.filter(id => id !== receiverId);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        currentUser.$id,
+        { request: updatedRequests }
+      );
+
+      // Remove from receiver's pending array
+      const receiverDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        receiverId
+      ) as unknown as FriendDocument;
+
+      const updatedReceiverPending = receiverDoc.pending.filter(id => id !== currentUser.$id);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        receiverId,
+        { pending: updatedReceiverPending }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { ...prev, request: updatedRequests } : null);
+      setSentRequests(prev => prev.filter(req => req.id !== receiverId));
+
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to cancel friend request');
+    }
+  };
+
+  const removeFriend = async (friendId: string) => {
+    try {
+      if (!currentUser || !currentUserDoc) return;
+
+      // Remove from current user's friends
+      const updatedFriends = currentUserDoc.friends.filter(id => id !== friendId);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        currentUser.$id,
+        { friends: updatedFriends }
+      );
+
+      // Remove from friend's friends array
+      const friendDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        friendId
+      ) as unknown as FriendDocument;
+
+      const updatedFriendFriends = friendDoc.friends.filter(id => id !== currentUser.$id);
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        friendId,
+        { friends: updatedFriendFriends }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { ...prev, friends: updatedFriends } : null);
+      setFriends(prev => prev.filter(friend => friend.id !== friendId));
+      setShowUnfriendModal(false);
+      setSelectedFriend(null);
+
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to remove friend');
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'online': return '#10b981';
+      case 'away': return '#f59e0b';
+      case 'busy': return '#ef4444';
+      case 'offline': return '#6b7280';
+      default: return '#6b7280';
+    }
+  };
+
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'online': return 'Online';
+      case 'away': return 'Away';
+      case 'busy': return 'Do Not Disturb';
+      case 'offline': return 'Offline';
+      default: return 'Unknown';
+    }
+  };
+
+  const filteredFriends = friends.filter(friend => {
+    const matchesSearch = friend.username.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesSearch && !friend.isBlocked; // Only show non-blocked friends
+  });
+
+  const filteredPendingRequests = pendingRequests.filter(request => {
+    const matchesSearch = request.username.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesSearch;
+  });
+
+  const filteredSentRequests = sentRequests.filter(request => {
+    const matchesSearch = request.username.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesSearch;
+  });
+
+  const allRequests = [...pendingRequests, ...sentRequests];
+
+  const handleAddFriend = () => {
+    const trimmedInput = addFriendInput.trim();
+    if (trimmedInput && trimmedInput.length > 0) {
+      sendFriendRequest(trimmedInput);
+    } else {
+      Alert.alert('Invalid Username', 'Please enter a valid username');
+    }
+  };
+
+  const handleUnfriend = () => {
+    if (selectedFriend) {
+      removeFriend(selectedFriend.id);
+    }
+  };
+
+  const renderTabButton = (tab: typeof activeTab, title: string, count?: number) => (
+    <TouchableOpacity
+      className={`flex-1 flex-row items-center justify-center py-3 px-2 rounded-lg gap-1.5 ${
+        activeTab === tab ? 'bg-indigo-600' : ''
+      }`}
+      onPress={() => setActiveTab(tab)}
+    >
+      <Text className={`text-sm font-medium ${activeTab === tab ? 'text-white font-semibold' : 'text-slate-500'}`}>{title}</Text>
+      {count !== undefined && count > 0 && (
+        <View className="px-1.5 py-0.5 rounded-md min-w-[20px] items-center" style={{ backgroundColor: '#F8D63A' }}>
+          <Text className="text-xs font-bold text-black">{count}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+
+  const renderAvatarImage = (avatar: string) => {
+    if (avatar && avatarMap[avatar]) {
+      return <Image source={avatarMap[avatar]} className="w-12 h-12 rounded-full" />;
+    } else if (avatar && !avatarMap[avatar]) {
+      return <Image source={{ uri: avatar }} className="w-12 h-12 rounded-full" />;
+    } else {
+      return <View className="w-12 h-12 rounded-full bg-slate-200" />;
+    }
+  };
+
+  const renderFriendCard = (friend: Friend) => (
+    <View key={friend.id} className="bg-white rounded-2xl p-4 mb-3 flex-row items-center justify-between shadow-sm border border-slate-100">
+      <View className="flex-row items-center flex-1">
+        <View className="relative mr-3">
+          {renderAvatarImage(friend.avatar)}
+          <View
+            className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white"
+            style={{ backgroundColor: getStatusColor(friend.status || 'offline') }}
+          />
+        </View>
+        <View className="flex-1">
+          <Text className="text-base font-semibold text-slate-800 mb-0.5">{friend.name}</Text>
+          <Text className="text-sm text-slate-500 mb-0.5">@{friend.username}</Text>
+          <View className="flex-row items-center">
+            <Text style={{ color: getStatusColor(friend.status || 'offline') }} className="text-xs font-medium">
+              {getStatusText(friend.status || 'offline')}
+            </Text>
+            {friend.lastSeen && friend.status === 'offline' && (
+              <Text className="text-xs text-slate-400"> • {friend.lastSeen}</Text>
+            )}
+          </View>
+          {friend.mutualFriends && friend.mutualFriends > 0 && (
+            <Text className="text-xs text-slate-400 mt-0.5">{friend.mutualFriends} mutual friend{friend.mutualFriends > 1 ? 's' : ''}</Text>
+          )}
+        </View>
+      </View>
+      <View className="flex-row gap-2">
+        <TouchableOpacity className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <MessageCircle size={20} color="#4f46e5" strokeWidth={2} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="bg-slate-50 p-2.5 rounded-xl border border-slate-200"
+          onPress={() => {
+            setSelectedFriend(friend);
+            setShowUnfriendModal(true);
+          }}
+        >
+          <MoreVertical size={20} color="#6b7280" strokeWidth={2} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const renderRequestCard = (request: FriendRequest) => (
+    <View key={request.id} className="bg-white rounded-2xl p-4 mb-3 flex-row items-center justify-between shadow-sm border border-blue-100 border-l-4 border-l-blue-500">
+      <View className="flex-row items-center flex-1">
+        <View className="mr-3">
+          {renderAvatarImage(request.avatar)}
+        </View>
+        <View className="flex-1">
+          <Text className="text-base font-semibold text-slate-800 mb-0.5">{request.name}</Text>
+          <Text className="text-sm text-slate-500 mb-0.5">@{request.username}</Text>
+          {request.mutualFriends && request.mutualFriends > 0 && (
+            <Text className="text-xs text-slate-400">{request.mutualFriends} mutual friend{request.mutualFriends > 1 ? 's' : ''}</Text>
+          )}
+        </View>
+      </View>
+      <View className="flex-row gap-2">
+        {request.type === 'incoming' ? (
+          <>
+            <TouchableOpacity className="bg-indigo-600 p-2.5 rounded-xl" onPress={() => acceptFriendRequest(request.id)}>
+              <Check size={16} color="white" strokeWidth={2} />
+            </TouchableOpacity>
+            <TouchableOpacity className="bg-slate-200 p-2.5 rounded-xl" onPress={() => rejectFriendRequest(request.id)}>
+              <X size={16} color="black" strokeWidth={2} />
+            </TouchableOpacity>
+          </>
+        ) : (
+          <TouchableOpacity className="bg-slate-500 px-4 py-2 rounded-lg" onPress={() => cancelFriendRequest(request.id)}>
+            <Text className="text-white text-sm font-medium">Cancel</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  const renderUnfriendModal = () => (
+    <Modal
+      visible={showUnfriendModal}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setShowUnfriendModal(false)}
+    >
+      <View className="flex-1 bg-black/50 justify-center items-center px-5">
+        <View className="bg-white rounded-2xl p-6 w-full max-w-[400px] shadow-xl">
+          <View className="flex-row items-center mb-4 gap-3">
+            <AlertTriangle size={24} color="#ef4444" strokeWidth={2} />
+            <Text className="text-xl font-bold text-slate-800">Remove Friend</Text>
+          </View>
+          <Text className="text-base text-slate-700 leading-6 mb-3">
+            Are you sure you want to remove{' '}
+            <Text className="font-semibold text-slate-800">@{selectedFriend?.username}</Text> from your friends list?
+          </Text>
+          <Text className="text-sm text-slate-500 leading-5 mb-6">
+            You'll no longer be able to see each other's activity and will need to send a new friend request to reconnect.
+          </Text>
+          <View className="flex-row gap-3">
+            <TouchableOpacity className="flex-1 bg-slate-50 py-3 rounded-xl items-center border border-slate-200"
+              onPress={() => setShowUnfriendModal(false)}
+            >
+              <Text className="text-slate-500 text-base font-medium">Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity className="flex-1 bg-red-500 py-3 rounded-xl items-center flex-row justify-center gap-2"
+              onPress={handleUnfriend}
+            >
+              <Text className="text-white text-base font-semibold ml-1">Remove Friend</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const renderAddFriendModal = () => (
+    <Modal
+      visible={showAddFriendModal}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setShowAddFriendModal(false)}
+    >
+      <View className="flex-1 bg-black/50 justify-center items-center px-5">
+        <View className="bg-white rounded-2xl p-6 w-full max-w-[400px]">
+          <View className="flex-row items-center mb-4 gap-3">
+            <Image source={require('@/assets/icons/add-friend.png')} style={{ width: 24, height: 24, tintColor: '#4f46e5' }} />
+            <Text className="text-xl font-bold text-slate-800">Add Friend</Text>
+          </View>
+          <Text className="text-base text-slate-700 leading-6 mb-3">
+            Enter your friend's username to send them a friend request.
+          </Text>
+          <View className="relative mb-6">
+            <TextInput
+              className="ml-1 bg-white rounded-xl px-4 py-4 pl-8 text-base text-slate-800 border border-slate-200"
+              placeholder="Enter username"
+              placeholderTextColor="#9ca3af"
+              value={addFriendInput}
+              onChangeText={setAddFriendInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Text className="absolute left-4 top-1/2  text-base text-slate-800 z-10" style={{ transform: [{ translateY: -8 }] }}>@</Text>
+          </View>
+          <View className="flex-row gap-3">
+            <TouchableOpacity className="flex-1 bg-slate-50 py-3 rounded-xl items-center border border-slate-200"
+              onPress={() => setShowAddFriendModal(false)}
+            >
+              <Text className="text-slate-500 text-base font-medium">Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className={`flex-1 bg-indigo-600 py-3 rounded-xl items-center ${!addFriendInput.trim() ? 'opacity-50' : ''}`}
+              onPress={handleAddFriend}
+              disabled={!addFriendInput.trim()}
+            >
+              <Text className="text-white text-base font-semibold">Send Request</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-slate-50 justify-center items-center">
+        <ActivityIndicator size="large" color="#4f46e5" />
+        <Text className="text-slate-600 mt-4">Loading friends...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView className="flex-1 bg-slate-50 justify-center items-center px-5">
+        <AlertTriangle size={48} color="#ef4444" strokeWidth={2} />
+        <Text className="text-xl font-bold text-slate-800 mt-4 mb-2">Error</Text>
+        <Text className="text-slate-600 text-center">{error}</Text>
+        <TouchableOpacity 
+          className="bg-indigo-600 px-6 py-3 rounded-xl mt-4"
+          onPress={initializeFriendsSystem}
+        >
+          <Text className="text-white font-semibold">Try Again</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-white">
+      {/* Header */}
+      <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-slate-200 shadow-xs">
+        <View className="flex-row items-center gap-3">
+          <TouchableOpacity 
+            onPress={() => router.back()}
+            className="mr-2 p-1"
+          >
+            <ChevronLeft size={24} color="#4f46e5" strokeWidth={2} />
+          </TouchableOpacity>
+          <Text className="text-2xl font-bold text-slate-800 font-poppins">Manage Friends</Text>
+        </View>
+        <TouchableOpacity className="bg-indigo-600 p-3 rounded-xl shadow-indigo-600/20" onPress={() => setShowAddFriendModal(true)}>
+          <Image source={require('@/assets/icons/add-friend.png')} style={{ width: 20, height: 20, tintColor: 'white' }} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Tab Navigation */}
+      <View className="bg-white border-b border-slate-200 px-5 py-4">
+        <View className="flex-row bg-slate-50 rounded-xl p-1">
+          {renderTabButton('friends', 'Friends', friends.filter(f => !f.isBlocked).length)}
+          {renderTabButton('pending', 'Pending', pendingRequests.length)}
+          {renderTabButton('requests', 'Requests', sentRequests.length)}
+        </View>
+      </View>
+
+      {/* Search Bar - Only show for Friends tab */}
+      {activeTab === 'friends' && (
+        <View className="mx-5 mt-4 mb-2">
+          <View className="flex-row items-center border border-gray-300 rounded-full px-4 py-3 bg-white">
+            <Search size={20} color="#bbb" strokeWidth={2} style={{ marginRight: 8 }} />
+            <TextInput
+              placeholder="Search friends..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              className="flex-1 text-base"
+              placeholderTextColor="#bbb"
+            />
+          </View>
+        </View>
+      )}
+
+      {/* Content */}
+      <Animated.View
+        style={{
+          flex: 1,
+          opacity: fadeAnim,
+          transform: [{ translateY: slideAnim }]
+        }}
+        className="px-5 flex-1"
+      >
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {activeTab === 'friends' ? (
+            <>
+              {filteredFriends.length > 0 ? (
+                <>
+                  <Text className="text-base font-semibold text-slate-700 mb-4 mt-4 uppercase tracking-wide">
+                    Friends ({filteredFriends.length})
+                  </Text>
+                  {filteredFriends.map(renderFriendCard)}
+                </>
+              ) : (
+                <View className="items-center justify-center py-16">
+                  <Image source={require('@/assets/images/online-relationships.png')} style={{ width: 200, height: 200, marginBottom: 24 }} resizeMode="contain" />
+                  <Text className="text-lg font-semibold text-slate-700 mt-4 mb-2">
+                    {searchQuery ? 'No friends found' : 'No friends yet'}
+                  </Text>
+                  <Text className="text-sm text-slate-400 text-center leading-5 px-10">
+                    {searchQuery ? 'Try adjusting your search' : 'Start connecting with other language learners by adding friends'}
+                  </Text>
+                </View>
+              )}
+            </>
+          ) : activeTab === 'pending' ? (
+            <>
+              {pendingRequests.length > 0 ? (
+                <>
+                  <Text className="text-base font-semibold text-slate-700 mb-4 mt-4 uppercase tracking-wide">
+                    Pending Requests ({pendingRequests.length})
+                  </Text>
+                  {pendingRequests.map(renderRequestCard)}
+                </>
+              ) : (
+                <View className="items-center justify-center py-16">
+                  <Image source={require('@/assets/images/goggles.png')} style={{ width: 200, height: 200, marginBottom: 24 }} resizeMode="contain" />
+                  <Text className="text-lg font-semibold text-slate-700 mt-4 mb-2">No pending requests</Text>
+                  <Text className="text-sm text-slate-400 text-center leading-5 px-10">
+                    When someone sends you a friend request, it will appear here
+                  </Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              {sentRequests.length > 0 ? (
+                <>
+                  <Text className="text-base font-semibold text-slate-700 mb-4 mt-4 uppercase tracking-wide">
+                    Sent Requests ({sentRequests.length})
+                  </Text>
+                  {sentRequests.map(renderRequestCard)}
+                </>
+              ) : (
+                <View className="items-center justify-center py-16">
+                  <Image source={require('@/assets/images/not-found.png')} style={{ width: 200, height: 200, marginBottom: 24 }} resizeMode="contain" />
+                  <Text className="text-lg font-semibold text-slate-700 mt-4 mb-2">No sent requests</Text>
+                  <Text className="text-sm text-slate-400 text-center leading-5 px-10">
+                    Friend requests you send will appear here
+                  </Text>
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
+      </Animated.View>
+
+      {renderUnfriendModal()}
+      {renderAddFriendModal()}
+    </SafeAreaView>
+  );
+}

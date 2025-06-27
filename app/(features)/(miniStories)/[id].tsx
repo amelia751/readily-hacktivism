@@ -1,12 +1,18 @@
 import SmartDictionary from '@/components/smartDictionary';
+import { LEVELS } from '@/constants/levels';
 import { databases } from '@/lib/appwrite';
-import { processSentence } from '@/utils/sentenceProcessor';
-import { generateStoryAudio } from '@/utils/storyAudio';
-import { Ionicons } from '@expo/vector-icons';
+import { Course, fetchCourse } from '@/lib/queries';
+import { generateStoryAudio, retrieveStoryAudio } from '@/utils/storyAudio';
+import { processSentence } from '@/utils/storySentence';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal as RNModal, SafeAreaView, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Check, ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Dimensions, Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+const { height } = Dimensions.get('window');
 
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
 const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
@@ -20,6 +26,13 @@ const TOKENS_PER_PAGE = 100;
 const PUNCTUATION_SET = new Set([
   '.', ',', '!', '?', ';', ':', '…', '—', '-', '–', '(', ')', '[', ']', '{', '}', '"', '\'', '“', '”', '‘', '’', '«', '»', '‹', '›', '„', '‟', '‚', '‛', '。', '，', '！', '？', '；', '：', '、', '《', '》', '〈', '〉', '「', '」', '『', '』', '【', '】', '〜', '·', '•', '‧', '﹏', '﹑', '﹔', '﹕', '﹖', '﹗', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹢', '﹣', '﹤', '﹥', '﹦', '﹨', '﹩', '﹪', '﹫', '￥', '€', '£', '¥', '₩', '₽', '₺', '₪', '₫', '₴', '₦', '₲', '₵', '₡', '₢', '₠', '₣', '₤', '₧', '₨', '₯', '₰', '₱', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '₹', '₠', '₡', '₢', '₣', '₤', '₥', '₦', '₧', '₨', '₩', '₪', '₫', '₭', '₮', '₯', '₰', '₱', '₲', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '¡', '¿', '/', '\\', '|', '@', '#', '$', '%', '^', '&', '*', '_', '=', '+', '<', '>', '~', '`'
 ]);
+
+interface HighlightSettings {
+  newWords: boolean;
+  learningWords: boolean;
+  newWordColor: string;
+  learningWordColor: string;
+}
 
 function flattenTokens(sentences: any[]) {
   // Returns [{token, sentenceIdx, tokenIdx, type, key}]
@@ -38,9 +51,25 @@ function flattenTokens(sentences: any[]) {
   return result;
 }
 
-const StoryDetail = () => {
+const FONT_OPTIONS = [
+  { label: 'System', value: 'System' },
+  { label: 'Helvetica', value: 'Helvetica' },
+  { label: 'Times New Roman', value: 'Times New Roman' },
+  { label: 'Georgia', value: 'Georgia' },
+  { label: 'Courier New', value: 'Courier New' },
+  { label: 'Arial', value: 'Arial' },
+  { label: 'Verdana', value: 'Verdana' },
+];
+
+const ReadStory = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams();
+  
+  // Fetch course data for current_instruct
+  const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
+  const course: Course = courseRaw || {};
+  const current_instruct = course.current_instruct || '';
+
   const [story, setStory] = useState<any>(null);
   const [sentences, setSentences] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,9 +80,260 @@ const StoryDetail = () => {
   const [audioName, setAudioName] = useState<string | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
   const [page, setPage] = useState(0);
-  const [audioSheetVisible, setAudioSheetVisible] = useState(false);
+  const [showAudioPlayer, setShowAudioPlayer] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState('00:00');
+  const [totalTime] = useState('02:30');
+  const [highlightSettings, setHighlightSettings] = useState<HighlightSettings>({
+    newWords: true,
+    learningWords: true,
+    newWordColor: '#3b82f6',
+    learningWordColor: '#f59e0b',
+  });
+  const [fontFamily, setFontFamily] = useState('System');
+  const [fontSize, setFontSize] = useState(18);
+  const [lineSpacing, setLineSpacing] = useState(1.5);
+  const [settingsActive, setSettingsActive] = useState(false);
+  const [settingsView, setSettingsView] = useState<'main' | 'font'>('main');
+  
+  // Separate audio states for story audio button
+  const [storyAudioUri, setStoryAudioUri] = useState<string | null>(null);
+  const [storyAudioLoading, setStoryAudioLoading] = useState(false);
+  const [storyAudioError, setStoryAudioError] = useState<string | null>(null);
+  const [shouldPlayStoryAudio, setShouldPlayStoryAudio] = useState(false);
+  
+  // Translation states for story header
+  const [translatedName, setTranslatedName] = useState<string | null>(null);
+  const [translatedDescription, setTranslatedDescription] = useState<string | null>(null);
+  const [headerTranslationCache, setHeaderTranslationCache] = useState<Map<string, string>>(new Map());
+
+  // Helper function to determine font size based on language
+  const getStoryFontSizes = (language: string) => {
+    // Languages with shorter tokens (keep current size)
+    const shortTokenLanguages = ['zh-CN', 'ja', 'ko', 'th', 'zh', 'zh-TW'];
+    const isShortToken = shortTokenLanguages.includes(language);
+    
+    return {
+      nameClass: isShortToken ? 'text-xl' : 'text-lg', // xl for short token, lg for others
+      descriptionClass: isShortToken ? 'text-lg' : 'text-base' // lg for short token, base for others
+    };
+  };
+
+  const removeTrailingPunctuation = (text: string) => {
+    return text.replace(/[.!?。！？]*$/, '');
+  };
+
+  const audioPlayerAnim = useRef(new Animated.Value(0)).current;
+
   const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(player);
+  
+  // Separate audio player for story audio button
+  const storyPlayer = useAudioPlayer(storyAudioUri ? { uri: storyAudioUri } : undefined);
+  const storyAudioStatus = useAudioPlayerStatus(storyPlayer);
+
+
+
+  // Handle story audio playback when URI is set
+  useEffect(() => {
+    if (storyAudioUri && shouldPlayStoryAudio && storyPlayer) {
+      const playAudio = async () => {
+        try {
+          await storyPlayer.play();
+          setShouldPlayStoryAudio(false);
+        } catch (error) {
+          console.error('Error playing story audio:', error);
+          setStoryAudioError('Failed to play audio');
+          setShouldPlayStoryAudio(false);
+        }
+      };
+      
+      // Small delay to ensure player is ready
+      const timer = setTimeout(playAudio, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [storyAudioUri, shouldPlayStoryAudio, storyPlayer]);
+
+  // Handle translation when toggle changes
+  useEffect(() => {
+    if (showTranslation && current_instruct && story) {
+      translateStoryHeader();
+    } else {
+      setTranslatedName(null);
+      setTranslatedDescription(null);
+    }
+  }, [showTranslation, current_instruct, story]);
+
+  const handleSkipBack = async () => {
+    if (storyPlayer && storyAudioStatus?.currentTime !== undefined) {
+      const newTime = Math.max(0, storyAudioStatus.currentTime - 5);
+      await storyPlayer.seekTo(newTime);
+    }
+  };
+
+  const handleSkipForward = async () => {
+    if (storyPlayer && storyAudioStatus?.currentTime !== undefined && storyAudioStatus?.duration !== undefined) {
+      const newTime = Math.min(storyAudioStatus.duration, storyAudioStatus.currentTime + 5);
+      await storyPlayer.seekTo(newTime);
+    }
+  };
+
+  const handleProgressBarPress = async (event: any) => {
+    if (!storyPlayer || !storyAudioStatus?.duration) return;
+    
+    const { locationX, target } = event.nativeEvent;
+    
+    // Measure the actual progress bar width
+    target.measure((x: number, y: number, width: number) => {
+      const percentage = Math.max(0, Math.min(1, locationX / width));
+      const newTime = percentage * storyAudioStatus.duration!;
+      storyPlayer.seekTo(newTime);
+    });
+  };
+
+  const handleAudioButtonPress = () => {
+    setShowAudioPlayer(!showAudioPlayer);
+    Animated.timing(audioPlayerAnim, {
+      toValue: showAudioPlayer ? 0 : 1,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const handleCloseAudioPlayer = () => {
+    setShowAudioPlayer(false);
+    Animated.timing(audioPlayerAnim, {
+      toValue: 0,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const handlePlayPause = () => {
+    setIsPlaying(!isPlaying);
+  };
+
+  const handleSettingsPress = () => {
+    setShowSettingsModal(true);
+  };
+
+  const handleStoryAudioPlay = async () => {
+    if (!story?.audioID) {
+      setStoryAudioError('No audio available for this story');
+      return;
+    }
+
+    if (storyAudioStatus?.playing) {
+      await storyPlayer.pause();
+      return;
+    }
+
+    if (storyAudioUri) {
+      await storyPlayer.play();
+      return;
+    }
+
+    setStoryAudioLoading(true);
+    setStoryAudioError(null);
+
+    try {
+      const { audioUri } = await retrieveStoryAudio(story.audioID);
+      if (audioUri) {
+        setStoryAudioUri(audioUri);
+        setShouldPlayStoryAudio(true); // Set flag to play when URI is ready
+      } else {
+        setStoryAudioError('Failed to retrieve audio');
+      }
+    } catch (error: any) {
+      console.error('Error retrieving story audio:', error);
+      setStoryAudioError(error?.message || 'Failed to load audio');
+    } finally {
+      setStoryAudioLoading(false);
+    }
+  };
+
+  // Function to translate story header content (optimized with caching)
+  const translateStoryHeader = async () => {
+    if (!current_instruct || !story) return;
+
+    try {
+      // Check cache first
+      const nameCacheKey = story.name ? `${story.language}-${story.name}-${current_instruct}` : null;
+      const descCacheKey = story.description ? `${story.language}-${story.description}-${current_instruct}` : null;
+      
+      let nameFromCache = false;
+      let descFromCache = false;
+      
+      if (nameCacheKey && headerTranslationCache.has(nameCacheKey)) {
+        setTranslatedName(headerTranslationCache.get(nameCacheKey)!);
+        nameFromCache = true;
+      }
+      
+      if (descCacheKey && headerTranslationCache.has(descCacheKey)) {
+        setTranslatedDescription(headerTranslationCache.get(descCacheKey)!);
+        descFromCache = true;
+      }
+      
+      // If both are cached, no need to make database calls
+      if (nameFromCache && descFromCache) return;
+      
+      // Only process sentences that are not cached
+      const translations = await Promise.all([
+        // Translate name if not cached
+        (!nameFromCache && story.name) ? processSentence({
+          sentence: story.name,
+          language: story.language,
+        }).catch(error => {
+          console.error('Error retrieving name translation:', error);
+          return null;
+        }) : Promise.resolve(null),
+        
+        // Translate description if not cached
+        (!descFromCache && story.description) ? processSentence({
+          sentence: story.description,
+          language: story.language,
+        }).catch(error => {
+          console.error('Error retrieving description translation:', error);
+          return null;
+        }) : Promise.resolve(null)
+      ]);
+
+      const [nameProcessed, descProcessed] = translations;
+      
+      if (nameProcessed?.translations?.[current_instruct]) {
+        const translation = nameProcessed.translations[current_instruct];
+        setTranslatedName(translation);
+        // Cache the result
+        if (nameCacheKey) {
+          setHeaderTranslationCache(prev => new Map(prev.set(nameCacheKey, translation)));
+        }
+      }
+      
+      if (descProcessed?.translations?.[current_instruct]) {
+        const translation = descProcessed.translations[current_instruct];
+        setTranslatedDescription(translation);
+        // Cache the result
+        if (descCacheKey) {
+          setHeaderTranslationCache(prev => new Map(prev.set(descCacheKey, translation)));
+        }
+      }
+    } catch (error) {
+      console.error('Error translating story header:', error);
+    }
+  };
+
+  const getLevelColor = (level: string) => {
+    const colors: { [key: string]: string } = {
+      'A1': '#10b981',
+      'A2': '#3b82f6', 
+      'B1': '#f59e0b',
+      'B2': '#ef4444',
+      'C1': '#8b5cf6',
+      'C2': '#6b7280'
+    };
+    return colors[level] || '#4f46e5';
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -115,7 +395,15 @@ const StoryDetail = () => {
         // 6. Check for audio
         let audioUriVal = null, audioLabelVal = null, audioNameVal = null;
         if (storyDoc.audioID && storyDoc.voice && storyDoc.language) {
-          // Assume audio is already uploaded and can be constructed
+          // Retrieve existing audio from storage
+          try {
+            const { audioUri } = await retrieveStoryAudio(storyDoc.audioID);
+            audioUriVal = audioUri;
+            audioLabelVal = storyDoc.voice;
+            audioNameVal = storyDoc.voice; // Use voice as name if no separate name field
+          } catch (err) {
+            console.error('Failed to retrieve existing audio:', err);
+          }
         } else if (storyDoc.story && storyDoc.language) {
           try {
             const audio = await generateStoryAudio(storyDoc.story, storyDoc.language);
@@ -151,7 +439,11 @@ const StoryDetail = () => {
   // Pagination logic
   const flatTokens = flattenTokens(sentences);
   const totalPages = Math.max(1, Math.ceil(flatTokens.filter(t => t.type === 'sentence').length / TOKENS_PER_PAGE));
-  const pageTokens = [];
+  
+  // Calculate dynamic progress based on current page and total pages
+  const currentProgress = totalPages > 0 ? ((page + 1) / totalPages) * 100 : 0;
+  
+  const pageTokens: any[] = [];
   let count = 0;
   for (let i = 0; i < flatTokens.length; i++) {
     if (flatTokens[i].type === 'sentence') {
@@ -166,160 +458,860 @@ const StoryDetail = () => {
     if (count >= (page + 1) * TOKENS_PER_PAGE) break;
   }
 
+  // Calculate tokens per page based on font size and line spacing
+  const tokensPerPage = Math.max(20, Math.floor(400 / (fontSize * lineSpacing)) * 5);
+
+  // Group page tokens by sentences for translation display
+  const groupTokensBySentences = (tokens: any[]) => {
+    const grouped: any[] = [];
+    let currentSentence: any = null;
+
+    tokens.forEach(token => {
+      if (token.type === 'linebreak') {
+        if (currentSentence) {
+          grouped.push(currentSentence);
+          currentSentence = null;
+        }
+        grouped.push(token);
+      } else if (token.type === 'sentence') {
+        if (!currentSentence || currentSentence.sentenceIdx !== token.sentenceIdx) {
+          // Start new sentence
+          if (currentSentence) {
+            grouped.push(currentSentence);
+          }
+          const originalSentence = sentences[token.sentenceIdx];
+          currentSentence = {
+            type: 'sentence_group',
+            sentenceIdx: token.sentenceIdx,
+            tokens: [token],
+            translation: originalSentence?.translations?.[current_instruct] || null,
+            key: `sentence-${token.sentenceIdx}`
+          };
+        } else {
+          // Add token to current sentence
+          currentSentence.tokens.push(token);
+        }
+      }
+    });
+
+    if (currentSentence) {
+      grouped.push(currentSentence);
+    }
+
+    return grouped;
+  };
+
+  const groupedPageTokens = groupTokensBySentences(pageTokens);
+
+  const renderSettingsModal = () => (
+    <Modal
+      visible={showSettingsModal}
+      transparent
+      animationType="slide"
+      onRequestClose={() => {
+        setShowSettingsModal(false);
+        setSettingsView('main');
+        setSettingsActive(false);
+      }}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.settingsModal}>
+          <View style={styles.settingsHeader}>
+            {settingsView === 'font' ? (
+              <TouchableOpacity onPress={() => setSettingsView('main')} style={{ marginRight: 12 }}>
+                <ChevronLeft size={24} color="#111827" strokeWidth={2} />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 36 }} />
+            )}
+            <Text style={styles.settingsTitle}>{settingsView === 'main' ? 'Reader Settings' : 'Choose Font'}</Text>
+            <TouchableOpacity onPress={() => { setShowSettingsModal(false); setSettingsActive(false); }}>
+              <X size={24} color="#111827" strokeWidth={2} />
+            </TouchableOpacity>
+          </View>
+          <View style={{ borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }} />
+          {settingsView === 'main' ? (
+            <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
+              {/* Font row */}
+              <TouchableOpacity
+                onPress={() => setSettingsView('font')}
+                style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}
+                activeOpacity={0.7}
+              >
+                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Font</Text>
+                <Text style={{ fontSize: 16, color: '#222', marginRight: 8 }}>{fontFamily}</Text>
+                <ChevronRight size={20} color="#bbb" />
+              </TouchableOpacity>
+              {/* Size row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
+                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Size</Text>
+                <TouchableOpacity onPress={() => setFontSize(fs => Math.max(12, fs - 1))} style={{ paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 20, color: '#9ca3af' }}>-</Text>
+                </TouchableOpacity>
+                <Text style={{ fontSize: 16, color: '#222', marginHorizontal: 4 }}>{fontSize}pt</Text>
+                <TouchableOpacity onPress={() => setFontSize(fs => Math.min(36, fs + 1))} style={{ paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 20, color: '#9ca3af' }}>+</Text>
+                </TouchableOpacity>
+              </View>
+              {/* Line Spacing row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
+                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Line Spacing</Text>
+                <TouchableOpacity onPress={() => setLineSpacing(ls => Math.max(1, parseFloat((ls - 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 20, color: '#9ca3af' }}>-</Text>
+                </TouchableOpacity>
+                <Text style={{ fontSize: 16, color: '#222', marginHorizontal: 4 }}>{lineSpacing}</Text>
+                <TouchableOpacity onPress={() => setLineSpacing(ls => Math.min(2, parseFloat((ls + 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
+                  <Text style={{ fontSize: 20, color: '#9ca3af' }}>+</Text>
+                </TouchableOpacity>
+              </View>
+              {/* Highlight Color (New) row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
+                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Highlight Color (New)</Text>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#c7d6ff', marginRight: 8 }} />
+                <ChevronRight size={20} color="#bbb" />
+              </View>
+              {/* Highlight Color (Learning) row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
+                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Highlight Color (Learning)</Text>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffe066', marginRight: 8 }} />
+                <ChevronRight size={20} color="#bbb" />
+              </View>
+            </View>
+          ) : (
+            <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
+              {FONT_OPTIONS.map(opt => (
+                <TouchableOpacity
+                  key={opt.value}
+                  onPress={() => setFontFamily(opt.value)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingVertical: 12,
+                    paddingHorizontal: 8,
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#e5e7eb',
+                    backgroundColor: fontFamily === opt.value ? '#f3f4f6' : 'transparent',
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={{ flex: 1, fontSize: 16, color: '#222', fontFamily: opt.value === 'System' ? undefined : opt.value }}>{opt.label}</Text>
+                  {fontFamily === opt.value && (
+                    <Check size={20} color="#4f46e5" />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+
   if (loading) {
-    return <View className="flex-1 justify-center items-center bg-white"><ActivityIndicator size="large" color="#6366f1" /></View>;
+    return <View style={styles.loadingContainer}><ActivityIndicator size="large" color="#6366f1" /></View>;
   }
   if (error) {
-    return <View className="flex-1 justify-center items-center bg-white"><Text className="text-red-500">{error}</Text></View>;
+    return <View style={styles.loadingContainer}><Text style={styles.errorText}>{error}</Text></View>;
   }
   if (!story) {
-    return <View className="flex-1 justify-center items-center bg-white"><Text>No story found.</Text></View>;
+    return <View style={styles.loadingContainer}><Text>No story found.</Text></View>;
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView style={styles.storyModalContainer}>
       {/* Header */}
-      <View className="flex-row items-center px-4 pt-4 pb-2 bg-white">
-        <TouchableOpacity onPress={() => router.back()} className="mr-3">
-          <Ionicons name="chevron-back" size={28} color="#222" />
+      <View style={styles.storyModalHeader}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{
+            backgroundColor: '#fff',
+            borderRadius: 999,
+            padding: 8,
+            borderWidth: 1,
+            borderColor: '#e5e7eb',
+            shadowColor: '#000',
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            shadowOffset: { width: 0, height: 2 },
+            marginRight: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <ChevronLeft size={22} color="#111827" strokeWidth={2} />
         </TouchableOpacity>
-        <Image source={require('@/assets/features/mini-stories.png')} className="w-8 h-8 mr-2" />
-        <Text className="font-bold text-lg flex-1">Mini Story</Text>
-        <TouchableOpacity className="ml-2">
-          <Ionicons name="menu" size={28} color="#222" />
-        </TouchableOpacity>
-      </View>
-      {/* Story Card */}
-      <View className="bg-white rounded-2xl mx-4 mt-2 mb-2 p-5 shadow-sm" style={{ elevation: 2 }}>
-        {imageUrl ? (
-          <Image
-            source={{ uri: imageUrl }}
-            className="w-full h-48 rounded-xl mb-4 bg-gray-100"
-            resizeMode="cover"
-          />
-        ) : (
-          <View className="w-full h-48 rounded-xl mb-4 bg-gray-100 items-center justify-center">
-            <Text className="text-gray-400 text-lg">Image coming soon</Text>
+        
+        <View style={styles.storyProgress}>
+          <View style={styles.storyProgressBar}>
+            <View 
+              style={[
+                styles.storyProgressFill,
+                {
+                  width: `${currentProgress}%`,
+                }
+              ]}
+            />
           </View>
-        )}
-        <View className="flex-row items-center mb-2">
-          <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
-            <Text className="text-white font-bold text-base">{story.level ? story.level : 'B1'}</Text>
-          </View>
-          <Text className="font-bold text-lg text-gray-800">{story.name || 'Untitled'}</Text>
         </View>
-        <Text className="text-gray-500 text-sm">{story.description}</Text>
-        {/* Sound and Edit buttons */}
-        <TouchableOpacity onPress={() => setAudioSheetVisible(true)} className="ml-2">
-          <Ionicons name="volume-high" size={28} color="#6366f1" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { /* TODO: edit logic */ }} className="ml-2">
-          <Ionicons name="create-outline" size={26} color="#6366f1" />
-        </TouchableOpacity>
       </View>
-      {/* Translation toggle */}
-      <View className="flex-row items-center mt-2 mb-1">
-        <Text className="text-[15px] text-gray-900 mr-2">Translation</Text>
-        <Switch value={showTranslation} onValueChange={setShowTranslation} />
+
+      {/* Story Header Info */}
+      <View style={styles.storyInfo}>
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.storyInfoImage} />
+        ) : (
+          <View style={[styles.storyInfoImage, { backgroundColor: '#f3f4f6' }]} />
+        )}
+        <View style={styles.storyInfoContent}>
+          <View style={styles.storyInfoHeader}>
+            <View className="bg-indigo-600 rounded-md px-2 py-0.5 mr-2">
+              <Text className="text-white font-bold text-base">{(LEVELS[Number(story.level)] || 'A1').slice(0, 2)}</Text>
+            </View>
+            <Text className={`font-bold text-gray-800 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).nameClass}`}>
+              {removeTrailingPunctuation(showTranslation && translatedName ? translatedName : (story.name || 'Untitled'))}
+            </Text>
+          </View>
+          <Text className={`text-gray-500 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).descriptionClass}`}>
+            {showTranslation && translatedDescription ? translatedDescription : story.description}
+          </Text>
+        </View>
       </View>
-      {/* Tokens paginated */}
-      <ScrollView className="flex-1 mx-4" contentContainerStyle={{ paddingBottom: 80 }}>
-        <View className="flex-row flex-wrap items-start">
-          {pageTokens.map((item, idx) => {
-            if (item.type === 'linebreak') {
-              return <View key={item.key} className="w-full h-4" />;
-            }
-            // If token is punctuation, render as plain text
-            if (PUNCTUATION_SET.has(item.token)) {
+
+      {/* Translation Toggle */}
+      <View className="flex-row items-center justify-between px-5 py-3 border-b border-gray-100">
+        <View className="flex-row items-center gap-3">
+          <Text className="text-sm text-gray-900 font-medium">Translation</Text>
+          <TouchableOpacity
+            onPress={() => setShowTranslation(!showTranslation)}
+            style={{
+              width: 44,
+              height: 24,
+              backgroundColor: showTranslation ? '#4f46e5' : '#e5e7eb',
+              borderRadius: 12,
+              padding: 2,
+              justifyContent: 'center',
+            }}
+            activeOpacity={0.7}
+          >
+            <View
+              style={{
+                width: 20,
+                height: 20,
+                backgroundColor: 'white',
+                borderRadius: 10,
+                transform: showTranslation ? [{ translateX: 20 }] : [],
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 1 },
+                shadowOpacity: 0.2,
+                shadowRadius: 2,
+                elevation: 2,
+              }}
+            />
+          </TouchableOpacity>
+        </View>
+        <View className="flex-row items-center gap-2">
+          <TouchableOpacity 
+            style={[
+              { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' },
+              (showAudioPlayer || storyAudioStatus?.playing) && { backgroundColor: '#ede9fe', borderColor: '#4f46e5' },
+            ]}
+            onPress={async () => {
+              if (!story?.audioID) {
+                setStoryAudioError('No audio available for this story');
+                return;
+              }
+
+              // If audio player is not shown, show it and load/play audio
+              if (!showAudioPlayer) {
+                setShowAudioPlayer(true);
+                Animated.timing(audioPlayerAnim, {
+                  toValue: 1,
+                  duration: 300,
+                  useNativeDriver: false,
+                }).start();
+
+                // If we don't have audio URI yet, load it
+                if (!storyAudioUri) {
+                  await handleStoryAudioPlay();
+                } else {
+                  // If we have audio URI, just play it
+                  await storyPlayer.play();
+                }
+              } else {
+                // If audio player is shown, toggle play/pause
+                if (storyAudioStatus?.playing) {
+                  await storyPlayer.pause();
+                } else {
+                  if (storyAudioUri) {
+                    await storyPlayer.play();
+                  } else {
+                    await handleStoryAudioPlay();
+                  }
+                }
+              }
+            }}
+            disabled={storyAudioLoading}
+          >
+            {storyAudioLoading ? (
+              <ActivityIndicator size={16} color="#4f46e5" />
+            ) : (
+              <Image
+                source={require('@/assets/icons/audio.png')}
+                style={{ 
+                  width: 16, 
+                  height: 16, 
+                  tintColor: (showAudioPlayer || storyAudioStatus?.playing) ? '#4f46e5' : '#111' 
+                }}
+                resizeMode="contain"
+              />
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' },
+              settingsActive && { backgroundColor: '#ede9fe', borderColor: '#4f46e5' },
+            ]}
+            onPress={() => { setShowSettingsModal(true); setSettingsActive(true); }}
+            onPressOut={() => setSettingsActive(false)}
+          >
+            <Image
+              source={require('@/assets/icons/settings.png')}
+              style={{ width: 16, height: 16, tintColor: settingsActive ? '#4f46e5' : '#111' }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Story Content */}
+      <ScrollView 
+        style={[
+          styles.storyContentContainer,
+          showAudioPlayer && styles.storyContentWithAudio
+        ]} 
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.storyTextContainer}>
+          <View style={styles.tokensContainer}>
+            {pageTokens.map((item, idx) => {
+              if (item.type === 'linebreak') {
+                return <View key={item.key} style={{ height: fontSize * lineSpacing * 0.7 }} />;
+              }
+              
+              // Check if this is the last token of a sentence for translation display
+              const isLastTokenOfSentence = () => {
+                if (item.type !== 'sentence') return false;
+                
+                // Look ahead to see if next token is from different sentence or end of tokens
+                const nextIdx = idx + 1;
+                if (nextIdx >= pageTokens.length) return true;
+                
+                const nextToken = pageTokens[nextIdx];
+                return nextToken.type === 'linebreak' || 
+                       (nextToken.type === 'sentence' && nextToken.sentenceIdx !== item.sentenceIdx);
+              };
+              
+              const renderTranslation = () => {
+                if (!showTranslation || !isLastTokenOfSentence()) return null;
+                
+                const originalSentence = sentences[item.sentenceIdx];
+                if (!originalSentence?.translations) return null;
+                
+                // Get current_instruct language from course data
+                const translation = originalSentence.translations[current_instruct];
+                
+                if (!translation) return null;
+                
+                return (
+                  <View key={`translation-${item.sentenceIdx}`} style={{ width: '100%', marginTop: 4, marginBottom: fontSize * 0.5 }}>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontFamily: 'System',
+                        lineHeight: 18,
+                        color: '#6b7280',
+                        fontStyle: 'italic',
+                        paddingLeft: 8,
+                      }}
+                    >
+                      {translation}
+                    </Text>
+                  </View>
+                );
+              };
+
+              if (PUNCTUATION_SET.has(item.token)) {
+                return (
+                  <React.Fragment key={`fragment-${item.key}`}>
+                    <Text
+                      key={item.key}
+                      style={{
+                        fontSize,
+                        fontFamily: fontFamily === 'System' ? undefined : fontFamily,
+                        lineHeight: fontSize * lineSpacing,
+                        color: '#222'
+                      }}
+                    >
+                      {item.token}
+                    </Text>
+                    {renderTranslation()}
+                  </React.Fragment>
+                );
+              }
               return (
-                <Text key={item.key} className="mr-1 mb-1 text-[17px] text-gray-900">{item.token}</Text>
+                <React.Fragment key={`fragment-${item.key}`}>
+                  <View key={item.key} style={{ marginVertical: fontSize * (lineSpacing - 1) / 2 }}>
+                    <SmartDictionary word={item.token} fontFamily={fontFamily} fontSize={fontSize} lineSpacing={lineSpacing} />
+                  </View>
+                  {renderTranslation()}
+                </React.Fragment>
               );
-            }
-            return (
-              <View key={item.key} className="mr-1 mb-1">
-                <SmartDictionary word={item.token} />
-              </View>
-            );
-          })}
+            })}
+          </View>
         </View>
       </ScrollView>
-      {/* Pagination controls */}
-      <View className="flex-row items-center justify-center py-3 bg-white border-t border-gray-200">
+
+      {/* Navigation */}
+      <View className="flex-row items-center justify-center mb-2 mt-1">
         <TouchableOpacity
-          onPress={() => setPage(p => Math.max(0, p - 1))}
+          className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
           disabled={page === 0}
-          className={`flex-row items-center mr-4 ${page === 0 ? 'opacity-50' : ''}`}
+          onPress={() => setPage(p => Math.max(0, p - 1))}
         >
-          <Ionicons name="chevron-back" size={20} color={page === 0 ? '#ccc' : '#6366f1'} />
-          <Text className={`font-bold text-base ${page === 0 ? 'text-gray-300' : 'text-indigo-600'}`}>Previous</Text>
+          <Ionicons name="chevron-back" size={20} color={page === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
+          <Text className={`text-base font-semibold ${page === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
         </TouchableOpacity>
-        <Text className="text-base text-gray-900 mx-2">Page {page + 1} of {totalPages}</Text>
+        <Text className="text-base text-gray-700 font-medium mx-2">
+          Page {page + 1} of {totalPages}
+        </Text>
         <TouchableOpacity
-          onPress={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-          disabled={page === totalPages - 1}
-          className={`flex-row items-center ml-4 ${page === totalPages - 1 ? 'opacity-50' : ''}`}
+          className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+          onPress={() => {
+            if (page === totalPages - 1) {
+              // On last page, navigate back or show completion
+              router.back();
+            } else {
+              setPage(p => Math.min(totalPages - 1, p + 1));
+            }
+          }}
         >
-          <Text className={`font-bold text-base mr-1 ${page === totalPages - 1 ? 'text-gray-300' : 'text-indigo-600'}`}>Next</Text>
-          <Ionicons name="chevron-forward" size={20} color={page === totalPages - 1 ? '#ccc' : '#6366f1'} />
+          {page === totalPages - 1 ? (
+            <>
+              <Text className="text-base font-semibold text-indigo-600 mr-1">Finish</Text>
+              <Image
+                source={require('@/assets/icons/finish.png')}
+                style={{ width: 20, height: 20, tintColor: '#6366f1' }}
+                resizeMode="contain"
+              />
+            </>
+          ) : (
+            <>
+              <Text className="text-base font-semibold text-indigo-600 mr-1">Next</Text>
+              <Ionicons name="chevron-forward" size={20} color="#6366f1" />
+            </>
+          )}
         </TouchableOpacity>
       </View>
-      {/* Audio ActionSheet/Modal */}
-      <RNModal
-        visible={audioSheetVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setAudioSheetVisible(false)}
+
+      {/* Audio Player - Only shows when audio button is pressed */}
+      <Animated.View
+        style={[
+          styles.audioPlayer,
+          {
+            opacity: audioPlayerAnim,
+            transform: [{
+              translateY: audioPlayerAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [200, 0],
+              })
+            }]
+          }
+        ]}
+        pointerEvents={showAudioPlayer ? 'auto' : 'none'}
       >
-        <View className="flex-1 justify-end bg-black/15">
-          <View className="bg-white rounded-t-2xl p-5 items-center shadow-md">
-            <Text className="font-bold text-lg mb-2">{story.name || 'Audio'}</Text>
-            {/* Audio controls */}
-            <View className="flex-row items-center my-3">
-              <TouchableOpacity
-                onPress={async () => {
-                  if (audioStatus?.playing) {
-                    await player.pause();
-                  } else {
-                    await player.play();
-                  }
-                }}
-                className="mx-4"
-                disabled={!audioUri}
-              >
-                <Ionicons name={audioStatus?.playing ? 'pause' : 'play'} size={38} color="#6366f1" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={async () => {
-                  await player.seekTo(0);
-                  await player.pause();
-                }}
-                className="mx-4"
-                disabled={!audioUri}
-              >
-                <Ionicons name="stop" size={32} color="#6366f1" />
-              </TouchableOpacity>
-            </View>
-            {/* Progress bar and time */}
-            <View className="flex-row items-center w-full mt-2">
-              <Text className="text-gray-500 text-xs w-12">{audioStatus?.positionMillis ? ((audioStatus.positionMillis / 1000).toFixed(0).padStart(2, '0')) : '00:00'}</Text>
-              <View className="flex-1 h-1 bg-gray-200 rounded mx-2 overflow-hidden">
-                <View style={{ width: `${audioStatus?.durationMillis ? (audioStatus.positionMillis ?? 0) / (audioStatus.durationMillis || 1) * 100 : 0}%` }} className="h-1 bg-indigo-600 rounded" />
-              </View>
-              <Text className="text-gray-500 text-xs w-12 text-right">{audioStatus?.durationMillis ? ((audioStatus.durationMillis / 1000).toFixed(0).padStart(2, '0')) : '00:00'}</Text>
-            </View>
-            <Text className="text-xs text-gray-500">
-              {audioStatus?.positionMillis !== undefined && audioStatus?.durationMillis !== undefined
-                ? `${Math.floor((audioStatus.positionMillis ?? 0) / 1000)} / ${Math.floor((audioStatus.durationMillis ?? 0) / 1000)}s`
-                : ''}
-            </Text>
-            <TouchableOpacity onPress={() => setAudioSheetVisible(false)} className="absolute right-5 top-5">
-              <Ionicons name="close" size={28} color="#222" />
-            </TouchableOpacity>
-          </View>
+        <View style={styles.audioHeader}>
+          <Text style={styles.audioTitle}>{story.name || 'Audio'}</Text>
+          <TouchableOpacity onPress={handleCloseAudioPlayer}>
+            <X size={20} color="#6b7280" strokeWidth={2} />
+          </TouchableOpacity>
         </View>
-      </RNModal>
+
+        <View style={styles.audioProgress}>
+          <TouchableOpacity 
+            style={styles.audioProgressBar} 
+            onPress={handleProgressBarPress}
+            activeOpacity={1}
+          >
+            <View style={[styles.audioProgressFill, { width: storyAudioStatus?.duration ? `${((storyAudioStatus.currentTime ?? 0) / (storyAudioStatus.duration || 1)) * 100}%` : '0%' }]} />
+            <View style={[
+              styles.audioProgressThumb, 
+              { 
+                left: storyAudioStatus?.duration ? `${((storyAudioStatus.currentTime ?? 0) / (storyAudioStatus.duration || 1)) * 100}%` : '0%',
+                marginLeft: -6 // Half of thumb width to center it
+              }
+            ]} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.audioTimeContainer}>
+          <Text style={styles.audioTime}>
+            {storyAudioStatus?.currentTime !== undefined ? Math.floor(storyAudioStatus.currentTime / 60).toString().padStart(2, '0') + ':' + Math.floor(storyAudioStatus.currentTime % 60).toString().padStart(2, '0') : '00:00'}
+          </Text>
+          <Text style={styles.audioTime}>
+            {storyAudioStatus?.duration !== undefined ? Math.floor(storyAudioStatus.duration / 60).toString().padStart(2, '0') + ':' + Math.floor(storyAudioStatus.duration % 60).toString().padStart(2, '0') : '00:00'}
+          </Text>
+        </View>
+
+        <View style={styles.audioControls}>
+          <TouchableOpacity style={styles.audioControlButton} onPress={handleSkipBack}>
+            <SkipBack size={20} color="#6b7280" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.playPauseButton} 
+            onPress={async () => {
+              if (storyAudioStatus?.playing) {
+                await storyPlayer.pause();
+              } else {
+                await storyPlayer.play();
+              }
+            }}
+            disabled={!storyAudioUri}
+          >
+            {storyAudioStatus?.playing ? (
+              <Pause size={24} color="white" strokeWidth={2} fill="white" />
+            ) : (
+              <Play size={24} color="white" strokeWidth={2} fill="white" />
+            )}
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.audioControlButton} onPress={handleSkipForward}>
+            <SkipForward size={20} color="#6b7280" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      </Animated.View>
+
+      {/* Settings Modal */}
+      {renderSettingsModal()}
     </SafeAreaView>
   );
 };
 
-export default StoryDetail; 
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'white'
+  },
+  errorText: {
+    color: '#ef4444'
+  },
+  storyModalContainer: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  storyModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  storyProgress: {
+    flex: 1,
+  },
+  storyProgressBar: {
+    height: 4,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  storyProgressFill: {
+    height: '100%',
+    backgroundColor: '#4f46e5',
+    borderRadius: 2,
+  },
+  storyInfo: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  storyInfoImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  storyInfoContent: {
+    flex: 1,
+  },
+  storyInfoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    gap: 8,
+  },
+  storyLevelBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  storyLevelText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+    fontFamily: 'Inter-Bold',
+  },
+  storyInfoTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#111827',
+    fontFamily: 'Inter-Bold',
+  },
+  storyInfoDescription: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontFamily: 'Inter-Regular',
+    lineHeight: 16,
+  },
+  storyContentContainer: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  storyContentWithAudio: {
+    marginBottom: 200,
+  },
+  storyTextContainer: {
+    paddingVertical: 20,
+  },
+  tokensContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+  },
+  tokenWrapper: {
+    marginRight: 4,
+    marginBottom: 4,
+  },
+  punctuationToken: {
+    marginRight: 4,
+    marginBottom: 4,
+    fontSize: 17,
+    color: '#111827',
+  },
+  linebreak: {
+    width: '100%',
+    height: 16,
+  },
+  storyNavigation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f3f4f6',
+    backgroundColor: '#f9fafb',
+  },
+  storyNavigationWithAudio: {
+    marginBottom: 200,
+  },
+  navButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    gap: 4,
+  },
+  navButtonDisabled: {
+    opacity: 0.5,
+  },
+  navButtonText: {
+    fontSize: 14,
+    color: '#4f46e5',
+    fontFamily: 'Inter-Medium',
+  },
+  navButtonTextDisabled: {
+    color: '#9ca3af',
+  },
+  pageIndicator: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontFamily: 'Inter-Regular',
+  },
+  audioPlayer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    paddingBottom: 40,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  audioHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  audioTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+    fontFamily: 'Inter-SemiBold',
+  },
+  audioProgress: {
+    marginBottom: 8,
+  },
+  audioProgressBar: {
+    height: 4,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 2,
+    position: 'relative',
+  },
+  audioProgressFill: {
+    height: '100%',
+    backgroundColor: '#4f46e5',
+    borderRadius: 2,
+  },
+  audioProgressThumb: {
+    position: 'absolute',
+    top: -6,
+    left: '50%',
+    width: 16,
+    height: 16,
+    backgroundColor: '#4f46e5',
+    borderRadius: 8,
+    borderWidth: 3,
+    borderColor: '#ffffff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  audioTimeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  audioTime: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontFamily: 'Inter-Regular',
+  },
+  audioControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+  },
+  audioControlButton: {
+    padding: 8,
+  },
+  playPauseButton: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#4f46e5',
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#4f46e5',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  settingsModal: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: height * 0.8,
+    paddingBottom: 20,
+  },
+  settingsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  settingsTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#111827',
+    fontFamily: 'Inter-Bold',
+  },
+  settingsContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  settingSection: {
+    marginVertical: 16,
+  },
+  settingSectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+    fontFamily: 'Inter-SemiBold',
+    marginBottom: 12,
+  },
+  settingLabel: {
+    fontSize: 14,
+    color: '#111827',
+    fontFamily: 'Inter-Regular',
+  },
+  colorPicker: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  colorOption: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedColor: {
+    borderColor: '#111827',
+  },
+  colorButton: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+  },
+  toggleSetting: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+  },
+});
+
+export default ReadStory; 

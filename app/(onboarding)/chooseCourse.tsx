@@ -1,7 +1,7 @@
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import i18n from '@/i18n';
-import { getCurrentUser, saveUserCourseData, updateUserProfile } from '@/lib/appwrite';
+import { useAddCourse, useUpdateUserProfile, useUser } from '@/lib/queries';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
@@ -18,8 +18,12 @@ export default function ChooseCourse() {
   const [nativeLang, setNativeLang] = useState('');
   const [learnLang, setLearnLang] = useState('');
   const [level, setLevel] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // React Query hooks
+  const { data: user } = useUser();
+  const updateUserProfileMutation = useUpdateUserProfile();
+  const addCourseMutation = useAddCourse();
 
   // Progress bar width
   const progress = [0.25, 0.5, 0.75, 1][step];
@@ -49,26 +53,27 @@ export default function ChooseCourse() {
         </View>
         <TouchableOpacity
           className="bg-indigo-600 py-4 w-full rounded-full mt-2 mb-10"
-          disabled={!nativeLang || loading}
+          disabled={!nativeLang || updateUserProfileMutation.isPending}
           onPress={async () => {
-            setLoading(true);
             setError(null);
             try {
               await i18n.changeLanguage(nativeLang);
-              const user = await getCurrentUser();
-              if (user && user.$id) {
-                await updateUserProfile(user.$id, { current_instruct: nativeLang });
+              if (user?.id) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                await updateUserProfileMutation.mutateAsync({
+                  userId: user.id,
+                  updates: { current_instruct: nativeLang }
+                });
               }
               setStep(1);
             } catch (err: any) {
               setError(err.message || 'Failed to update language');
-            } finally {
-              setLoading(false);
             }
           }}
         >
           <Text className="text-white text-[18px] font-bold text-center">
-            {loading ? t('Saving...') : t('Continue')}
+            {updateUserProfileMutation.isPending ? t('Saving...') : t('Continue')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -159,35 +164,28 @@ export default function ChooseCourse() {
       {error && <Text className="text-red-500 mb-2">{error}</Text>}
       <TouchableOpacity
         className="bg-indigo-600 py-4 w-full rounded-full mb-10"
-        disabled={loading}
+        disabled={addCourseMutation.isPending}
         onPress={async () => {
-          setLoading(true);
           setError(null);
           try {
-            const user = await getCurrentUser();
-            if (!user || !user.$id) throw new Error('No user logged in');
-            const uid = user.$id;
-            const learnLangCode = learnLang;
+            if (!user?.id) throw new Error('No user logged in');
+            
             const levelIndex = LEVELS.findIndex((lvl: string) => lvl === level); // A1=0, ..., C2=5
-            await saveUserCourseData({
-              uid,
-              learnLang: learnLangCode,
+            
+            await addCourseMutation.mutateAsync({
+              uid: user.id,
+              learn_lang: learnLang,
               level: levelIndex,
             });
-            await updateUserProfile(uid, {
-              current_learn: learnLangCode,
-              current_level: levelIndex,
-            });
+            
             router.replace('/(onboarding)/featureDemo');
           } catch (err: any) {
             setError(err.message || 'Failed to save course');
-          } finally {
-            setLoading(false);
           }
         }}
       >
         <Text className="text-white text-[18px] font-bold text-center">
-          {loading ? t('Saving...') : t("I'm listening!")}
+          {addCourseMutation.isPending ? t('Saving...') : t("I'm listening!")}
         </Text>
       </TouchableOpacity>
     </View>

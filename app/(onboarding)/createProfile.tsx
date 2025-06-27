@@ -1,5 +1,5 @@
 import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
-import { getCurrentUser, updateUserProfile } from '@/lib/appwrite';
+import { createUserFriendDocument, getCurrentUser, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -24,25 +24,34 @@ export default function CreateProfile() {
       return;
     }
     setLoading(true);
-    // 1. Check if username exists in Appwrite profile collection
-    const allProfiles = await fetchAllProfiles();
-    if (allProfiles.some((p: any) => p.username === username)) {
-      setError('This username is not available.');
+    try {
+      // 1. Check if username exists in Appwrite profile collection
+      const allProfiles = await fetchAllProfiles();
+      if (allProfiles.some((p: any) => p.username === username)) {
+        setError('This username is not available.');
+        setLoading(false);
+        return;
+      }
+      // 2. Get Appwrite user id and name
+      const appwriteUser = await getCurrentUser();
+      if (!appwriteUser || !appwriteUser.$id) {
+        setError('Could not get user ID.');
+        setLoading(false);
+        return;
+      }
+      // 3. Update Appwrite profile doc
+      const avatarLabel = avatarFilenames[selectedAvatar];
+      await updateUserProfile(appwriteUser.$id, { username, avatar: avatarLabel });
+      
+      // 4. Create friend collection document
+      await createUserFriendDocument(appwriteUser.$id, username, appwriteUser.name || '', avatarLabel);
+      
       setLoading(false);
-      return;
-    }
-    // 2. Get Appwrite user id
-    const appwriteUser = await getCurrentUser();
-    if (!appwriteUser || !appwriteUser.$id) {
-      setError('Could not get user ID.');
+      router.replace('/(onboarding)/chooseCourse');
+    } catch (error: any) {
+      setError(error.message || 'Failed to create profile');
       setLoading(false);
-      return;
     }
-    // 3. Update Appwrite profile doc
-    const avatarLabel = avatarFilenames[selectedAvatar];
-    await updateUserProfile(appwriteUser.$id, { username, avatar: avatarLabel });
-    setLoading(false);
-    router.replace('/(onboarding)/chooseCourse');
   };
 
   // Helper to fetch all profiles for username uniqueness check

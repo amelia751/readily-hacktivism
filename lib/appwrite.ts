@@ -12,9 +12,11 @@ export const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_D
 export const APPWRITE_COURSE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_COURSE_C0LLECTION_ID!;
 export const APPWRITE_VOCAB_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_VOCAB_AUDIO_BUCKET_ID!;
 export const APPWRITE_SENTENCE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_AUDIO_BUCKET_ID!;
+export const APPWRITE_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_C0LLECTION_ID!;
 export const APPWRITE_DICTIONARY_C0LLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_DICTIONARY_C0LLECTION_ID!;
 export const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID!;
-export const APPWRITE_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_C0LLECTION_ID!;
+export const APPWRITE_STORY_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_SENTENCE_C0LLECTION_ID!;
+export const APPWRITE_STORY_SENTENCE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_SENTENCE_AUDIO_BUCKET_ID!;
 export const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID!;
 export const APPWRITE_USAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_C0LLECTION_ID!;
 export const APPWRITE_USAGE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_AUDIO_BUCKET_ID!;
@@ -28,6 +30,7 @@ client
 export const account = new Account(client);
 export const databases = new Databases(client);
 export const storage = new Storage(client);
+export { Query };
 
 export async function testAppwriteCourseCollection() {
   try {
@@ -236,19 +239,31 @@ export async function verifyEmailOtp(userId: string, secret: string) {
 
 export async function updateUserName(name: string) {
   try {
-    return await account.updateName(name);
+    const nameUpdate = await account.updateName(name);
+    
+    // Also update the name in friends collection
+    try {
+      const user = await getCurrentUser();
+      if (user) {
+        const userProfile = await getUserProfile(user.$id);
+        if (userProfile) {
+          // Use createUserFriendDocument which handles create-or-update automatically
+          await createUserFriendDocument(
+            user.$id,
+            userProfile.username || '',
+            name,
+            userProfile.avatar || ''
+          );
+          console.log('Successfully updated friends collection with new display name');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to update friends collection after name update:', error);
+    }
+    
+    return nameUpdate;
   } catch (error) {
     throw error;
-  }
-}
-
-export async function logout() {
-  try {
-    await account.deleteSession('current');
-    return true;
-  } catch (error) {
-    console.error(error);
-    return false;
   }
 }
 
@@ -262,18 +277,18 @@ export async function getCurrentUser() {
 
 export async function saveUserCourseData({
   uid,
-  learnLang,
+  learn_lang,
   level
 }: {
   uid: string,
-  learnLang: string,
+  learn_lang: string,
   level: number
 }) {
   return await databases.createDocument(
     APPWRITE_USER_DATABASE_ID,
     APPWRITE_COURSE_COLLECTION_ID,
     ID.unique(),
-    { uid, learnLang, level }
+    { uid, learn_lang, level }
   );
 }
 
@@ -774,14 +789,141 @@ export async function createUserProfile({ id, username = '', avatar = '', curren
   );
 }
 
-export async function updateUserProfile(id: string, updates: Partial<{ username: string, avatar: string, current_instruct: string, current_learn: string, current_level: number }>) {
-  return await databases.updateDocument(
-    APPWRITE_USER_DATABASE_ID,
-    APPWRITE_PROFILE_COLLECTION_ID,
-    id,
-    updates
-  );
+export async function createUserFriendDocument(userId: string, username: string, name: string, avatar: string) {
+  try {
+    const friendCollectionId = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID;
+    if (friendCollectionId) {
+      try {
+        // First try to get existing document
+        const existingDoc = await databases.getDocument(
+          APPWRITE_USER_DATABASE_ID,
+          friendCollectionId,
+          userId
+        );
+        
+        // If document exists, update it instead
+        console.log('Friend document already exists, updating instead...');
+        return await databases.updateDocument(
+          APPWRITE_USER_DATABASE_ID,
+          friendCollectionId,
+          userId,
+          {
+            username: username,
+            name: name,
+            avatar: avatar,
+            // Preserve existing arrays
+            friends: existingDoc.friends || [],
+            pending: existingDoc.pending || [],
+            request: existingDoc.request || []
+          }
+        );
+      } catch (getError: any) {
+        if (getError.code === 404) {
+          // Document doesn't exist, create it
+          console.log('Creating new friend document...');
+          return await databases.createDocument(
+            APPWRITE_USER_DATABASE_ID,
+            friendCollectionId,
+            userId,
+            {
+              id: userId,
+              username: username,
+              name: name,
+              avatar: avatar,
+              friends: [],
+              pending: [],
+              request: []
+            }
+          );
+        } else {
+          throw getError;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Failed to create/update friend document:', error);
+    throw error;
+  }
 }
+
+export async function updateUserProfile(id: string, updates: Partial<{ username: string, avatar: string, current_instruct: string, current_learn: string, current_level: number }>) {
+  try {
+    // Debug: Check current user session
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      throw new Error('No user session found');
+    }
+    
+    if (currentUser.$id !== id) {
+      throw new Error(`User ID mismatch: session ${currentUser.$id} vs requested ${id}`);
+    }
+    
+    console.log('Updating user profile for:', currentUser.$id, 'with updates:', updates);
+    
+    // Update the profile collection
+    const profileUpdate = await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_PROFILE_COLLECTION_ID,
+      id,
+      updates
+    );
+
+    // If username or avatar was updated, also update the friends collection
+    if (updates.username !== undefined || updates.avatar !== undefined) {
+      try {
+        const friendCollectionId = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID;
+        if (friendCollectionId) {
+          // Prepare updates for friends collection (only username and avatar)
+          const friendUpdates: any = {};
+          if (updates.username !== undefined) friendUpdates.username = updates.username;
+          if (updates.avatar !== undefined) friendUpdates.avatar = updates.avatar;
+
+          try {
+            // Try to update existing document
+            await databases.updateDocument(
+              APPWRITE_USER_DATABASE_ID,
+              friendCollectionId,
+              id,
+              friendUpdates
+            );
+            console.log('Successfully updated friends collection with new profile data');
+          } catch (updateError: any) {
+            if (updateError.code === 404) {
+              // Document doesn't exist, create it with profile data
+              console.log('Friend document not found, creating new one...');
+              const userProfile = await getUserProfile(id);
+              await createUserFriendDocument(
+                id,
+                updates.username || userProfile?.username || '',
+                userProfile?.name || '',
+                updates.avatar || userProfile?.avatar || ''
+              );
+              console.log('Successfully created friends collection document');
+            } else {
+              // Log other errors but don't fail the entire operation
+              console.error('Failed to update friends collection:', updateError);
+            }
+          }
+        }
+      } catch (error) {
+        // Log error but don't fail the entire operation
+        console.error('Failed to update/create friends collection:', error);
+      }
+    }
+
+    return profileUpdate;
+  } catch (error) {
+    console.error('updateUserProfile failed:', error);
+    console.error('Error details:', {
+      id,
+      updates,
+      error: error instanceof Error ? error.message : error
+    });
+    throw error;
+  }
+}
+
+
 
 export async function ensureUserProfile(userId: string) {
   const existing = await getUserProfile(userId);
@@ -878,5 +1020,86 @@ export async function getUsageEntry({ language, sentence }: { language: string; 
   } catch (error) {
     console.error('Failed to fetch usage entry:', error);
     return null;
+  }
+}
+
+// ===============================
+// STORY SENTENCE FUNCTIONS
+// ===============================
+
+export async function saveStorySentenceToAppwrite({
+  sentence,
+  language,
+  tokens,
+  translations,
+  voice,
+  audio,
+}: {
+  sentence: string;
+  language: string;
+  tokens: string[];
+  translations: Record<string, string>;
+  voice: string;
+  audio: string;
+}) {
+  return await databases.createDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_STORY_SENTENCE_COLLECTION_ID,
+    ID.unique(),
+    {
+      sentence,
+      language,
+      tokens: JSON.stringify(tokens),
+      translations: [JSON.stringify(translations)],
+      voice,
+      audio,
+    }
+  );
+}
+
+export async function updateStorySentenceTranslations({
+  docId,
+  translations
+}: {
+  docId: string;
+  translations: Record<string, string>;
+}) {
+  return await databases.updateDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_STORY_SENTENCE_COLLECTION_ID,
+    docId,
+    {
+      translations: [JSON.stringify(translations)],
+    }
+  );
+}
+
+export async function getStorySentenceEntry({ language, sentence }: { language: string; sentence: string }) {
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_RESOURCE_DATABASE_ID,
+      APPWRITE_STORY_SENTENCE_COLLECTION_ID,
+      [
+        Query.equal('language', language),
+        Query.equal('sentence', sentence),
+      ]
+    );
+    if (!result.documents.length) return null;
+    return result.documents[0];
+  } catch (error) {
+    console.error('Failed to fetch story sentence entry:', error);
+    return null;
+  }
+}
+
+export async function refreshUserSession() {
+  try {
+    // Get current session and refresh it
+    const currentUser = await account.get();
+    console.log('Current user session is valid:', currentUser.$id);
+    return currentUser;
+  } catch (error) {
+    console.error('Session refresh failed:', error);
+    throw new Error('User session is invalid. Please log in again.');
   }
 }

@@ -15,7 +15,18 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
-  const [queryClient] = React.useState(() => new QueryClient());
+  const [queryClient] = React.useState(() => new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000, // 5 minutes - don't refetch for 5 minutes
+        gcTime: 10 * 60 * 1000, // 10 minutes - keep in cache for 10 minutes (was cacheTime)
+        refetchOnWindowFocus: false, // Don't refetch when app regains focus
+        refetchOnMount: false, // Don't refetch when component mounts if data exists
+        retry: 1, // Only retry failed requests once
+        refetchOnReconnect: false, // Don't refetch when internet reconnects
+      },
+    },
+  }));
   const [authChecked, setAuthChecked] = React.useState(false);
   const router = useRouter();
   const segments = useSegments();
@@ -52,8 +63,8 @@ export default function RootLayout() {
             <Stack.Screen name="(features)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="(settings)" options={{ headerShown: false }} />
-            <Stack.Screen name="chat" options={{ headerShown: false }} />
-            <Stack.Screen name="(call)" options={{ headerShown: false }} />
+            <Stack.Screen name="(chat)" options={{ headerShown: false }} />
+            <Stack.Screen name="(friends)" options={{ headerShown: false }} />
             <Stack.Screen name="+not-found" />
           </Stack>
           <StatusBar style="auto" />

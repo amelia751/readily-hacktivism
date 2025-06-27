@@ -1,58 +1,41 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
-import { Dimensions, Image, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEARN_LANGUAGES } from '../constants/learnLanguages';
-import { getCurrentUser, getUserCourses } from '../lib/appwrite';
-import { Course, fetchCourse, switchCourse, SwitchCourseArgs } from '../lib/queries';
+import { useCourse, useSwitchCourse, useUser, useUserCourses } from '../lib/queries';
 import { useModalStore } from '../store/useModalStore';
 import AddCourseModal from './AddCourseModal';
 
 export function CourseToggle() {
-  const queryClient = useQueryClient();
-  const { data: courseRaw, isLoading: loading } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
-  const course: Course = courseRaw || {};
-  const switchCourseMutation = useMutation({
-    mutationFn: switchCourse,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['course'] }),
-  });
+  // React Query hooks
+  const { data: course = {}, isLoading: loading } = useCourse();
+  const { data: user } = useUser();
+  const { data: userCourses = [] } = useUserCourses(user?.id);
+  const switchCourseMutation = useSwitchCourse();
+  
   const current_learn = course.current_learn || '';
   const [showFlags, setShowFlags] = useState(false);
   const [courseFlags, setCourseFlags] = useState<{ code: string; flag: string; label: string }[]>([]);
-  const [headerHeight, setHeaderHeight] = useState(0);
   const showAddCourse = useModalStore((s) => s.showAddCourse);
   const setShowAddCourse = useModalStore((s) => s.setShowAddCourse);
 
-  // Fetch courses at mount or if current_learn is missing
-  useEffect(() => {
-    if (!current_learn && !loading) {
-      queryClient.invalidateQueries({ queryKey: ['course'] });
-    }
-  }, [current_learn, loading, queryClient]);
-
-  // Always compute courseFlags when flag row opens or when current_learn changes
+  // Compute courseFlags when flag row opens or when courses/current_learn changes
   useEffect(() => {
     if (!showFlags) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const user = await getCurrentUser();
-        if (!user || !user.$id) throw new Error('No user');
-        const courses = await getUserCourses(user.$id);
-        const allCodes = courses.map((c: any) => c.learnLang).filter(Boolean);
-        const uniqueCodes = Array.from(new Set(allCodes));
-        const current = current_learn;
-        const ordered = [current, ...uniqueCodes.filter(code => code !== current)];
-        const flags = ordered.map(code => {
-          const lang = LEARN_LANGUAGES.find(l => l.code === code);
-          return lang ? { code, flag: lang.flag, label: lang.label } : null;
-        }).filter(Boolean) as { code: string; flag: string; label: string }[];
-        if (!cancelled) setCourseFlags(flags);
-      } catch (e) {
-        if (!cancelled) setCourseFlags([]);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [showFlags, current_learn]);
+    
+    try {
+      const allCodes = userCourses.map((c: any) => c.learn_lang).filter(Boolean);
+      const uniqueCodes = Array.from(new Set(allCodes));
+      const current = current_learn;
+      const ordered = [current, ...uniqueCodes.filter(code => code !== current)];
+      const flags = ordered.map(code => {
+        const lang = LEARN_LANGUAGES.find(l => l.code === code);
+        return lang ? { code, flag: lang.flag, label: lang.label } : null;
+      }).filter(Boolean) as { code: string; flag: string; label: string }[];
+      setCourseFlags(flags);
+    } catch (e) {
+      setCourseFlags([]);
+    }
+  }, [showFlags, current_learn, userCourses]);
 
   const handleFlagPress = () => {
     setShowFlags((prev) => !prev);
@@ -65,15 +48,10 @@ export function CourseToggle() {
     }
     setShowFlags(false);
     try {
-      await switchCourseMutation.mutateAsync({ code: f.code } as SwitchCourseArgs);
+      await switchCourseMutation.mutateAsync({ code: f.code });
     } catch (e) {
-      // handle error
+      console.error('Failed to switch course:', e);
     }
-  };
-
-  const { width: deviceWidth } = Dimensions.get('window');
-  const onHeaderLayout = (e: any) => {
-    setHeaderHeight(e.nativeEvent.layout.height);
   };
 
   const flag = current_learn
@@ -82,26 +60,27 @@ export function CourseToggle() {
 
   return (
     <>
-      <View
-        className="flex-1 items-center justify-center"
-        onLayout={onHeaderLayout}
-      >
+      <View className="flex-1 items-center justify-center">
         <TouchableOpacity onPress={handleFlagPress}>
           {flag && <Image source={{ uri: flag }} className="w-9 h-9" />}
         </TouchableOpacity>
       </View>
-      {showFlags && (
-        <>
-          <Pressable
-            className="absolute left-0 right-0 top-0 bottom-0 z-50"
-            style={{ top: headerHeight, width: deviceWidth }}
-            onPress={() => setShowFlags(false)}
-          >
-            <View className="flex-1" />
-          </Pressable>
+
+      {/* Language Dropdown Modal */}
+      <Modal
+        visible={showFlags}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowFlags(false)}
+      >
+        <Pressable
+          className="flex-1"
+          style={{ backgroundColor: 'transparent' }}
+          onPress={() => setShowFlags(false)}
+        >
           <View
-            className="absolute left-0 right-0 z-50 mt-8 bg-white py-2 px-2 flex-row items-center border-b border-t border-gray-200"
-            style={{ top: headerHeight, width: deviceWidth }}
+            className="absolute left-0 right-0 bg-white py-4 px-2 flex-row items-center border-t border-b border-gray-200"
+            style={{ top: 100 }} // Position below header
           >
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {courseFlags.map(f => (
@@ -120,7 +99,10 @@ export function CourseToggle() {
                 </TouchableOpacity>
               ))}
               {/* Add Course button */}
-              <TouchableOpacity className="items-center ml-7 opacity-60" onPress={() => setShowAddCourse(true)}>
+              <TouchableOpacity className="items-center ml-7 opacity-60" onPress={() => {
+                setShowFlags(false);
+                setShowAddCourse(true);
+              }}>
                 <View className="w-11 h-11 rounded-full items-center justify-center border-2 border-gray-400 ">
                   <Text className="text-3xl text-gray-400 mb-1">+</Text>
                 </View>
@@ -128,8 +110,9 @@ export function CourseToggle() {
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </>
-      )}
+        </Pressable>
+      </Modal>
+
       <AddCourseModal
         visible={showAddCourse}
         onClose={() => setShowAddCourse(false)}

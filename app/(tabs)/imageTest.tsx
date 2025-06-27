@@ -1,13 +1,13 @@
 import { generateStoryImage } from "@/utils/storyImage";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
-  Button,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput
+    ActivityIndicator,
+    Button,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput
 } from "react-native";
 
 export default function ImagenGeneratorScreen() {

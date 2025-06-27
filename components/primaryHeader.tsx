@@ -71,7 +71,7 @@ export default function PrimaryHeader() {
        const user = await getCurrentUser();
        if (!user || !user.$id) throw new Error('No user');
        const courses = await getUserCourses(user.$id);
-       const allCodes = courses.map((c: any) => c.learnLang).filter(Boolean);
+       const allCodes = courses.map((c: any) => c.learn_lang).filter(Boolean);
        const uniqueCodes = Array.from(new Set(allCodes));
        const current = current_learn;
        const ordered = [current, ...uniqueCodes.filter(code => code !== current)];

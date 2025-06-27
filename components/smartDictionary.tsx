@@ -1,12 +1,12 @@
 import { GOOGLE_TTS_STANDARD_CODES } from '@/constants/googleTTSStandardCodes';
 import { PART_OF_SPEECH_MAP } from '@/constants/partOfSpeech';
 import {
-  account,
-  APPWRITE_VOCAB_AUDIO_BUCKET_ID,
-  fetchWithJwt,
-  getDictionaryEntries,
-  saveTermToAppwrite,
-  storage
+    account,
+    APPWRITE_VOCAB_AUDIO_BUCKET_ID,
+    fetchWithJwt,
+    getDictionaryEntries,
+    saveTermToAppwrite,
+    storage
 } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
 import { processUsage } from '@/utils/usageProcessor';
@@ -20,6 +20,11 @@ import uuid from 'react-native-uuid';
 
 const GEMINI_FUNCTION_URL = "https://readily-geminiai.deno.dev";
 const GOOGLE_TTS_FUNCTION_URL = "https://readily-googletts.deno.dev";
+
+// Global lookup queue to prevent too many simultaneous database calls
+let activeLookups = 0;
+const MAX_CONCURRENT_LOOKUPS = 3;
+const lookupQueue: Array<() => void> = [];
 
 // Helper to strip code fences from LLM output
 function stripCodeFences(str: string) {
@@ -91,14 +96,14 @@ For each object, include:
 Here is a sample output for the English word "command" (noun and verb):
 
 [
-  {
-    "category": "word",
-    "term": "command",
-    "partOfSpeech": "noun",
-    "pronunciation": "kəˈmænd",
-    "translations": {
+ {
+   "category": "word",
+   "term": "command",
+   "partOfSpeech": "noun",
+   "pronunciation": "kəˈmænd",
+   "translations": {
       "en":   { "definition": "an order" },
-      "zh-CN":{ "definition": "命令" },
+     "zh-CN":{ "definition": "命令" },
       "hi":   { "definition": "आदेश" },
       "es":   { "definition": "orden" },
       "fr":   { "definition": "ordre" },
@@ -117,17 +122,17 @@ Here is a sample output for the English word "command" (noun and verb):
       "vi":   { "definition": "mệnh lệnh" },
       "th":   { "definition": "คำสั่ง" },
       "it":   { "definition": "comando" }
-    },
-    "usage": "The general gave a command to the troops."
-  },
-  {
-    "category": "word",
-    "term": "command",
-    "partOfSpeech": "verb",
-    "pronunciation": "kəˈmænd",
-    "translations": {
+   },
+   "usage": "The general gave a command to the troops."
+ },
+ {
+   "category": "word",
+   "term": "command",
+   "partOfSpeech": "verb",
+   "pronunciation": "kəˈmænd",
+   "translations": {
       "en":   { "definition": "to order" },
-      "zh-CN":{ "definition": "命令" },
+     "zh-CN":{ "definition": "命令" },
       "hi":   { "definition": "आदेश देना" },
       "es":   { "definition": "ordenar" },
       "fr":   { "definition": "ordonner" },
@@ -146,9 +151,9 @@ Here is a sample output for the English word "command" (noun and verb):
       "vi":   { "definition": "ra lệnh" },
       "th":   { "definition": "สั่ง" },
       "it":   { "definition": "comandare" }
-    },
-    "usage": "He commands the army."
-  }
+   },
+   "usage": "He commands the army."
+ }
 ]
 
 ALWAYS include every language in translations, even if there is not a direct equivalent: use a concise descriptive definition.
@@ -165,7 +170,7 @@ async function downloadToLocal(uri: string, fileName: string): Promise<string> {
   return downloadedUri;
 }
 
-const SmartDictionary = ({ word }: { word: string }) => {
+const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }: { word: string, fontFamily?: string, fontSize?: number, lineSpacing?: number }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [entries, setEntries] = useState<any[]>([]);
   const [audioID, setAudioID] = useState<string | null>(null);
@@ -180,6 +185,9 @@ const SmartDictionary = ({ word }: { word: string }) => {
   const course: Course = courseRaw || {};
   const current_learn = course.current_learn || '';
   const current_instruct = course.current_instruct || '';
+
+  // Cache for dictionary lookups to avoid redundant database calls
+  const [lookupCache, setLookupCache] = useState<Map<string, any>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -272,73 +280,108 @@ const SmartDictionary = ({ word }: { word: string }) => {
 
   // Only ONE lookup: if not found, generate ALL translations at once and save
   const handleLookup = async () => {
-    setLoading(true);
-    setEntries([]);
-    setAudioID(null);
-    setAudioUri(null);
-    setSaveStatus('idle');
-    try {
-      let foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
-      let newAudioID = null;
-      if (!foundArr || foundArr.length === 0) {
-        // Generate with Gemini: always expect all translations
-        let geminiArr = null, output = '';
-        let tries = 0, success = false;
-        while (tries < 3 && !success) {
-          tries++;
-          try {
-            const prompt = buildPrompt(current_learn, word);
-            const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt }),
-            });
-            const data = await response.json();
-            output = data.reply || data.answer || 'No answer received';
-            const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
-            geminiArr = JSON.parse(cleaned);
-            if (Array.isArray(geminiArr) && geminiArr.length > 0) {
-              success = true;
-              break;
-            }
-          } catch {}
-        }
-        if (!success || !geminiArr) throw new Error('Gemini output invalid after 3 tries.');
-        for (const obj of geminiArr) {
-          const audioID = uuid.v4();
-          await saveTermToAppwrite({
-            audioID,
-            language: current_learn,
-            term: obj.term,
-            partOfSpeech: obj.partOfSpeech,
-            usage: obj.usage,
-            pronunciation: obj.pronunciation,
-            translations: obj.translations,
-          });
-          if (!newAudioID) newAudioID = audioID;
-          const processed = await processUsage({
-            sentence: obj.usage,
-            language: current_learn,
-            current_instruct,
-          });
-        }
-        foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
-      } else {
-        newAudioID = foundArr[0]?.audioID;
-      }
-      setEntries(foundArr);
-      setAudioID(newAudioID);
-      if (foundArr.length > 0) {
-        await fetchAndSetAudioUri(foundArr[0].term, newAudioID);
+    const cacheKey = `${current_learn}-${word.trim()}`;
+    
+    // Check cache first to avoid redundant database calls
+    if (lookupCache.has(cacheKey)) {
+      const cached = lookupCache.get(cacheKey);
+      setEntries(cached.entries);
+      setAudioID(cached.audioID);
+      if (cached.entries.length > 0) {
+        await fetchAndSetAudioUri(cached.entries[0].term, cached.audioID);
       }
       setSaveStatus('success');
-    } catch (err: any) {
+      return;
+    }
+
+    const performLookup = async () => {
+      activeLookups++;
+      setLoading(true);
       setEntries([]);
       setAudioID(null);
       setAudioUri(null);
-      setSaveStatus('error');
-    } finally {
-      setLoading(false);
+      setSaveStatus('idle');
+      try {
+        let foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+        let newAudioID = null;
+        if (!foundArr || foundArr.length === 0) {
+          // Generate with Gemini: always expect all translations
+          let geminiArr = null, output = '';
+          let tries = 0, success = false;
+          while (tries < 3 && !success) {
+            tries++;
+            try {
+              const prompt = buildPrompt(current_learn, word);
+              const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt }),
+              });
+              const data = await response.json();
+              output = data.reply || data.answer || 'No answer received';
+              const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
+              geminiArr = JSON.parse(cleaned);
+              if (Array.isArray(geminiArr) && geminiArr.length > 0) {
+                success = true;
+                break;
+              }
+            } catch {}
+          }
+          if (!success || !geminiArr) throw new Error('Gemini output invalid after 3 tries.');
+          for (const obj of geminiArr) {
+            const audioID = uuid.v4();
+            await saveTermToAppwrite({
+              audioID,
+              language: current_learn,
+              term: obj.term,
+              partOfSpeech: obj.partOfSpeech,
+              usage: obj.usage,
+              pronunciation: obj.pronunciation,
+              translations: obj.translations,
+            });
+            if (!newAudioID) newAudioID = audioID;
+            const processed = await processUsage({
+              sentence: obj.usage,
+              language: current_learn,
+              current_instruct,
+            });
+          }
+          foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+        } else {
+          newAudioID = foundArr[0]?.audioID;
+        }
+        setEntries(foundArr);
+        setAudioID(newAudioID);
+        if (foundArr.length > 0) {
+          await fetchAndSetAudioUri(foundArr[0].term, newAudioID);
+        }
+        
+        // Cache the result to avoid future database calls for the same word
+        setLookupCache(prev => new Map(prev.set(cacheKey, { entries: foundArr, audioID: newAudioID })));
+        
+        setSaveStatus('success');
+      } catch (err: any) {
+        setEntries([]);
+        setAudioID(null);
+        setAudioUri(null);
+        setSaveStatus('error');
+      } finally {
+        setLoading(false);
+        activeLookups--;
+        
+        // Process next item in queue
+        if (lookupQueue.length > 0 && activeLookups < MAX_CONCURRENT_LOOKUPS) {
+          const nextLookup = lookupQueue.shift();
+          if (nextLookup) nextLookup();
+        }
+      }
+    };
+
+    // Queue system to limit concurrent lookups
+    if (activeLookups < MAX_CONCURRENT_LOOKUPS) {
+      performLookup();
+    } else {
+      lookupQueue.push(performLookup);
     }
   };
 
@@ -386,9 +429,9 @@ const SmartDictionary = ({ word }: { word: string }) => {
             <Ionicons name="volume-high-outline" size={28} color={status?.playing ? '#000' : '#444'} />
           </TouchableOpacity>
           <View className="flex-1 flex-row items-center">
-            <Text className="text-2xl font-semibold text-gray-800 mr-2">{entry.term}</Text>
+            <Text className="text-2xl font-semibold text-gray-800 mr-2" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize }}>{entry.term}</Text>
             {entry.partOfSpeech && (
-              <Text className="text-lg text-gray-500 font-medium">[
+              <Text className="text-lg text-gray-500 font-medium" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize: fontSize ? fontSize * 0.8 : undefined }}>[
                 {PART_OF_SPEECH_MAP[entry.partOfSpeech]?.[current_instruct] || PART_OF_SPEECH_MAP[entry.partOfSpeech]?.en || entry.partOfSpeech}
               ]</Text>
             )}
@@ -412,19 +455,19 @@ const SmartDictionary = ({ word }: { word: string }) => {
         </View>
         <View className="flex-col justify-start">
           {entry.pronunciation && (
-            <Text className="text-sm font-semibold text-[#858389] px-[62px]">{entry.pronunciation}</Text>
+            <Text className="text-sm font-semibold text-[#858389] px-[62px]" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize }}>{entry.pronunciation}</Text>
           )}
           <View className="border-t border-gray-300 my-2" />
         </View>
         <View className="px-5 pb-5 pt-2">
           {entry.category && (
-            <Text className="text-base mb-1"><Text className="font-bold">Category: </Text>{entry.category}</Text>
+            <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize }}><Text className="font-bold">Category: </Text>{entry.category}</Text>
           )}
-          <Text className="text-base mb-1"><Text className="font-bold">Definition: </Text>
+          <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}><Text className="font-bold">Definition: </Text>
             {translations?.[current_instruct]?.definition || ''}
           </Text>
           {entry.usage && (
-            <Text className="text-base mb-1"><Text className="font-bold">Usage: </Text>{entry.usage}</Text>
+            <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}><Text className="font-bold">Usage: </Text>{entry.usage}</Text>
           )}
         </View>
       </View>
@@ -434,12 +477,17 @@ const SmartDictionary = ({ word }: { word: string }) => {
   return (
     <>
       <TouchableOpacity onPress={() => setModalVisible(true)}>
-        <Text style={{
-          color: modalVisible ? '#6366f1' : '#222',
-          textDecorationLine: modalVisible ? 'underline' : 'none',
-          fontSize: 17,
-          fontWeight: '500',
-        }}>{word}</Text>
+        <Text
+          style={{
+            color: modalVisible ? '#6366f1' : '#222',
+            textDecorationLine: modalVisible ? 'underline' : 'none',
+            fontSize: fontSize ?? 17,
+            fontFamily: fontFamily === 'System' ? undefined : fontFamily,
+            lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined,
+          }}
+        >
+          {word}
+        </Text>
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
@@ -484,6 +532,6 @@ const SmartDictionary = ({ word }: { word: string }) => {
       </Modal>
     </>
   );
-};
+});
 
 export default SmartDictionary;

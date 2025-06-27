@@ -28,7 +28,7 @@ export const MAIN_FEATURES = [
   {
     key: 'roleplay',
     icon: require('../assets/features/roleplay.png'),
-    name: 'Roleplay Chatbot',
+    name: 'Roleplay Chat',
     description: "Engage in interactive scenarios based on your prompts or prompts created by others.",
     color: '#B4E0FF',
   },
