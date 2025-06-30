@@ -261,19 +261,16 @@ export function useUpdateUserProfile() {
 }
 
 /**
- * Utility function to manually invalidate all user-related caches
- * Useful for login/logout scenarios
+ * Utility function to manually clear all user-related caches
+ * Useful for login/logout scenarios to prevent stale data
  */
 export function useInvalidateUserCaches() {
   const queryClient = useQueryClient();
   
   return () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.user });
-    queryClient.invalidateQueries({ queryKey: queryKeys.course });
-    queryClient.invalidateQueries({ 
-      predicate: (query) => query.queryKey[0] === 'userCourses' 
-    });
-    console.log('Invalidated all user-related caches');
+    // Clear all cached data completely to prevent stale data issues
+    queryClient.clear();
+    console.log('Cleared all React Query caches');
   };
 }
 

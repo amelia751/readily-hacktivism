@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
@@ -18,7 +18,7 @@ const TOOLS = [
    color: '#F9CEDF',
  },
  {
-   title: 'Mini Chats',
+   title: 'Dialogues',
    icon: require('../../assets/features/mini-chats.png'),
    color: '#FFF3B0',
  },
@@ -28,9 +28,9 @@ const TOOLS = [
    color: '#D6ECFF',
  },
  {
-   title: 'Grammar Guide',
-   icon: require('../../assets/features/grammar.png'),
-   color: '#D6F5D6',
+   title: 'Translate',
+   icon: require('../../assets/features/translate.png'),
+   color: '#D9CCFF',
  },
 ];
 
@@ -71,8 +71,33 @@ export default function HomeScreen() {
  }
 
 
+ const openBoltWebsite = () => {
+   Linking.openURL('https://bolt.new/');
+ };
+
+
  return (
    <SafeAreaView className="flex-1 bg-white">
+
+     {/* Bolt Badge */}
+     {/* <TouchableOpacity
+       className="absolute top-16 right-4 z-50"
+       onPress={openBoltWebsite}
+       style={{
+         shadowColor: '#000',
+         shadowOffset: { width: 0, height: 2 },
+         shadowOpacity: 0.1,
+         shadowRadius: 4,
+         elevation: 5,
+       }}
+     >
+       <Image
+         source={require('../../assets/icons/bolt-black.png')}
+         style={{ width: 40, height: 40 }}
+         resizeMode="contain"
+       />
+     </TouchableOpacity> */}
+     
      <PrimaryHeader />
      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
        {/* Daily Lesson Card */}
@@ -92,9 +117,9 @@ export default function HomeScreen() {
          {TOOLS.map((tool) => {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
-           else if (tool.title === 'Mini Chats') route = '/(features)/(miniChats)/miniChats';
+           else if (tool.title === 'Dialogues') route = '/(features)/(dialogues)/dialogues';
            else if (tool.title === 'Roleplay Chat') route = '/(features)/(roleplay)/roleplay';
-           else if (tool.title === 'Grammar Guide') route = '/(features)/(grammarGuide)/grammarGuide';
+           else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
            return (
              <TouchableOpacity
                key={tool.title}
@@ -141,11 +166,17 @@ export default function HomeScreen() {
              {current_learn === 'zh-CN' ? 'Chinese Resources' : current_learn === 'hi' ? 'Hindi Resources' : 'Course Resources'}
            </Text>
            <View className="flex-row flex-wrap justify-evenly mb-2">
-             {courseFeatures.map((res) => (
+             {courseFeatures.map((res) => {
+               let route = '';
+               if (res.key === 'learnPinyin') route = '/(features)/(pinyin)/pinyin';
+               // Add more course-specific routes here
+               
+               return (
                <TouchableOpacity
                  key={res.key}
                  className="bg-white rounded-2xl shadow-sm mb-4 items-center relative overflow-visible"
                  style={{ width: width * 0.42, height: 120 }}
+                 onPress={() => route && router.push(route as any)}
                >
                  {/* Top Bar */}
                  <View
@@ -173,7 +204,8 @@ export default function HomeScreen() {
                  {/* Title */}
                  <Text className="text-lg font-semibold text-[#393B3C] mt-2 text-center">{res.name}</Text>
                </TouchableOpacity>
-             ))}
+               );
+             })}
            </View>
          </>
        )}

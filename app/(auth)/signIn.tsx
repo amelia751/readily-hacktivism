@@ -1,10 +1,14 @@
 import { ensureUserProfile, getCurrentUser, loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 
 const SignIn = () => {
  const router = useRouter();
+
+ const openBoltWebsite = () => {
+   Linking.openURL('https://bolt.new/');
+ };
 
  const handleGoogleSignIn = async () => {
    const success = await loginWithGoogle();
@@ -50,6 +54,25 @@ const SignIn = () => {
      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
      keyboardVerticalOffset={60}
    >
+     {/* Bolt Badge */}
+     <TouchableOpacity
+       className="absolute top-16 right-4 z-50"
+       onPress={openBoltWebsite}
+       style={{
+         shadowColor: '#000',
+         shadowOffset: { width: 0, height: 2 },
+         shadowOpacity: 0.1,
+         shadowRadius: 4,
+         elevation: 5,
+       }}
+     >
+       <Image
+         source={require('@/assets/icons/bolt-black.png')}
+         style={{ width: 40, height: 40 }}
+         resizeMode="contain"
+       />
+     </TouchableOpacity>
+
      <ScrollView
        contentContainerStyle={{
          flexGrow: 1,

@@ -7,9 +7,9 @@ export const MAIN_FEATURES = [
     color: '#FFBCC3',
   },
   {
-    key: 'miniChats',
+    key: 'dialogues',
     icon: require('../assets/features/mini-chats.png'),
-    name: 'Mini Chats',
+    name: 'Dialogues',
     description: 'Read conversations based on your prompts, or discover dialogues crafted by others.',
     color: '#FFF389',
   },
@@ -47,19 +47,20 @@ export const MAIN_FEATURES = [
   {
     key: 'scan',
     icon: require('../assets/features/scan.png'),
-    name: 'Scan & Save',
+    name: 'OCR',
     description: "Translate text instantly and save new words to review later — great for travel.",
   },
   {
     key: 'translate',
     icon: require('../assets/features/translate.png'),
-    name: 'Translate & Save',
+    name: 'Translate',
     description: "Translate like Google — but smarter. Save new words straight to your learning deck.",
+    color: '#D9CCFF',
   },
   {
     key: 'grammar',
     icon: require('../assets/features/grammar.png'),
-    name: 'Grammar Guide',
+    name: 'Grammar Lessons',
     description: "Master grammar with bite-sized lessons and practice tailored to you.",
     color: '#BEE5A6',
   },
@@ -71,9 +72,9 @@ export const MAIN_FEATURES = [
     {
       key: 'learnPinyin',
       icon: require('../assets/features/learn-pinyin.png'),
-      name: 'Learn Pinyin',
+      name: 'Pinyin',
       description: 'Master Chinese pronunciation with interactive Pinyin lessons.',
-      color: '#FF94A3',
+      color: '#FFBCC3',
     },
     // Add more Chinese-specific features here
   ],

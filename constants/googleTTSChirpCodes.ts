@@ -215,5 +215,17 @@ export const GOOGLE_TTS_CHIRP_CODES = {
       { name: "Zephyr", gender: "Female", voice: "th-TH-Chirp3-HD-Zephyr" },
       ]
   },
+    sw: {
+      languageCode: "sw-KE",
+      voices: [
+      { name: "Charon", gender: "Male", voice: "sw-KE-Chirp3-HD-Charon" },
+      { name: "Puck", gender: "Male", voice: "sw-KE-Chirp3-HD-Puck" },
+      { name: "Fenrir", gender: "Male", voice: "sw-KE-Chirp3-HD-Fenrir" },
+      { name: "Aoede", gender: "Female", voice: "sw-KE-Chirp3-HD-Aoede" },
+      { name: "Kore", gender: "Female", voice: "sw-KE-Chirp3-HD-Kore" },
+      { name: "Leda", gender: "Female", voice: "sw-KE-Chirp3-HD-Leda" },
+      { name: "Zephyr", gender: "Female", voice: "sw-KE-Chirp3-HD-Zephyr" },
+      ]
+    },
   };
   

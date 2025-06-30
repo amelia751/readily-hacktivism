@@ -2,7 +2,7 @@ import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
 import { createUserFriendDocument, getCurrentUser, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const AVATARS = avatarFilenames.map((filename) => avatarMap[filename]);
 
@@ -66,13 +66,13 @@ export default function CreateProfile() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'white', paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 }}>
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={60}
       >
-        <View className="flex-1 px-6 justify-between pt-20 h-screen">
+        <View className="flex-1 px-6 justify-between h-screen mt-20">
           <View className=" rounded-2xl">
             <Text className="text-[25px] font-bold text-center mb-2">Let's make your profile</Text>
             <Text className="text-[16px] text-gray-600 text-center mb-8">You can change your username and avatar at anytime.</Text>

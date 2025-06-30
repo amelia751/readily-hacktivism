@@ -2,15 +2,15 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 
 const PLAN_PRICING = {
   annual: {
-    line: 'Then $120 per year ($10 / month)',
+    line: 'Then $119.99 per year ($9.99 / month)',
     button: 'Start my free trial',
   },
   monthly: {
-    line: 'Then $14 per month',
+    line: 'Then $14.99 per month',
     button: 'Start my free trial',
   },
 };
@@ -25,7 +25,7 @@ export default function FreeTrial() {
   // Step 0: Plan selection
   if (step === 0) {
     return (
-      <View className="flex-1 bg-white px-6 pt-32 pb-4 justify-between">
+      <View className="flex-1 bg-white px-6 pt-10 pb-10 justify-between">
       {/* Close Button */}
       <TouchableOpacity className="absolute right-5 top-16 z-10" onPress={() => router.push('/') }>
         <View className="w-12 h-12 rounded-full bg-[#F4F7FD] items-center justify-center">
@@ -33,17 +33,20 @@ export default function FreeTrial() {
         </View>
       </TouchableOpacity>
       {/* Title & Subtitle */}
-      <View className="items-center -mb-20">
-        <Text className="text-[25px] font-bold text-center mb-2">Level Up Your Learning</Text>
-      <Text className="text-center text-[16px] text-gray-600">Get full access free for 7 days. We'll let you know before we charge you, and you can cancel anytime.</Text>
+      <View className="items-center">
+        <Text className="text-[25px] font-bold text-center mb-2 mt-20">Level Up Your Learning</Text>
+      <Text className="text-center text-[16px] text-gray-600 -mb-10">Get full access free for 7 days. We'll let you know before we charge you, and you can cancel anytime.</Text>
       </View>
       {/* Illustration */}
-      <View className="items-center -ml-5 -mb-2">
+      <View className="items-center -ml-5 -mb-8">
         <LottieView
           source={require('@/assets/lottie/creative-puzzle.json')}
           autoPlay
-          loop
-          style={{ width: 420, height: 420 }}
+          loop 
+          style={{ 
+            width: Platform.OS === 'ios' ? 380 : 300, 
+            height: Platform.OS === 'ios' ? 380 : 300 
+          }}
         />
       </View>
       {/* Plan Cards */}
@@ -58,7 +61,7 @@ export default function FreeTrial() {
               <Text className="font-semibold text-xl mb-1">Annual</Text>
               <Text className="font-semibold text-xs mb-1 py-2 px-2 rounded-lg bg-black text-white ml-2">30% OFF</Text>
             </View>
-            <Text className="text-base">First 7 day free. Then $120 / Year.</Text>
+            <Text className="text-base">First 7 day free. Then $119.99 / Year.</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity
@@ -68,7 +71,7 @@ export default function FreeTrial() {
         >
           <View>
             <Text className="font-semibold text-xl mb-1">Monthly</Text>
-            <Text className="text-base">First 7 day free. Then $14 / Month.</Text>
+            <Text className="text-base">First 7 day free. Then $14.99 / Month.</Text>
           </View>
         </TouchableOpacity>
       </View>
@@ -85,7 +88,7 @@ export default function FreeTrial() {
 
   // Step 1: Free trial info/confirmation
   return (
-    <View className="flex-1 bg-white px-6 pt-7 pb-4 justify-between">
+    <View className="flex-1 bg-white px-6 pb-4 justify-between">
       {/* Close Button */}
       <TouchableOpacity className="absolute right-5 top-16 z-10" onPress={() => router.push('/') }>
         <View className="w-12 h-12 rounded-full bg-[#F4F7FD] items-center justify-center">
@@ -98,7 +101,10 @@ export default function FreeTrial() {
           source={require('@/assets/lottie/organized-learning.json')}
           autoPlay
           loop
-          style={{ width: 300, height: 300 }}
+          style={{ 
+            width: Platform.OS === 'ios' ? 300 : 200, 
+            height: Platform.OS === 'ios' ? 300 : 200 
+          }}
         />
       </View>
       {/* Title & Subtitle */}

@@ -1,19 +1,22 @@
 import ChatBubble from '@/components/ChatBubble';
-import WordModal from '@/components/WordModal';
+import ConnectionStatus from '@/components/ConnectionStatus';
+import { CourseToggle } from '@/components/courseToggle';
 import { avatarMap } from '@/constants/preloadedAvatars';
-import { account, databases, fetchWithJwt, Query } from '@/lib/appwrite';
-import { fetchCourse } from '@/lib/queries';
+import { account, client, databases, fetchWithJwt, Query, RealtimeResponseEvent, restoreConsoleLogging, suppressAppwriteErrors } from '@/lib/appwrite';
+import { fetchCourse, useCourse } from '@/lib/queries';
+import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { ArrowLeft, Languages, Send } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Send } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import uuid from 'react-native-uuid';
 
 const APPWRITE_CHAT_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAT_DATABASE_ID!;
 const APPWRITE_ROOM_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROOM_COLLECTION_ID!;
 const APPWRITE_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_MESSAGE_COLLECTION_ID!;
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
-const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID!;
+const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID!;
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 
@@ -29,6 +32,7 @@ async function translateAndTokenize(message: string, targetLanguage: string): Pr
   clickableTokens: string[]; 
   staticTokens: string[] 
 }> {
+  return withRetry(async () => {
   const prompt = `You are a multilingual expert language assistant. 
 
 Given the following message, please perform these 4 tasks:
@@ -38,7 +42,11 @@ Given the following message, please perform these 4 tasks:
 2. TOKENIZE the TRANSLATED sentence into the most natural language learning units:
    - For Chinese (zh-CN): Split into characters and meaningful units like ["我", "每天", "吃", "一个", "苹果", "！"]
    - For Japanese (ja): Split into meaningful units including hiragana, katakana, kanji like ["私", "は", "学生", "です", "。"]
+   - For Korean (ko): Split into meaningful syllables and words like ["안녕", "하세요", "저", "는", "학생", "입니다", "."]
    - For Arabic (ar): Split into meaningful words respecting RTL like ["أنا", "أحب", "القراءة", "。"]
+   - For Thai (th): Split into meaningful words (no spaces) like ["ฉัน", "ชอบ", "อ่าน", "หนังสือ", "."]
+   - For Hindi (hi): Split into meaningful words and morphemes like ["मैं", "हिंदी", "सीख", "रहा", "हूँ", "।"]
+   - For Russian (ru): Split into meaningful words like ["Я", "изучаю", "русский", "язык", "."]
    - For other languages: Split into meaningful words/tokens like ["I", "love", "reading", "books", "!"]
 
 3. CATEGORIZE CLICKABLE TOKENS: From the tokenized translation, identify tokens that are:
@@ -46,6 +54,11 @@ Given the following message, please perform these 4 tasks:
    - ARE actual words/characters that belong to the target language
    - Examples for Chinese: "我喜欢看Netflix！" → clickable: ["我", "喜欢", "看"] (Netflix is foreign, ！ is punctuation)
    - Examples for English: "I love café music!" → clickable: ["I", "love", "café", "music"] (! is punctuation)
+   - Examples for Korean: "저는 Netflix를 봅니다." → clickable: ["저는", "를", "봅니다"] (Netflix is foreign, . is punctuation)
+   - Examples for Arabic: "أنا أشاهد Netflix." → clickable: ["أنا", "أشاهد"] (Netflix is foreign, . is punctuation)
+   - Examples for Thai: "ฉันดู Netflix." → clickable: ["ฉัน", "ดู"] (Netflix is foreign, . is punctuation)
+   - Examples for Hindi: "मैं Netflix देखता हूँ।" → clickable: ["मैं", "देखता", "हूँ"] (Netflix is foreign, । is punctuation)
+   - Examples for Russian: "Я смотрю Netflix." → clickable: ["Я", "смотрю"] (Netflix is foreign, . is punctuation)
 
 4. CATEGORIZE STATIC TOKENS: From the tokenized translation, identify tokens that are:
    - Punctuation marks (！？。，;:()[]{}""''...)
@@ -65,7 +78,6 @@ IMPORTANT: allTokens = clickableTokens + staticTokens (combined in original orde
 Original message: "${message}"
 Target language: ${targetLanguage}`;
 
-  try {
     const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -84,15 +96,15 @@ Target language: ${targetLanguage}`;
       clickableTokens: Array.isArray(parsed.clickableTokens) ? parsed.clickableTokens : [],
       staticTokens: Array.isArray(parsed.staticTokens) ? parsed.staticTokens : []
     };
-  } catch (error) {
-    console.error('Translation failed:', error);
+  }, retryConfig.translation).catch(error => {
+    console.error('Translation failed after retries:', error);
     return {
       translation: 'Translation unavailable',
       allTokens: [],
       clickableTokens: [],
       staticTokens: []
     };
-  }
+  });
 }
 
 interface ChatMessage {
@@ -105,6 +117,9 @@ interface ChatMessage {
   sender: 'me' | 'other';
   timestamp: string;
   language: string;
+  have_read?: boolean;
+  isLastMessage?: boolean;
+  saved?: boolean;
 }
 
 interface ChatRoom {
@@ -112,6 +127,7 @@ interface ChatRoom {
   participants: string[];
   just_created: boolean;
   last_read_message: string;
+  typing_users?: string[];
 }
 
 interface Friend {
@@ -120,20 +136,34 @@ interface Friend {
   avatar: string;
   language: string;
   flag: string;
+  status?: 'online' | 'offline';
 }
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams();
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [selectedWord, setSelectedWord] = useState<{ word: string; definition: string; pronunciation: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [chatRoom, setChatRoom] = useState<ChatRoom | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentLearnLanguage, setCurrentLearnLanguage] = useState<string>('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [friendTyping, setFriendTyping] = useState(false);
+  const [connectionState, setConnectionState] = useState<'connected' | 'disconnected' | 'reconnecting'>('connected');
+  const [showConnectionStatus, setShowConnectionStatus] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
+  const typingTimeoutRef = useRef<number | null>(null);
+  
+  // Add reactive course data
+  const { data: course = {} } = useCourse();
+  const courseLearnLanguage = course.current_learn || '';
+
+  // Real-time subscriptions cleanup refs
+  const messageSubscriptionRef = useRef<(() => void) | null>(null);
+  const roomSubscriptionRef = useRef<(() => void) | null>(null);
+  const friendSubscriptionRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -150,6 +180,502 @@ export default function ChatScreen() {
       loadChatData();
     }
   }, [id]);
+
+  // Watch for language changes and reload messages
+  useEffect(() => {
+    if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
+      console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
+      setCurrentLearnLanguage(courseLearnLanguage);
+      // Reload messages with new language
+      loadMessages(id as string, currentUserId, courseLearnLanguage);
+    }
+  }, [courseLearnLanguage, currentUserId, id, currentLearnLanguage]);
+
+  // Mark messages as read when chat is viewed
+  useEffect(() => {
+    const markMessagesAsRead = async () => {
+      if (!currentUserId || !id || !APPWRITE_MESSAGE_COLLECTION_ID) return;
+
+      try {
+        // Get unread messages from other users in this room
+        const unreadResponse = await databases.listDocuments(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_MESSAGE_COLLECTION_ID,
+          [
+            Query.equal('room', id as string),
+            Query.equal('have_read', false),
+            Query.notEqual('sender', currentUserId)
+          ]
+        );
+
+        // Mark each unread message as read
+        const updatePromises = unreadResponse.documents.map(message =>
+          databases.updateDocument(
+            APPWRITE_CHAT_DATABASE_ID,
+            APPWRITE_MESSAGE_COLLECTION_ID,
+            message.$id,
+            { have_read: true }
+          )
+        );
+
+        await Promise.all(updatePromises);
+        
+        if (unreadResponse.documents.length > 0) {
+          console.log(`Marked ${unreadResponse.documents.length} messages as read`);
+        }
+      } catch (error) {
+        console.error('Failed to mark messages as read:', error);
+      }
+    };
+
+    // Mark messages as read when component loads and when returning to chat
+    markMessagesAsRead();
+  }, [currentUserId, id]);
+
+  // Setup real-time subscriptions
+  useEffect(() => {
+    if (id && currentUserId) {
+      // Suppress Appwrite error notifications
+      suppressAppwriteErrors();
+      setupRealtimeSubscriptions();
+    }
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      cleanupSubscriptions();
+      // Restore normal logging when component unmounts
+      restoreConsoleLogging();
+    };
+  }, [id, currentUserId]);
+
+  const setupRealtimeSubscriptions = () => {
+    console.log('🔄 [REALTIME] Setting up real-time subscriptions for room:', id);
+
+    // 1. Subscribe to new messages in this room
+    try {
+      const messageUnsubscribe = client.subscribe(
+        [`databases.${APPWRITE_CHAT_DATABASE_ID}.collections.${APPWRITE_MESSAGE_COLLECTION_ID}.documents`],
+        (response: RealtimeResponseEvent<any>) => {
+          try {
+            // Check for error events first
+            if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
+              console.log('🔄 [REALTIME] Connection error detected (suppressed)');
+              setConnectionState('disconnected');
+              setShowConnectionStatus(true);
+              return;
+            }
+            
+            console.log('✅ [REALTIME] Message event:', response.events);
+            
+            if (response.events.includes('databases.*.collections.*.documents.*.create')) {
+              // New message created
+              const newMessage = response.payload;
+              if (newMessage.room === id) {
+                handleNewRealtimeMessage(newMessage);
+              }
+            } else if (response.events.includes('databases.*.collections.*.documents.*.update')) {
+              // Message updated (e.g., marked as read, translation added)
+              const updatedMessage = response.payload;
+              if (updatedMessage.room === id) {
+                handleUpdatedRealtimeMessage(updatedMessage);
+              }
+            }
+          } catch (error) {
+            console.error('❌ [REALTIME] Message handling error:', error);
+            setConnectionState('disconnected');
+            setShowConnectionStatus(true);
+          }
+        }
+      );
+
+      messageSubscriptionRef.current = messageUnsubscribe;
+      console.log('✅ [REALTIME] Message subscription established');
+      
+      // Mark as connected when subscription succeeds
+      setConnectionState('connected');
+      setShowConnectionStatus(false);
+      
+    } catch (error) {
+      console.error('❌ [REALTIME] Failed to subscribe to messages:', error);
+      setConnectionState('disconnected');
+      setShowConnectionStatus(true);
+    }
+
+    // 2. Subscribe to room updates (typing indicators, etc.)
+    try {
+      const roomUnsubscribe = client.subscribe(
+        [`databases.${APPWRITE_CHAT_DATABASE_ID}.collections.${APPWRITE_ROOM_COLLECTION_ID}.documents.${id}`],
+        (response: RealtimeResponseEvent<any>) => {
+          try {
+            // Check for error events first
+            if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
+              console.log('🔄 [REALTIME] Room connection error detected (suppressed)');
+              setConnectionState('disconnected');
+              setShowConnectionStatus(true);
+              return;
+            }
+            
+            console.log('✅ [REALTIME] Room event:', response.events);
+            
+            if (response.events.includes('databases.*.collections.*.documents.*.update')) {
+              const updatedRoom = response.payload;
+              handleRoomUpdate(updatedRoom);
+            }
+          } catch (error) {
+            console.error('❌ [REALTIME] Room handling error:', error);
+            setConnectionState('disconnected');
+            setShowConnectionStatus(true);
+          }
+        }
+      );
+
+      roomSubscriptionRef.current = roomUnsubscribe;
+      console.log('✅ [REALTIME] Room subscription established');
+    } catch (error) {
+      console.error('❌ [REALTIME] Failed to subscribe to room updates:', error);
+      setConnectionState('disconnected');
+      setShowConnectionStatus(true);
+    }
+
+    // 3. Subscribe to friend status updates
+    if (friend) {
+      try {
+        const friendId = chatRoom?.participants.find(p => p !== currentUserId);
+        if (friendId) {
+          const friendUnsubscribe = client.subscribe(
+            [`databases.${APPWRITE_USER_DATABASE_ID}.collections.${APPWRITE_FRIEND_COLLECTION_ID}.documents.${friendId}`],
+            (response: RealtimeResponseEvent<any>) => {
+              try {
+                // Check for error events first
+                if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
+                  console.log('🔄 [REALTIME] Friend connection error detected (suppressed)');
+                  setConnectionState('disconnected');
+                  setShowConnectionStatus(true);
+                  return;
+                }
+                
+                console.log('✅ [REALTIME] Friend status event:', response.events);
+                
+                if (response.events.includes('databases.*.collections.*.documents.*.update')) {
+                  const updatedFriend = response.payload;
+                  setFriend(prev => prev ? { ...prev, status: updatedFriend.status || 'offline' } : null);
+                }
+              } catch (error) {
+                console.error('❌ [REALTIME] Friend handling error:', error);
+                setConnectionState('disconnected');
+                setShowConnectionStatus(true);
+              }
+            }
+          );
+
+          friendSubscriptionRef.current = friendUnsubscribe;
+          console.log('✅ [REALTIME] Friend subscription established');
+        }
+      } catch (error) {
+        console.error('❌ [REALTIME] Failed to subscribe to friend updates:', error);
+        setConnectionState('disconnected');
+        setShowConnectionStatus(true);
+      }
+    }
+    
+    console.log('✅ [REALTIME] All subscriptions established successfully');
+  };
+
+  const cleanupSubscriptions = () => {
+    console.log('Cleaning up real-time subscriptions');
+    
+    if (messageSubscriptionRef.current) {
+      messageSubscriptionRef.current();
+      messageSubscriptionRef.current = null;
+    }
+    
+    if (roomSubscriptionRef.current) {
+      roomSubscriptionRef.current();
+      roomSubscriptionRef.current = null;
+    }
+    
+    if (friendSubscriptionRef.current) {
+      friendSubscriptionRef.current();
+      friendSubscriptionRef.current = null;
+    }
+  };
+
+  const handleNewRealtimeMessage = async (newMessage: any) => {
+    console.log('Handling new real-time message:', newMessage);
+    
+    // Mark connection as healthy when receiving messages
+    setConnectionState('connected');
+    setShowConnectionStatus(false);
+    
+    // Convert UTC timestamp to local timezone
+    const utcDate = new Date(newMessage.$createdAt);
+    const localTime = utcDate.toLocaleTimeString([], { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    });
+
+    // Check if we already have this message to avoid duplicates
+    const existingMessage = messages.find(msg => msg.id === newMessage.$id);
+    if (existingMessage) {
+      console.log('Message already exists, skipping');
+      return;
+    }
+
+    // Check if translation exists for current language
+    const findByLanguage = (array: string[], language: string) => {
+      const found = array.find(item => item.startsWith(`${language}:`));
+      return found ? found.substring(language.length + 1) : null;
+    };
+
+    const existingTranslations = newMessage.translations || [];
+    const existingAllTokens = newMessage.all_tokens || [];
+    const existingClickableTokens = newMessage.clickable_tokens || [];
+    const existingStaticTokens = newMessage.static_tokens || [];
+
+    const existingTranslation = findByLanguage(existingTranslations, currentLearnLanguage);
+    const existingAllTokensStr = findByLanguage(existingAllTokens, currentLearnLanguage);
+    const existingClickableTokensStr = findByLanguage(existingClickableTokens, currentLearnLanguage);
+    const existingStaticTokensStr = findByLanguage(existingStaticTokens, currentLearnLanguage);
+
+    let chatMessage: ChatMessage;
+
+    if (existingTranslation && existingAllTokensStr && existingClickableTokensStr && existingStaticTokensStr) {
+      // Translation exists
+      let allTokens: string[] = [];
+      let clickableTokens: string[] = [];
+      let staticTokens: string[] = [];
+      
+      try {
+        allTokens = JSON.parse(existingAllTokensStr);
+        clickableTokens = JSON.parse(existingClickableTokensStr);
+        staticTokens = JSON.parse(existingStaticTokensStr);
+      } catch (error) {
+        console.error('Failed to parse existing tokens:', error);
+      }
+
+      chatMessage = {
+        id: newMessage.$id,
+        text: newMessage.message,
+        translation: existingTranslation,
+        tokens: allTokens,
+        clickableTokens: clickableTokens,
+        staticTokens: staticTokens,
+        sender: newMessage.sender === currentUserId ? 'me' : 'other',
+        timestamp: localTime,
+        language: currentLearnLanguage,
+        have_read: newMessage.have_read || false,
+        saved: newMessage.saved || false,
+      };
+    } else {
+      // No translation, show "Translating..." and translate in background
+      chatMessage = {
+        id: newMessage.$id,
+        text: newMessage.message,
+        translation: 'Translating...',
+        tokens: [],
+        clickableTokens: [],
+        staticTokens: [],
+        sender: newMessage.sender === currentUserId ? 'me' : 'other',
+        timestamp: localTime,
+        language: currentLearnLanguage,
+        have_read: newMessage.have_read || false,
+        saved: newMessage.saved || false,
+      };
+
+      // Translate in background
+      if (currentLearnLanguage) {
+        translateMessageInBackground(newMessage, currentLearnLanguage);
+      }
+    }
+
+    // Add message to state
+    setMessages(prev => {
+      const updated = [...prev, chatMessage];
+      // Mark the last message for read status display
+      return updated.map((msg, index) => ({
+        ...msg,
+        isLastMessage: index === updated.length - 1 && msg.sender === 'me'
+      }));
+    });
+
+    // Mark as read if it's from the other user
+    if (newMessage.sender !== currentUserId) {
+      markMessageAsRead(newMessage.$id);
+    }
+
+    // Clear friend typing indicator if they sent a message
+    if (newMessage.sender !== currentUserId) {
+      setFriendTyping(false);
+    }
+  };
+
+  const handleUpdatedRealtimeMessage = (updatedMessage: any) => {
+    console.log('Handling updated real-time message:', updatedMessage);
+    
+    setMessages(prev => prev.map(msg => {
+      if (msg.id === updatedMessage.$id) {
+        // Check if translation was added for current language
+        const findByLanguage = (array: string[], language: string) => {
+          const found = array.find(item => item.startsWith(`${language}:`));
+          return found ? found.substring(language.length + 1) : null;
+        };
+
+        const existingTranslations = updatedMessage.translations || [];
+        const existingAllTokens = updatedMessage.all_tokens || [];
+        const existingClickableTokens = updatedMessage.clickable_tokens || [];
+        const existingStaticTokens = updatedMessage.static_tokens || [];
+
+        const newTranslation = findByLanguage(existingTranslations, currentLearnLanguage);
+        const newAllTokensStr = findByLanguage(existingAllTokens, currentLearnLanguage);
+        const newClickableTokensStr = findByLanguage(existingClickableTokens, currentLearnLanguage);
+        const newStaticTokensStr = findByLanguage(existingStaticTokens, currentLearnLanguage);
+
+        if (newTranslation && newAllTokensStr && newClickableTokensStr && newStaticTokensStr) {
+          let allTokens: string[] = [];
+          let clickableTokens: string[] = [];
+          let staticTokens: string[] = [];
+          
+          try {
+            allTokens = JSON.parse(newAllTokensStr);
+            clickableTokens = JSON.parse(newClickableTokensStr);
+            staticTokens = JSON.parse(newStaticTokensStr);
+          } catch (error) {
+            console.error('Failed to parse updated tokens:', error);
+          }
+
+          return {
+            ...msg,
+            translation: newTranslation,
+            tokens: allTokens,
+            clickableTokens: clickableTokens,
+            staticTokens: staticTokens,
+            have_read: updatedMessage.have_read,
+            saved: updatedMessage.saved
+          };
+        }
+
+        // Update read status
+        return {
+          ...msg,
+          have_read: updatedMessage.have_read,
+          saved: updatedMessage.saved
+        };
+      }
+      return msg;
+    }));
+  };
+
+  const handleRoomUpdate = (updatedRoom: any) => {
+    console.log('Handling room update:', updatedRoom);
+    
+    // Handle typing indicators
+    if (updatedRoom.typing_users) {
+      const typingUsers = updatedRoom.typing_users || [];
+      const friendTypingNow = typingUsers.some((userId: string) => userId !== currentUserId);
+      setFriendTyping(friendTypingNow);
+    }
+  };
+
+  const markMessageAsRead = async (messageId: string) => {
+    try {
+      await databases.updateDocument(
+        APPWRITE_CHAT_DATABASE_ID,
+        APPWRITE_MESSAGE_COLLECTION_ID,
+        messageId,
+        { have_read: true }
+      );
+    } catch (error) {
+      console.error('Failed to mark message as read:', error);
+    }
+  };
+
+  const translateMessageInBackground = async (messageDoc: any, language: string) => {
+    try {
+      const result = await translateAndTokenize(messageDoc.message, language);
+      
+      // Update the message document with translation
+      const existingTranslations = messageDoc.translations || [];
+      const existingAllTokens = messageDoc.all_tokens || [];
+      const existingClickableTokens = messageDoc.clickable_tokens || [];
+      const existingStaticTokens = messageDoc.static_tokens || [];
+
+      const updatedTranslations = [...existingTranslations, `${language}:${result.translation}`];
+      const updatedAllTokens = [...existingAllTokens, `${language}:${JSON.stringify(result.allTokens)}`];
+      const updatedClickableTokens = [...existingClickableTokens, `${language}:${JSON.stringify(result.clickableTokens)}`];
+      const updatedStaticTokens = [...existingStaticTokens, `${language}:${JSON.stringify(result.staticTokens)}`];
+
+      await databases.updateDocument(
+        APPWRITE_CHAT_DATABASE_ID,
+        APPWRITE_MESSAGE_COLLECTION_ID,
+        messageDoc.$id,
+        {
+          translations: updatedTranslations,
+          all_tokens: updatedAllTokens,
+          clickable_tokens: updatedClickableTokens,
+          static_tokens: updatedStaticTokens
+        }
+      );
+
+      console.log(`Background translation completed for ${language}:`, result.translation);
+    } catch (error) {
+      console.error('Failed to translate message in background:', error);
+    }
+  };
+
+  // Update typing indicator
+  const updateTypingIndicator = async (typing: boolean) => {
+    try {
+      if (!chatRoom || !currentUserId) return;
+
+      const currentTypingUsers = chatRoom.typing_users || [];
+      let updatedTypingUsers;
+
+      if (typing) {
+        // Add user to typing list if not already there
+        if (!currentTypingUsers.includes(currentUserId)) {
+          updatedTypingUsers = [...currentTypingUsers, currentUserId];
+        } else {
+          return; // Already typing
+        }
+      } else {
+        // Remove user from typing list
+        updatedTypingUsers = currentTypingUsers.filter((userId: string) => userId !== currentUserId);
+      }
+
+      await databases.updateDocument(
+        APPWRITE_CHAT_DATABASE_ID,
+        APPWRITE_ROOM_COLLECTION_ID,
+        id as string,
+        { typing_users: updatedTypingUsers }
+      );
+
+      setIsTyping(typing);
+    } catch (error) {
+      console.error('Failed to update typing indicator:', error);
+    }
+  };
+
+  // Handle text input changes with typing indicators
+  const handleMessageChange = (text: string) => {
+    setMessage(text);
+
+    if (text.trim() && !isTyping) {
+      updateTypingIndicator(true);
+    }
+
+    // Clear previous timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    // Set timeout to stop typing indicator
+    typingTimeoutRef.current = setTimeout(() => {
+      if (isTyping) {
+        updateTypingIndicator(false);
+      }
+    }, 1000); // Stop typing after 1 second of inactivity
+  };
 
   const loadChatData = async () => {
     try {
@@ -200,7 +726,8 @@ export default function ChatScreen() {
           username: friendDoc.username || 'unknown',
           avatar: friendDoc.avatar || '',
           language: 'Language Exchange', // Could be enhanced with actual language preference
-          flag: '🌐' // Default flag, could be enhanced with actual country/language
+          flag: '', // Remove the global flag
+          status: friendDoc.status || 'offline' // Add friend's online status
         });
       }
 
@@ -220,9 +747,8 @@ export default function ChatScreen() {
 
   const loadMessages = async (roomId: string, currentUserId: string, language: string) => {
     try {
-      if (!APPWRITE_CHAT_DATABASE_ID || !APPWRITE_MESSAGE_COLLECTION_ID) {
-        return;
-      }
+      setLoading(true);
+      console.log(`Loading messages for room ${roomId} in language ${language}`);
 
       const messagesResponse = await databases.listDocuments(
         APPWRITE_CHAT_DATABASE_ID,
@@ -233,26 +759,37 @@ export default function ChatScreen() {
         ]
       );
 
-      const formattedMessages: ChatMessage[] = [];
       const messagesToTranslate: any[] = [];
-
-      // Helper function to find language-specific data
-      const findByLanguage = (array: string[], language: string) => {
-        const found = array.find(item => item.startsWith(`${language}:`));
-        return found ? found.substring(language.length + 1) : null;
-      };
+      const formattedMessages: ChatMessage[] = [];
 
       for (const doc of messagesResponse.documents) {
-        // Check if we have translation for current user's language
-        const existingTranslations = doc.translations || [];
-        const existingAllTokens = doc.all_tokens || [];
-        const existingClickableTokens = doc.clickable_tokens || [];
-        const existingStaticTokens = doc.static_tokens || [];
+      const findByLanguage = (array: string[], language: string) => {
+          if (!Array.isArray(array)) return null;
+          const item = array.find(item => item.startsWith(`${language}:`));
+          return item ? item.split(':').slice(1).join(':') : null;
+      };
 
-        const existingTranslation = findByLanguage(existingTranslations, language);
-        const existingAllTokensStr = findByLanguage(existingAllTokens, language);
-        const existingClickableTokensStr = findByLanguage(existingClickableTokens, language);
-        const existingStaticTokensStr = findByLanguage(existingStaticTokens, language);
+        const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
+        const existingAllTokens = Array.isArray(doc.all_tokens) ? doc.all_tokens : [];
+        const existingClickableTokens = Array.isArray(doc.clickable_tokens) ? doc.clickable_tokens : [];
+        const existingStaticTokens = Array.isArray(doc.static_tokens) ? doc.static_tokens : [];
+
+        const translation = findByLanguage(existingTranslations, language);
+        const allTokensStr = findByLanguage(existingAllTokens, language);
+        const clickableTokensStr = findByLanguage(existingClickableTokens, language);
+        const staticTokensStr = findByLanguage(existingStaticTokens, language);
+
+          let allTokens: string[] = [];
+          let clickableTokens: string[] = [];
+          let staticTokens: string[] = [];
+          
+          try {
+          if (allTokensStr) allTokens = JSON.parse(allTokensStr);
+          if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
+          if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
+        } catch (e) {
+          console.error('Error parsing tokens:', e);
+          }
 
         // Convert UTC timestamp to local timezone
         const utcDate = new Date(doc.$createdAt);
@@ -262,48 +799,25 @@ export default function ChatScreen() {
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
         });
 
-        if (existingTranslation && existingAllTokensStr && existingClickableTokensStr && existingStaticTokensStr) {
-          // Translation exists for current user's language, use it
-          let allTokens: string[] = [];
-          let clickableTokens: string[] = [];
-          let staticTokens: string[] = [];
-          
-          try {
-            allTokens = JSON.parse(existingAllTokensStr);
-            clickableTokens = JSON.parse(existingClickableTokensStr);
-            staticTokens = JSON.parse(existingStaticTokensStr);
-          } catch (error) {
-            console.error('Failed to parse existing tokens:', error);
-          }
-
-          formattedMessages.push({
+        const formattedMessage: ChatMessage = {
             id: doc.$id,
             text: doc.message,
-            translation: existingTranslation,
-            tokens: allTokens,
-            clickableTokens: clickableTokens,
-            staticTokens: staticTokens,
+          translation: translation || 'Translating...',
+          tokens: allTokens.length > 0 ? allTokens : undefined,
+          clickableTokens: clickableTokens.length > 0 ? clickableTokens : undefined,
+          staticTokens: staticTokens.length > 0 ? staticTokens : undefined,
             sender: doc.sender === currentUserId ? 'me' : 'other',
             timestamp: localTime,
             language: language,
-          });
-          
-          console.log(`Using existing translation for ${language}:`, existingTranslation);
-        } else {
-          // No translation exists, show "Translating..." and add to queue
-          formattedMessages.push({
-            id: doc.$id,
-            text: doc.message,
-            translation: 'Translating...',
-            tokens: [],
-            clickableTokens: [],
-            staticTokens: [],
-            sender: doc.sender === currentUserId ? 'me' : 'other',
-            timestamp: localTime,
-            language: language,
-          });
+          have_read: doc.have_read,
+          isLastMessage: false, // Will be set later
+          saved: doc.saved || false
+        };
 
-          // Add to translation queue
+        formattedMessages.push(formattedMessage);
+
+        // Queue for translation if needed
+        if (!translation || translation === 'Translating...') {
           messagesToTranslate.push({
             doc,
             existingTranslations,
@@ -314,17 +828,25 @@ export default function ChatScreen() {
         }
       }
 
-      // Display messages immediately (some with "Translating...")
+      // Mark the last message sent by current user
+      for (let i = formattedMessages.length - 1; i >= 0; i--) {
+        if (formattedMessages[i].sender === 'me') {
+          formattedMessages[i].isLastMessage = true;
+          break;
+        }
+      }
+
       setMessages(formattedMessages);
 
       // Process translations in background
       if (messagesToTranslate.length > 0 && language.trim()) {
         translateMessagesInBackground(messagesToTranslate, language);
       }
-
     } catch (error) {
       console.error('Failed to load messages:', error);
       setMessages([]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -358,6 +880,7 @@ export default function ChatScreen() {
         const updatedClickableTokens = [...existingClickableTokens, `${language}:${JSON.stringify(clickableTokens)}`];
         const updatedStaticTokens = [...existingStaticTokens, `${language}:${JSON.stringify(staticTokens)}`];
 
+        await withRetry(async () => {
         await databases.updateDocument(
           APPWRITE_CHAT_DATABASE_ID,
           APPWRITE_MESSAGE_COLLECTION_ID,
@@ -369,6 +892,7 @@ export default function ChatScreen() {
             static_tokens: updatedStaticTokens
           }
         );
+        }, retryConfig.database);
         
         console.log(`Successfully added translation for ${language}:`, translation);
       } catch (error) {
@@ -385,64 +909,48 @@ export default function ChatScreen() {
   };
 
   const sendMessage = async () => {
-    if (message.trim() && chatRoom && currentUserId) {
-      const messageToSend = message; // Store message before clearing
-      const tempMessageId = `temp_${Date.now()}`;
-      
-      try {
-        // Optimistically add message to UI with pending translation
-        const tempMessage: ChatMessage = {
-          id: tempMessageId,
-          text: messageToSend,
-          translation: 'Translating...',
-          tokens: [],
-          sender: 'me',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        language: 'en',
-      };
-        setMessages(prev => [...prev, tempMessage]);
+    if (!message.trim() || !chatRoom || !currentUserId || message.length > 250) return;
+
+    const messageToSend = message.trim();
       setMessage('');
 
-        // Get translation and tokens using Gemini AI
-        let translation = 'Translation unavailable';
-        let allTokens: string[] = [];
-        let clickableTokens: string[] = [];
-        let staticTokens: string[] = [];
-        
-        if (currentLearnLanguage.trim()) {
+    if (currentLearnLanguage) {
           try {
+        // Generate translation and tokens
             const result = await translateAndTokenize(messageToSend, currentLearnLanguage);
-            translation = result.translation;
-            allTokens = result.allTokens;
-            clickableTokens = result.clickableTokens;
-            staticTokens = result.staticTokens;
-            console.log('Translation result:', translation);
-            console.log('All tokens:', allTokens);
-            console.log('Clickable tokens:', clickableTokens);
-            console.log('Static tokens:', staticTokens);
-          } catch (error) {
-            console.error('Translation error:', error);
-          }
-        }
+        
+        const translation = result.translation;
+        const allTokens = result.allTokens;
+        const clickableTokens = result.clickableTokens;
+        const staticTokens = result.staticTokens;
 
-        // Update the message with translation and tokens (using allTokens for display)
-        setMessages(prev => prev.map(msg => 
-          msg.id === tempMessageId 
-            ? { 
-                ...msg, 
-                translation, 
-                tokens: allTokens, // For UI display
+        // Create new message document
+        const docId = uuid.v4() as string;
+        
+        // Add to UI immediately for better UX
+        const newMessage: ChatMessage = {
+          id: docId,
+          text: messageToSend,
+          translation: translation,
+          tokens: allTokens,
+          clickableTokens: clickableTokens,
+          staticTokens: staticTokens,
+          sender: 'me',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 language: currentLearnLanguage,
-                clickableTokens, // For interaction
-                staticTokens // For styling
-              } 
-            : msg
-        ));
+          have_read: false,
+          isLastMessage: true,
+          saved: false
+        };
 
-        // Save message to database with proper schema
-        if (APPWRITE_MESSAGE_COLLECTION_ID && APPWRITE_CHAT_DATABASE_ID) {
-          const docId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          
+        // Update previous messages to remove isLastMessage flag
+        setMessages(prev => [
+          ...prev.map(msg => ({ ...msg, isLastMessage: false })),
+          newMessage
+        ]);
+
+        // Save to database
+        await withRetry(async () => {
           await databases.createDocument(
             APPWRITE_CHAT_DATABASE_ID,
             APPWRITE_MESSAGE_COLLECTION_ID,
@@ -454,18 +962,15 @@ export default function ChatScreen() {
               translations: [`${currentLearnLanguage}:${translation}`], // Store with language code
               all_tokens: [`${currentLearnLanguage}:${JSON.stringify(allTokens)}`], // Store with language code
               clickable_tokens: [`${currentLearnLanguage}:${JSON.stringify(clickableTokens)}`], // Store with language code
-              static_tokens: [`${currentLearnLanguage}:${JSON.stringify(staticTokens)}`] // Store with language code
+              static_tokens: [`${currentLearnLanguage}:${JSON.stringify(staticTokens)}`], // Store with language code
+              have_read: false, // Default to unread for the recipient
+              saved: false
             }
           );
-
-          // Update the message ID to the real database ID
-          setMessages(prev => prev.map(msg => 
-            msg.id === tempMessageId 
-              ? { ...msg, id: docId } 
-              : msg
-          ));
+        }, retryConfig.database);
 
           // Update room's last message
+        await withRetry(async () => {
           await databases.updateDocument(
             APPWRITE_CHAT_DATABASE_ID,
             APPWRITE_ROOM_COLLECTION_ID,
@@ -475,39 +980,12 @@ export default function ChatScreen() {
               just_created: false
             }
           );
-        }
+        }, retryConfig.database);
       } catch (error) {
         console.error('Failed to send message:', error);
-        // Remove the failed message from UI
-        setMessages(prev => prev.filter(msg => msg.id !== tempMessageId));
         // Show error to user (could add error state/toast here)
         setMessage(messageToSend); // Restore the message
       }
-    }
-  };
-
-  const handleWordPress = (word: string) => {
-    const definitions: { [key: string]: { definition: string; pronunciation: string } } = {
-      'hola': { definition: 'Hello - A greeting used when meeting someone', pronunciation: '/ˈo.la/' },
-      'cómo': { definition: 'How - Used to ask about the manner or way something is done', pronunciation: '/ˈko.mo/' },
-      'estás': { definition: 'You are - Second person singular of the verb "estar" (to be)', pronunciation: '/esˈtas/' },
-      'muy': { definition: 'Very - An adverb used to intensify adjectives', pronunciation: '/mui/' },
-      'bien': { definition: 'Well/Good - Used to express that something is fine or good', pronunciation: '/bien/' },
-      'quieres': { definition: 'You want - Second person singular of "querer" (to want)', pronunciation: '/ˈkje.res/' },
-      'practicar': { definition: 'To practice - Verb meaning to do something repeatedly to improve', pronunciation: '/prak.tiˈkar/' },
-      'español': { definition: 'Spanish - The language or relating to Spain', pronunciation: '/es.paˈɲol/' },
-      'conmigo': { definition: 'With me - Preposition "con" + pronoun "mí"', pronunciation: '/konˈmi.ɣo/' },
-    };
-
-    const cleanWord = word.toLowerCase().replace(/[¿¡.,!?]/g, '');
-    const wordInfo = definitions[cleanWord];
-    
-    if (wordInfo) {
-      setSelectedWord({
-        word: cleanWord,
-        definition: wordInfo.definition,
-        pronunciation: wordInfo.pronunciation,
-      });
     }
   };
 
@@ -518,6 +996,38 @@ export default function ChatScreen() {
       return <Image source={{ uri: avatar }} className="w-10 h-10 rounded-full" />;
     } else {
       return <View className="w-10 h-10 rounded-full bg-slate-200" />;
+    }
+  };
+
+  // Handle bookmark toggle
+  const handleBookmarkPress = async (messageId: string, currentSaved: boolean) => {
+    try {
+      const newSavedState = !currentSaved;
+      
+      // Update UI immediately for better UX
+      setMessages(prev => prev.map(msg => 
+        msg.id === messageId ? { ...msg, saved: newSavedState } : msg
+      ));
+
+      // Update database
+      await withRetry(async () => {
+        await databases.updateDocument(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_MESSAGE_COLLECTION_ID,
+          messageId,
+          {
+            saved: newSavedState
+          }
+        );
+      }, retryConfig.database);
+
+      console.log(`Message ${messageId} bookmark ${newSavedState ? 'saved' : 'removed'}`);
+    } catch (error) {
+      console.error('Failed to update bookmark status:', error);
+      // Revert UI change on error
+      setMessages(prev => prev.map(msg => 
+        msg.id === messageId ? { ...msg, saved: currentSaved } : msg
+      ));
     }
   };
 
@@ -545,25 +1055,28 @@ export default function ChatScreen() {
     <SafeAreaView className="flex-1 bg-white">
       <KeyboardAvoidingView 
         className="flex-1" 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        enabled={true}
       >
       {/* Header */}
       <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
         <TouchableOpacity onPress={() => router.back()} className="mr-3">
           <ArrowLeft size={24} color="#111827" strokeWidth={2} />
         </TouchableOpacity>
+        <View className="relative mr-3">
           {renderAvatarImage(friend.avatar)}
-          <View className="flex-1 ml-3">
-          <View className="flex-row items-center">
-              <Text className="text-gray-900 font-semibold mr-2 font-['Inter-SemiBold']">{friend.name}</Text>
-              <Text className="text-lg">{friend.flag}</Text>
-          </View>
-            <Text className="text-gray-500 text-sm font-['Inter-Regular']">@{friend.username}</Text>
+          {friend.status === 'online' && (
+            <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white" />
+          )}
         </View>
-        <TouchableOpacity className="p-2">
-          <Languages size={20} color="#6b7280" strokeWidth={2} />
-        </TouchableOpacity>
+        <View className="flex-1">
+          <Text className="text-gray-900 font-semibold font-['Inter-SemiBold']">{friend.name}</Text>
+          <Text className="text-gray-500 text-sm font-['Inter-Regular']">@{friend.username}</Text>
+          </View>
+        <View className={Platform.OS === 'android' ? "mr-3" : "mr-1"}>
+          <CourseToggle />
+        </View>
       </View>
         
       {/* Messages */}
@@ -572,44 +1085,63 @@ export default function ChatScreen() {
         className="flex-1 px-4 py-2"
         showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1 }}
       >
           {messages.length === 0 ? (
             <View className="flex-1 justify-center items-center py-20">
               <Text className="text-gray-500 text-center">No messages yet. Start the conversation!</Text>
             </View>
           ) : (
-            messages.map((msg) => (
+            <>
+              {messages.map((msg) => (
           <ChatBubble
             key={msg.id}
             message={msg}
-            onWordPress={handleWordPress}
+                  onBookmarkPress={handleBookmarkPress}
           />
-            ))
+              ))}
+              {friendTyping && (
+                <View className="flex-row items-start mb-4">
+                  <View className="mr-3">
+                    {renderAvatarImage(friend.avatar)}
+                  </View>
+                  <View className="bg-gray-100 rounded-lg px-4 py-3 max-w-[75%]">
+                    <View className="flex-row items-center space-x-1">
+                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" />
+                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
+                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
+                    </View>
+                    <Text className="text-gray-500 text-xs mt-1">{friend.name} is typing...</Text>
+                  </View>
+                </View>
+              )}
+            </>
           )}
       </ScrollView>
         
       {/* Input */}
-        <View className="px-4 py-3 bg-white border-t border-gray-200">
+        <View className="px-4 py-3 bg-white border-t border-gray-200" 
+              style={{ paddingBottom: Platform.OS === 'android' ? 12 : 12 }}>
           <View className="flex-row items-start">
             <View className="flex-1 mr-2">
-              <TextInput
-                value={message}
-                onChangeText={setMessage}
-                placeholder="Type a message..."
-                placeholderTextColor="#9ca3af"
+        <TextInput
+          value={message}
+          onChangeText={handleMessageChange}
+          placeholder="Type a message..."
+          placeholderTextColor="#9ca3af"
                 className="bg-gray-100 rounded-lg px-4 py-3 text-gray-900 font-['Inter-Regular'] min-h-[44px]"
-                multiline
+          multiline
                 maxLength={300}
                 style={{
                   maxHeight: 120,
-                  textAlignVertical: 'top',
-                  paddingTop: 12,
-                  paddingBottom: 12,
+                  textAlignVertical: Platform.OS === 'android' ? 'top' : 'center',
+                  paddingTop: Platform.OS === 'android' ? 12 : 12,
+                  paddingBottom: Platform.OS === 'android' ? 12 : 12,
                 }}
                 onFocus={() => {
                   setTimeout(() => {
                     scrollViewRef.current?.scrollToEnd({ animated: true });
-                  }, 100);
+                  }, Platform.OS === 'android' ? 300 : 100);
                 }}
               />
               <View className="mt-1 px-1">
@@ -624,25 +1156,31 @@ export default function ChatScreen() {
                 )}
               </View>
             </View>
-            <TouchableOpacity
-              onPress={sendMessage}
+        <TouchableOpacity
+          onPress={sendMessage}
               className="bg-indigo-600 p-3 rounded-full"
               style={{ 
                 opacity: (message.trim() && message.length <= 250) ? 1 : 0.5,
                 marginTop: 0
               }}
               disabled={!message.trim() || message.length > 250}
-            >
+        >
               <Send size={20} color="white" strokeWidth={2} />
-            </TouchableOpacity>
-          </View>
+        </TouchableOpacity>
+      </View>
         </View>
-        
-      {/* Word Modal */}
-      <WordModal
-        word={selectedWord}
-        visible={!!selectedWord}
-        onClose={() => setSelectedWord(null)}
+      
+      {/* Connection Status */}
+      <ConnectionStatus
+        isVisible={showConnectionStatus}
+        status={connectionState}
+        onTimeout={() => setShowConnectionStatus(false)}
+        onRetry={() => {
+          setConnectionState('reconnecting');
+          setShowConnectionStatus(true);
+          setupRealtimeSubscriptions();
+        }}
+        timeoutDuration={connectionState === 'connected' ? 2000 : 0} // Auto-hide success, keep others visible
       />
       </KeyboardAvoidingView>
     </SafeAreaView>

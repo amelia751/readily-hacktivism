@@ -23,7 +23,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'பெயர்ச்சொல்',
     'th': 'คำนาม',
     'it': 'sostantivo',
-  },
+    'sw': 'nomino',  },
   verb: {
     'en': 'verb',
     'vi': 'động từ',
@@ -45,7 +45,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வினைச்சொல்',
     'th': 'คำกริยา',
     'it': 'verbo',
-  },
+    'sw': 'kitenzi',  },
   adjective: {
     'en': 'adjective',
     'vi': 'tính từ',
@@ -67,7 +67,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வினையடை',
     'th': 'คำคุณศัพท์',
     'it': 'aggettivo',
-  },
+    'sw': 'kivumishi',  },
   adverb: {
     'en': 'adverb',
     'vi': 'trạng từ',
@@ -89,7 +89,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வினையுறுப்பு',
     'th': 'คำวิเศษณ์',
     'it': 'avverbio',
-  },
+    'sw': 'kielezi',  },
   pronoun: {
     'en': 'pronoun',
     'vi': 'đại từ',
@@ -111,7 +111,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'பின்பெயர்',
     'th': 'คำสรรพนาม',
     'it': 'pronome',
-  },
+    'sw': 'dhamiri',  },
   preposition: {
     'en': 'preposition',
     'vi': 'giới từ',
@@ -133,7 +133,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'முன்னிலைச் சொல்',
     'th': 'คำบุพบท',
     'it': 'preposizione',
-  },
+    'sw': 'kihusishi',  },
   conjunction: {
     'en': 'conjunction',
     'vi': 'liên từ',
@@ -155,7 +155,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'இணைப்புச் சொல்',
     'th': 'คำสันธาน',
     'it': 'congiunzione',
-  },
+    'sw': 'kiunganishi',  },
   interjection: {
     'en': 'interjection',
     'vi': 'thán từ',
@@ -177,7 +177,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'உடன்பாடுச்சொல்',
     'th': 'คำอุทาน',
     'it': 'interiezione',
-  },
+    'sw': 'kihisi',  },
   determiner: {
     'en': 'determiner',
     'vi': 'từ hạn định',
@@ -199,7 +199,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வரையறைச் சொல்',
     'th': 'คำบ่งชี้',
     'it': 'determinante',
-  },
+    'sw': 'kiainishi',  },
   article: {
     'en': 'article',
     'vi': 'mạo từ',
@@ -221,7 +221,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'முன்னிலைச் சொல்',
     'th': 'คำนำหน้านาม',
     'it': 'articolo',
-  },
+    'sw': 'makala',  },
   'auxiliary verb': {
     'en': 'auxiliary verb',
     'vi': 'trợ động từ',
@@ -243,7 +243,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'உதவி வினை',
     'th': 'คำกริยาช่วย',
     'it': 'verbo ausiliare',
-  },
+    'sw': 'kitenzi cha msaada',  },
   'modal verb': {
     'en': 'modal verb',
     'vi': 'động từ khuyết thiếu',
@@ -265,7 +265,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'நிலை வினை',
     'th': 'คำกริยาช่วยแสดงท่าที',
     'it': 'verbo modale',
-  },
+    'sw': 'kitenzi cha hali',  },
   participle: {
     'en': 'participle',
     'vi': 'phân từ',
@@ -287,7 +287,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'இணைச்சொல்',
     'th': 'คำกริยาวิเศษณ์',
     'it': 'participio',
-  },
+    'sw': 'kirai',  },
   gerund: {
     'en': 'gerund',
     'vi': 'động danh từ',
@@ -309,7 +309,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வினையெச்சம்',
     'th': 'กริยาวิเศษณ์',
     'it': 'gerundio',
-  },
+    'sw': 'kivumishi',  },
   infinitive: {
     'en': 'infinitive',
     'vi': 'động từ nguyên mẫu',
@@ -331,7 +331,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வினையடை',
     'th': 'คำกริยาไม่กำหนด',
     'it': 'infinito',
-  },
+    'sw': 'kitenzi kilivyo',  },
   numeral: {
     'en': 'numeral',
     'vi': 'số từ',
@@ -353,7 +353,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'எண்',
     'th': 'เลข',
     'it': 'numerale',
-  },
+    'sw': 'nambari',  },
   classifier: {
     'en': 'classifier',
     'vi': 'lượng từ',
@@ -375,7 +375,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வகைப்பாடு',
     'th': 'ลักษณนาม',
     'it': 'classificatore',
-  },
+    'sw': 'kiainishi',  },
   particle: {
     'en': 'particle',
     'vi': 'trợ từ',
@@ -397,7 +397,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'துணைச்சொல்',
     'th': 'คำช่วย',
     'it': 'particella',
-  },
+    'sw': 'kiungo',  },
   'proper noun': {
     'en': 'proper noun',
     'vi': 'danh từ riêng',
@@ -463,7 +463,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'இடமொழி',
     'th': 'สำนวน',
     'it': 'idioma',
-  },
+    'sw': 'msemo',  },
   expression: {
     'en': 'expression',
     'vi': 'biểu đạt',
@@ -485,7 +485,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வெளிப்பாடு',
     'th': 'สำนวน',
     'it': 'espressione',
-  },
+    'sw': 'kauli',  },
   collocation: {
     'en': 'collocation',
     'vi': 'cụm từ cố định',
@@ -507,7 +507,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'இணைச்சொல்',
     'th': 'การจับคู่คำ',
     'it': 'collocazione',
-  },
+    'sw': 'utunzi',  },
   contraction: {
     'en': 'contraction',
     'vi': 'dạng rút gọn',
@@ -529,7 +529,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'சுருக்கம்',
     'th': 'คำย่อ',
     'it': 'contrazione',
-  },
+    'sw': 'kifupi',  },
   prefix: {
     'en': 'prefix',
     'vi': 'tiền tố',
@@ -551,7 +551,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'முன்னொட்டு',
     'th': 'อุปสรรค',
     'it': 'prefisso',
-  },
+    'sw': 'kiambishi awali',  },
   suffix: {
     'en': 'suffix',
     'vi': 'hậu tố',
@@ -573,7 +573,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'பின்னொட்டு',
     'th': 'ปัจจัย',
     'it': 'suffisso',
-  },
+    'sw': 'kiambishi mwisho',  },
   root: {
     'en': 'root',
     'vi': 'gốc từ',
@@ -595,7 +595,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வேர்',
     'th': 'รากศัพท์',
     'it': 'radice',
-  },
+    'sw': 'mzizi',  },
   clause: {
     'en': 'clause',
     'vi': 'mệnh đề',
@@ -617,7 +617,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'இணைப்பு வாக்கியம்',
     'th': 'อนุประโยค',
     'it': 'proposizione',
-  },
+    'sw': 'kifungu',  },
   sentence: {
     'en': 'sentence',
     'vi': 'câu',
@@ -639,7 +639,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'வாக்கியம்',
     'th': 'ประโยค',
     'it': 'frase',
-  },
+    'sw': 'sentensi',  },
   phrase: {
     'en': 'phrase',
     'vi': 'cụm từ',
@@ -661,7 +661,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'சொற்றொடர்',
     'th': 'วลี',
     'it': 'frase',
-  },
+    'sw': 'msemo',  },
   abbreviation: {
     'en': 'abbreviation',
     'vi': 'chữ viết tắt',
@@ -683,7 +683,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'சுருக்கம்',
     'th': 'ตัวย่อ',
     'it': 'abbreviazione',
-  },
+    'sw': 'kifupi',  },
   acronym: {
     'en': 'acronym',
     'vi': 'từ viết tắt',
@@ -705,7 +705,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'சுருக்கச்சொல்',
     'th': 'อักษรย่อ',
     'it': 'acronimo',
-  },
+    'sw': 'kifupi cha herufi',  },
   exclamation: {
     'en': 'exclamation',
     'vi': 'thán từ',
@@ -727,7 +727,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'உடன்பாடுச்சொல்',
     'th': 'คำอุทาน',
     'it': 'esclamazione',
-  },
+    'sw': 'kilio',  },
   quantifier: {
     'en': 'quantifier',
     'vi': 'từ chỉ lượng',
@@ -749,7 +749,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'அளவிடை',
     'th': 'ตัวบอกปริมาณ',
     'it': 'quantificatore',
-  },
+    'sw': 'kiainishi cha wingi',  },
   possessive: {
     'en': 'possessive',
     'vi': 'sở hữu cách',
@@ -771,7 +771,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'சொந்தமான',
     'th': 'แสดงความเป็นเจ้าของ',
     'it': 'possessivo',
-  },
+    'sw': 'umiliki',  },
   comparative: {
     'en': 'comparative',
     'vi': 'so sánh hơn',
@@ -793,7 +793,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'ஒப்பீட்டு',
     'th': 'ขั้นกว่า',
     'it': 'comparativo',
-  },
+    'sw': 'kulinganisha',  },
   superlative: {
     'en': 'superlative',
     'vi': 'so sánh nhất',
@@ -815,7 +815,7 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'மிக உயர்ந்த',
     'th': 'ขั้นสูงสุด',
     'it': 'superlativo',
-  },
+    'sw': 'juu zaidi',  },
   other: {
     'en': 'other',
     'vi': 'khác',
@@ -837,5 +837,5 @@ export const PART_OF_SPEECH_MAP: Record<string, Record<string, string>> = {
     'ta': 'மற்றவை',
     'th': 'อื่น ๆ',
     'it': 'altro',
-  },
+    'sw': 'nyingine',  },
 }; 

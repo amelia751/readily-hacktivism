@@ -1,6 +1,9 @@
-import { Languages, Volume2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { Bookmark, Languages, Volume2 } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCourse } from '../lib/queries';
+import { SmartTokenizedText } from '../utils/smartToken';
+import { CalculatedTokenData, getCurrentUserId } from '../utils/tokenTracking';
 
 interface Message {
   id: string;
@@ -12,58 +15,160 @@ interface Message {
   sender: 'me' | 'other';
   timestamp: string;
   language: string;
+  have_read?: boolean;
+  isLastMessage?: boolean;
+  audioID?: string[]; // For roleplay messages
+  saved?: boolean; // For bookmark functionality
 }
 
 interface ChatBubbleProps {
   message: Message;
-  onWordPress: (word: string) => void;
+  onWordPress?: (word: string) => void; // Make optional since we're using SmartToken
+  onAudioPress?: (messageId: string, audioIds: string[]) => void; // For roleplay audio
+  isPlayingAudio?: boolean; // To show audio playing state
+  isRoleplayChat?: boolean; // To show voice button only in roleplay
+  onBookmarkPress?: (messageId: string, currentSaved: boolean) => void; // For bookmark functionality
 }
 
-export default function ChatBubble({ message, onWordPress }: ChatBubbleProps) {
+// List of common punctuation in many languages
+const PUNCTUATION_SET = new Set([
+  '.', ',', '!', '?', ';', ':', '…', '—', '-', '–', '(', ')', '[', ']', '{', '}', '"', '\'', '"', '"', '‘', '’', '«', '»', '‹', '›', '„', '‟', '‚', '‛', '。', '，', '！', '？', '；', '：', '、', '《', '》', '〈', '〉', '「', '」', '『', '』', '【', '】', '〜', '·', '•', '‧', '﹏', '﹑', '﹔', '﹕', '﹖', '﹗', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹢', '﹣', '﹤', '﹥', '﹦', '﹨', '﹩', '﹪', '﹫', '￥', '€', '£', '¥', '₩', '₽', '₺', '₪', '₫', '₴', '₦', '₲', '₵', '₡', '₢', '₠', '₣', '₤', '₧', '₨', '₯', '₰', '₱', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '₹', '₠', '₡', '₢', '₣', '₤', '₥', '₦', '₧', '₨', '₩', '₪', '₫', '₭', '₮', '₯', '₰', '₱', '₲', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '¡', '¿', '/', '\\', '|', '@', '#', '$', '%', '^', '&', '*', '_', '=', '+', '<', '>', '~', '`'
+]);
+
+// Opening punctuation marks that should have no space after them
+const OPENING_MARKS = new Set([
+  '¿', '¡',      // Inverted marks (Spanish)
+  '"', '\'',     // Basic quotes  
+  '"', '‘',      // Smart quotes opening
+  '«', '‹',      // Guillemets opening
+  '„', '‚',      // Low quotes opening
+  '(', '[', '{', // Parentheses and brackets
+  '《', '〈',    // Chinese angle brackets opening
+  '「', '『', '【', // Japanese brackets opening
+  '﹙', '﹛', '﹝'  // Small form variants opening
+]);
+
+// CJK punctuation that needs minimal spacing (Chinese, Japanese, Korean)
+const CJK_PUNCTUATION_SET = new Set([
+  '。', '，', '！', '？', '；', '：',  // Chinese punctuation
+  '、', '…', '—', '–', '〜',         // Chinese punctuation continued
+  '「', '」', '『', '』', '【', '】', // Japanese brackets
+  '《', '》', '〈', '〉',             // Chinese angle brackets
+  '﹏', '﹑', '﹔', '﹕', '﹖', '﹗', // Small form punctuation
+  '﹙', '﹚', '﹛', '﹜', '﹝', '﹞'   // Small form brackets
+]);
+
+export default function ChatBubble({ message, onWordPress, onAudioPress, isPlayingAudio, isRoleplayChat, onBookmarkPress }: ChatBubbleProps) {
   const [showOriginal, setShowOriginal] = useState(false);
+  const [userId, setUserId] = useState<string>('');
+  const [recentTokenClicks, setRecentTokenClicks] = useState<CalculatedTokenData[]>([]);
   const isMe = message.sender === 'me';
+
+  // Get course data for current language
+  const { data: course = {} } = useCourse();
+  const currentLanguage = course.current_learn || '';
+
+  // Get current user ID for token tracking
+  useEffect(() => {
+    const loadUserId = async () => {
+      try {
+        const id = await getCurrentUserId();
+        setUserId(id);
+      } catch (error) {
+        console.error('Failed to get user ID:', error);
+      }
+    };
+
+    loadUserId();
+  }, []);
+
+  // Handle token click callback for learning progress
+  const handleTokenClickCallback = (tokenData: CalculatedTokenData) => {
+    setRecentTokenClicks(prev => [tokenData, ...prev.slice(0, 4)]); // Keep last 5 clicks
+    console.log('Chat token learning progress:', tokenData);
+  };
 
   const renderTokenizedText = (tokens: string[] | undefined, clickableTokens: string[] | undefined, staticTokens: string[] | undefined, fallbackText: string) => {
     // If we have tokens, use them for proper token display
     if (tokens && tokens.length > 0 && clickableTokens && staticTokens && fallbackText !== 'Translating...') {
-      return (
-        <Text style={[styles.messageText, { color: isMe ? 'white' : '#111827' }]}>
-          {tokens.map((token, index) => {
-            const isClickable = clickableTokens.includes(token);
-            const isStatic = staticTokens.includes(token);
-            
-            if (isClickable) {
-              // Clickable token - underlined and interactive
+      if (userId && currentLanguage) {
+        // Use SmartTokenizedText with a custom tokenizer that preserves the original tokens
+        const customTokenizer = (text: string): string[] => {
+          // Return the original tokens instead of re-tokenizing
+          return tokens;
+        };
+
+        // Build text for display (but we'll use the original tokens for tokenization)
+        const textWithSpaces = tokens.map((token, index) => {
+            const isPunctuation = PUNCTUATION_SET.has(token);
+          const isOpeningMark = OPENING_MARKS.has(token);
+            const prevToken = index > 0 ? tokens[index - 1] : null;
+          const nextToken = index < tokens.length - 1 ? tokens[index + 1] : null;
+          
+          // Add space before token if needed
+          let prefix = '';
+          if (index > 0 && !isPunctuation && (!prevToken || !OPENING_MARKS.has(prevToken))) {
+            prefix = ' ';
+          }
+          
+          // Add space after punctuation if needed
+          let suffix = '';
+          if (isPunctuation && !isOpeningMark && nextToken && !PUNCTUATION_SET.has(nextToken)) {
+            const isCJKPunctuation = CJK_PUNCTUATION_SET.has(token);
+            suffix = isCJKPunctuation ? '' : ' '; // No space after CJK punctuation
+          }
+          
+          return prefix + token + suffix;
+        }).join('');
+
               return (
-                <TouchableOpacity key={index} onPress={() => onWordPress(token)}>
-                  <Text style={[styles.clickableWord, { color: isMe ? 'white' : '#111827' }]}>
-                    {token}
-                  </Text>
-                </TouchableOpacity>
-              );
-            } else if (isStatic) {
-              // Static token - not underlined, not interactive
-              return (
-                <Text key={index} style={[styles.staticWord, { color: isMe ? 'white' : '#111827' }]}>
-                  {token}
-                </Text>
+          <SmartTokenizedText
+            text={textWithSpaces}
+            userId={userId}
+            languageCode={currentLanguage}
+            onTokenClick={handleTokenClickCallback}
+            tokenizeFunction={customTokenizer}
+            fontSize={16}
+                    fontFamily="Inter-Regular"
+            textStyle={{ lineHeight: 16 * 1.35, color: '#111827' }}
+            containerStyle={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}
+          />
               );
             } else {
-              // Default token display
+        // Fallback for when userId is not loaded yet
+        const textWithSpaces = tokens.map((token, index) => {
+          const isPunctuation = PUNCTUATION_SET.has(token);
+          const isOpeningMark = OPENING_MARKS.has(token);
+          const prevToken = index > 0 ? tokens[index - 1] : null;
+          const nextToken = index < tokens.length - 1 ? tokens[index + 1] : null;
+          
+          // Add space before token if needed
+          let prefix = '';
+          if (index > 0 && !isPunctuation && (!prevToken || !OPENING_MARKS.has(prevToken))) {
+            prefix = ' ';
+          }
+          
+          // Add space after punctuation if needed
+          let suffix = '';
+          if (isPunctuation && !isOpeningMark && nextToken && !PUNCTUATION_SET.has(nextToken)) {
+            const isCJKPunctuation = CJK_PUNCTUATION_SET.has(token);
+            suffix = isCJKPunctuation ? '' : ' '; // No space after CJK punctuation
+          }
+          
+          return prefix + token + suffix;
+        }).join('');
+
               return (
-                <Text key={index} style={[styles.messageText, { color: isMe ? 'white' : '#111827' }]}>
-                  {token}
-                </Text>
+                  <Text style={[styles.messageText, { color: '#111827' }]}>
+            {textWithSpaces}
+                  </Text>
               );
             }
-          })}
-        </Text>
-      );
     }
 
     // For "Translating..." or fallback, show plain text without underlines
     return (
-      <Text style={[styles.messageText, { color: isMe ? 'white' : '#111827' }]}>
+      <Text style={[styles.messageText, { color: '#111827' }]}>
         {fallbackText}
       </Text>
     );
@@ -80,31 +185,66 @@ export default function ChatBubble({ message, onWordPress }: ChatBubbleProps) {
         {/* Secondary text: Original message (shown when toggled) */}
         {showOriginal && (
           <View style={[styles.originalMessage, isMe ? styles.myOriginal : styles.otherOriginal]}>
-            <Text style={[styles.originalText, { color: isMe ? '#c7d2fe' : '#6b7280' }]}>
+            <Text style={[styles.originalText, { color: '#6b7280' }]}>
               {message.text}
             </Text>
           </View>
         )}
         
         <View style={styles.messageFooter}>
-          <Text style={[styles.timestamp, { color: isMe ? '#c7d2fe' : '#6b7280' }]}>
+          <Text style={[styles.timestamp, { color: '#6b7280' }]}>
             {message.timestamp}
           </Text>
           
           <View style={styles.actions}>
+            {/* Bookmark button */}
+            {onBookmarkPress && (
+              <TouchableOpacity 
+                onPress={() => onBookmarkPress(message.id, message.saved || false)}
+                style={styles.actionButton}
+              >
+                <Bookmark 
+                  size={14} 
+                  color={message.saved ? "#facc15" : "#6b7280"} 
+                  fill={message.saved ? "#facc15" : "none"}
+                  strokeWidth={2} 
+                />
+              </TouchableOpacity>
+            )}
+            
+            {/* Voice button for roleplay messages with audio */}
+            {isRoleplayChat && message.audioID && message.audioID.length > 0 && onAudioPress && (
+              <TouchableOpacity 
+                onPress={() => onAudioPress(message.id, message.audioID!)}
+                style={[styles.actionButton, { opacity: isPlayingAudio ? 0.6 : 1 }]}
+              >
+                <Volume2 
+                  size={14} 
+                  color={isPlayingAudio ? "#4f46e5" : "#6b7280"} 
+                  strokeWidth={2} 
+                />
+              </TouchableOpacity>
+            )}
+            
+            {/* Language toggle button */}
             <TouchableOpacity 
               onPress={() => setShowOriginal(!showOriginal)}
               style={styles.actionButton}
             >
-              <Languages size={14} color={isMe ? '#c7d2fe' : '#6b7280'} strokeWidth={2} />
-            </TouchableOpacity>
-            
-            <TouchableOpacity style={styles.actionButton}>
-              <Volume2 size={14} color={isMe ? '#c7d2fe' : '#6b7280'} strokeWidth={2} />
+              <Languages size={14} color="#6b7280" strokeWidth={2} />
             </TouchableOpacity>
           </View>
         </View>
       </View>
+      
+      {/* Read status indicator for sent messages - outside the bubble */}
+      {isMe && message.isLastMessage && (
+        <View style={{ alignItems: 'flex-end', marginTop: 4 }}>
+          <Text style={{ fontSize: 11, color: '#4b5563', fontFamily: 'Inter-Regular' }}>
+            {message.have_read ? 'Read' : 'Sent'}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -126,7 +266,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   myBubble: {
-    backgroundColor: '#4f46e5',
+    backgroundColor: '#f9fafb',
   },
   otherBubble: {
     backgroundColor: '#ffffff',
@@ -139,15 +279,20 @@ const styles = StyleSheet.create({
   messageText: {
     fontSize: 16,
     fontFamily: 'Inter-Regular',
-    lineHeight: 22,
+    lineHeight: 23,
   },
   clickableWord: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    lineHeight: 23,
     textDecorationLine: 'underline',
+    paddingVertical: 2,
+    paddingHorizontal: 1,
   },
   staticWord: {
     fontSize: 16,
     fontFamily: 'Inter-Regular',
-    lineHeight: 22,
+    lineHeight: 23,
     // No underline for static tokens (punctuation and foreign words)
   },
   originalMessage: {
@@ -156,7 +301,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   myOriginal: {
-    borderTopColor: '#6366f1',
+    borderTopColor: '#d1d5db',
   },
   otherOriginal: {
     borderTopColor: '#d1d5db',

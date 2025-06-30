@@ -1,5 +1,6 @@
 import { avatarMap } from '@/constants/preloadedAvatars';
 import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
+import { useInvalidateUserCaches } from '@/lib/queries';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
@@ -12,6 +13,8 @@ export default function ProfileScreen() {
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+
+  const invalidateUserCaches = useInvalidateUserCaches();
 
   useEffect(() => {
     (async () => {
@@ -35,9 +38,16 @@ export default function ProfileScreen() {
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
+      // Clear all React Query caches for user-related data
+      invalidateUserCaches();
+      
+      // Delete the current session
       await account.deleteSession('current');
+      
+      // Navigate to sign in screen
       router.replace('/(auth)/signIn');
     } catch (err) {
+      console.error('Sign out error:', err);
       // Optionally show error
       setSigningOut(false);
     }

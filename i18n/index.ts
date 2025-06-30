@@ -16,22 +16,48 @@ const resources = {
   gu: { translation: translationGu },
 };
 
-const initI18n = async () => {
-  let savedLanguage = await AsyncStorage.getItem("language");
-  if (!savedLanguage) {
-    savedLanguage = Localization.locale.split('-')[0];
+// Initialize i18n synchronously first with safer device locale detection
+let deviceLocale = 'en';
+try {
+  deviceLocale = Localization.locale?.split('-')[0] || 'en';
+} catch (error) {
+  console.log("Failed to get device locale, using 'en':", error);
+}
+
+// Ensure the detected locale is supported, fallback to 'en' if not
+const supportedLocales = Object.keys(resources);
+if (!supportedLocales.includes(deviceLocale)) {
+  deviceLocale = 'en';
+}
+
+// Initialize synchronously to ensure it's ready immediately
+const initPromise = i18n.use(initReactI18next).init({
+  compatibilityJSON: "v4",
+  resources,
+  lng: deviceLocale,
+  fallbackLng: "en",
+  interpolation: {
+    escapeValue: false,
+  },
+  react: {
+    useSuspense: false, // Important for React Native
+  },
+  debug: false, // Set to true for debugging
+});
+
+// Then load saved language asynchronously and update if needed
+const loadSavedLanguage = async () => {
+  try {
+    await initPromise; // Wait for initial initialization
+    const savedLanguage = await AsyncStorage.getItem("language");
+    if (savedLanguage && savedLanguage !== i18n.language && supportedLocales.includes(savedLanguage)) {
+      await i18n.changeLanguage(savedLanguage);
+    }
+  } catch (error) {
+    console.log("Failed to load saved language:", error);
   }
-  i18n.use(initReactI18next).init({
-    compatibilityJSON: "v4",
-    resources,
-    lng: savedLanguage,
-    fallbackLng: "en",
-    interpolation: {
-      escapeValue: false,
-    },
-  });
 };
 
-initI18n();
+loadSavedLanguage();
 
 export default i18n; 

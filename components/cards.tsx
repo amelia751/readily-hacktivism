@@ -1,6 +1,7 @@
-import { RotateCcw, Star, StarOff, Volume2 } from 'lucide-react-native';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { RotateCcw, Volume2 } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -17,6 +18,8 @@ interface FlashcardProps {
   onCardFlip?: (isFlipped: boolean) => void;
   showProgress?: boolean;
   progressValue?: number;
+  audioUri?: string | null;
+  audioLoading?: boolean;
 }
 
 export default function Flashcard({
@@ -32,6 +35,8 @@ export default function Flashcard({
   onCardFlip,
   showProgress = false,
   progressValue = 0,
+  audioUri,
+  audioLoading = false,
 }: FlashcardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
@@ -39,6 +44,10 @@ export default function Flashcard({
   const flipAnimation = useRef(new Animated.Value(0)).current;
   const scaleAnimation = useRef(new Animated.Value(1)).current;
   const progressAnimation = useRef(new Animated.Value(progressValue)).current;
+
+  // Audio player (like smartDictionary)
+  const audioPlayer = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
+  const audioStatus = useAudioPlayerStatus(audioPlayer);
 
   React.useEffect(() => {
     Animated.timing(progressAnimation, {
@@ -95,6 +104,21 @@ export default function Flashcard({
       }).start();
       setIsFlipped(false);
       onCardFlip?.(false);
+    }
+  };
+
+  const handleAudioPress = () => {
+    if (audioLoading) return;
+    
+    if (audioUri && audioStatus?.isLoaded) {
+      // Audio is ready, play it
+      audioPlayer.seekTo(0).then(() => audioPlayer.play());
+    } else if (audioUri) {
+      // Audio URI exists but not loaded yet, try to play
+      audioPlayer.play();
+    } else {
+      // No audio URI, trigger the parent's fetch logic
+      onAudioPlay?.();
     }
   };
 
@@ -167,7 +191,7 @@ export default function Flashcard({
             activeOpacity={0.9}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel={`Flashcard term: ${term}. Tap to reveal definition.`}
+            accessibilityLabel={`Flashcard term: ${term}`}
             accessibilityHint="Double tap to flip card and see the definition"
           >
             {/* Header */}
@@ -184,26 +208,23 @@ export default function Flashcard({
               <View style={styles.headerRight}>
                 {onAudioPlay && (
                   <TouchableOpacity 
-                    style={styles.actionButton}
-                    onPress={onAudioPlay}
+                    style={[
+                      styles.actionButton,
+                      audioStatus?.playing && styles.actionButtonActive
+                    ]}
+                    onPress={handleAudioPress}
+                    disabled={audioLoading}
                     accessible={true}
                     accessibilityLabel="Play pronunciation"
                   >
-                    <Volume2 size={20} color="#6b7280" strokeWidth={2} />
-                  </TouchableOpacity>
-                )}
-                
-                {onBookmarkToggle && (
-                  <TouchableOpacity 
-                    style={styles.actionButton}
-                    onPress={onBookmarkToggle}
-                    accessible={true}
-                    accessibilityLabel={isBookmarked ? "Remove bookmark" : "Add bookmark"}
-                  >
-                    {isBookmarked ? (
-                      <Star size={20} color="#fbbf24" fill="#fbbf24" strokeWidth={2} />
+                    {audioLoading ? (
+                      <ActivityIndicator size="small" color="#6b7280" />
                     ) : (
-                      <StarOff size={20} color="#6b7280" strokeWidth={2} />
+                      <Volume2 
+                        size={20} 
+                        color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                        strokeWidth={2} 
+                      />
                     )}
                   </TouchableOpacity>
                 )}
@@ -212,15 +233,10 @@ export default function Flashcard({
 
             {/* Main Content */}
             <View style={styles.cardContent}>
-              <Text style={styles.term}>{term}</Text>
-              
+              <Text style={styles.termText}>{term}</Text>
               {pronunciation && (
-                <Text style={styles.pronunciation}>{pronunciation}</Text>
+                <Text style={styles.pronunciationText}>{pronunciation}</Text>
               )}
-              
-              <View style={styles.frontFooter}>
-                <Text style={styles.tapHint}>Tap to reveal definition</Text>
-              </View>
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -236,39 +252,57 @@ export default function Flashcard({
             activeOpacity={0.9}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel={`Definition: ${definition}. Tap to return to term.`}
+            accessibilityLabel={`Definition: ${definition}`}
             accessibilityHint="Double tap to flip back to the term"
           >
             {/* Header */}
             <View style={styles.cardHeader}>
               <View style={styles.headerLeft}>
-                <Text style={styles.definitionLabel}>Definition</Text>
+                <TouchableOpacity 
+                  style={styles.resetButton}
+                  onPress={handleReset}
+                  accessible={true}
+                  accessibilityLabel="Reset card to front"
+                >
+                  <RotateCcw size={18} color="#6b7280" strokeWidth={2} />
+                </TouchableOpacity>
               </View>
               
-              <TouchableOpacity 
-                style={styles.resetButton}
-                onPress={handleReset}
-                accessible={true}
-                accessibilityLabel="Reset card to front"
-              >
-                <RotateCcw size={18} color="#6b7280" strokeWidth={2} />
-              </TouchableOpacity>
+              <View style={styles.headerRight}>
+                {onAudioPlay && (
+                  <TouchableOpacity 
+                    style={[
+                      styles.actionButton,
+                      audioStatus?.playing && styles.actionButtonActive
+                    ]}
+                    onPress={handleAudioPress}
+                    disabled={audioLoading}
+                    accessible={true}
+                    accessibilityLabel="Play pronunciation"
+                  >
+                    {audioLoading ? (
+                      <ActivityIndicator size="small" color="#6b7280" />
+                    ) : (
+                      <Volume2 
+                        size={20} 
+                        color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                        strokeWidth={2} 
+                      />
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
 
             {/* Main Content */}
             <View style={styles.cardContent}>
-              <Text style={styles.definition}>{definition}</Text>
-              
+              <Text style={styles.definitionText}>{definition}</Text>
               {usage && (
                 <View style={styles.usageContainer}>
                   <Text style={styles.usageLabel}>Example:</Text>
-                  <Text style={styles.usage}>"{usage}"</Text>
+                  <Text style={styles.usageText}>{usage}</Text>
                 </View>
               )}
-              
-              <View style={styles.backFooter}>
-                <Text style={styles.tapHint}>Tap to return to term</Text>
-              </View>
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -320,11 +354,6 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 20,
     backgroundColor: '#ffffff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 12,
     backfaceVisibility: 'hidden',
   },
   cardFront: {
@@ -385,14 +414,18 @@ const styles = StyleSheet.create({
   actionButton: {
     padding: 8,
     backgroundColor: '#f9fafb',
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: '#e5e7eb',
   },
+  actionButtonActive: {
+    backgroundColor: '#ede9fe',
+    borderColor: '#6366f1',
+  },
   resetButton: {
-    padding: 6,
+    padding: 10,
     backgroundColor: '#f9fafb',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: '#e5e7eb',
   },
@@ -401,7 +434,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  term: {
+  termText: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#111827',
@@ -410,7 +443,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     lineHeight: 40,
   },
-  pronunciation: {
+  pronunciationText: {
     fontSize: 16,
     color: '#6b7280',
     fontFamily: 'Inter-Regular',
@@ -418,7 +451,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
-  definition: {
+  definitionText: {
     fontSize: 20,
     fontWeight: '500',
     color: '#374151',
@@ -444,32 +477,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 6,
   },
-  usage: {
+  usageText: {
     fontSize: 16,
     color: '#374151',
     fontFamily: 'Inter-Regular',
     fontStyle: 'italic',
     lineHeight: 22,
-  },
-  frontFooter: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  backFooter: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  tapHint: {
-    fontSize: 12,
-    color: '#9ca3af',
-    fontFamily: 'Inter-Regular',
-    textAlign: 'center',
-    opacity: 0.8,
   },
 });

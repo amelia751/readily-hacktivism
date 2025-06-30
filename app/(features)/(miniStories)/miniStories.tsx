@@ -3,7 +3,7 @@ import SecondaryHeader from '@/components/secondaryHeader';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, APPWRITE_RESOURCE_DATABASE_ID, databases } from '@/lib/appwrite';
+import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, storage } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 
 const mockStories = [
@@ -50,7 +50,22 @@ const mockStories = [
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1'; // Replace with your actual endpoint if different
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
-const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
+const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_COLLECTION_ID;
+
+// Helper function to get authenticated image URL
+const getAuthenticatedImageUrl = (imageID: string) => {
+  try {
+    if (!APPWRITE_STORY_IMAGE_BUCKET_ID || !imageID) {
+      return null;
+    }
+    
+    // Use Appwrite's storage.getFileView() method for authenticated access
+    return storage.getFileView(APPWRITE_STORY_IMAGE_BUCKET_ID, imageID).toString();
+  } catch (error) {
+    console.error('Error getting authenticated image URL:', error);
+    return null;
+  }
+};
 
 const MiniStories = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -109,12 +124,13 @@ const MiniStories = () => {
   // Fetch user's stories when tab is 'your' and userId is available
   const [yourLoading, setYourLoading] = useState(false);
   useEffect(() => {
-    if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID && !yourLoading) {
+    if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID && !yourLoading && current_learn) {
       setYourLoading(true);
       (async () => {
         try {
           const queries = [
             Query.equal('creator', userId),
+            Query.equal('language', current_learn), // Filter by user's learning language
             Query.orderDesc('$createdAt'),
           ];
           
@@ -136,16 +152,17 @@ const MiniStories = () => {
         }
       })();
     }
-  }, [activeTab, userId, selectedLevel]);
+  }, [activeTab, userId, selectedLevel, current_learn]);
 
   // Fetch public stories for explore tab with pagination and level filter
   useEffect(() => {
-    if (activeTab === 'explore' && APPWRITE_STORY_COLLECTION_ID && !exploreLoading) {
+    if (activeTab === 'explore' && APPWRITE_STORY_COLLECTION_ID && !exploreLoading && current_learn) {
       setExploreLoading(true);
       (async () => {
         try {
           const queries = [
             Query.equal('private', false),
+            Query.equal('language', current_learn), // Filter by user's learning language
             Query.orderDesc('$createdAt'),
             Query.limit(10),
             Query.offset(explorePage * 10),
@@ -171,7 +188,7 @@ const MiniStories = () => {
         }
       })();
     }
-  }, [activeTab, explorePage, selectedLevel]);
+  }, [activeTab, explorePage, selectedLevel, current_learn]);
 
   // Batch translation function to reduce database calls
   const batchTranslateStories = async (storiesToTranslate: any[]) => {
@@ -265,6 +282,38 @@ const MiniStories = () => {
 
   // For demo: only show stories in 'explore', real stories in 'your'
   const stories = activeTab === 'explore' ? exploreStories : yourStories;
+
+  // Filter stories based on search
+  const filteredStories = stories.filter(story => {
+    const searchTerm = search.toLowerCase();
+    
+    if (searchTerm) {
+      // Get story name and description in both languages
+      const nameEn = story.name || '';
+      const nameLearn = story.name_translate?.find((t: string) => t.startsWith(`${current_learn}:`))?.substring(current_learn.length + 1) || '';
+      const nameInstruct = story.name_translate?.find((t: string) => t.startsWith(`${current_instruct}:`))?.substring(current_instruct.length + 1) || '';
+      
+      const descEn = story.description || '';
+      const descLearn = story.description_translate?.find((t: string) => t.startsWith(`${current_learn}:`))?.substring(current_learn.length + 1) || '';
+      const descInstruct = story.description_translate?.find((t: string) => t.startsWith(`${current_instruct}:`))?.substring(current_instruct.length + 1) || '';
+
+      // Search in all language variants
+      const matchesSearch = 
+        nameEn.toLowerCase().includes(searchTerm) ||
+        nameLearn.toLowerCase().includes(searchTerm) ||
+        nameInstruct.toLowerCase().includes(searchTerm) ||
+        descEn.toLowerCase().includes(searchTerm) ||
+        descLearn.toLowerCase().includes(searchTerm) ||
+        descInstruct.toLowerCase().includes(searchTerm);
+
+      return matchesSearch;
+    }
+
+    return true; // If no search term, include all stories
+  });
+
+  // Use the filtered stories for display
+  const displayStories = filteredStories;
 
   // Handle translation when language toggle changes (optimized)
   useEffect(() => {
@@ -388,7 +437,8 @@ const MiniStories = () => {
       </View>
       {/* Search bar */}
       <View className="mx-6 mt-4 mb-2">
-        <View className="flex-row items-center border border-gray-300 rounded-full px-4 py-3 bg-white" style={{ borderWidth: 1 }}>
+        <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
+              style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
           <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
           <TextInput
             placeholder="Search"
@@ -396,6 +446,12 @@ const MiniStories = () => {
             onChangeText={setSearch}
             className="flex-1 text-base"
             placeholderTextColor="#bbb"
+            style={Platform.OS === 'android' ? {
+              height: 30,
+              paddingVertical: 0,
+              textAlignVertical: 'center',
+              includeFontPadding: false
+            } : {}}
           />
         </View>
       </View>
@@ -414,9 +470,9 @@ const MiniStories = () => {
       {/* Content */}
       {exploreLoading && activeTab === 'explore' ? (
         <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/shopping-fun.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
-      ) : stories.length > 0 ? (
+      ) : displayStories.length > 0 ? (
         <FlatList
-          data={stories}
+          data={displayStories}
           keyExtractor={item => item.$id || item.id}
           contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
           renderItem={({ item }) => (
@@ -427,12 +483,30 @@ const MiniStories = () => {
               style={{ minHeight: 100 }}
             >
               <Image
-                source={
-                  item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID
-                    ? { uri: `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${item.imageID}/view?project=${APPWRITE_PROJECT_ID}` }
-                    : require('@/assets/images/creative-writing.png')
-                }
+                source={(() => {
+                  if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+                    const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
+                    if (authenticatedUrl) {
+                      return { 
+                        uri: authenticatedUrl,
+                        cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+                      };
+                    }
+                  }
+                  return require('@/assets/images/creative-writing.png');
+                })()}
                 style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+                resizeMode="cover"
+                defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
+                fadeDuration={Platform.OS === 'android' ? 300 : 0}
+                onError={(error) => {
+                  console.log('Image loading error:', error.nativeEvent.error);
+                }}
+                onLoadStart={() => {
+                  if (Platform.OS === 'android') {
+                    // Optional: Add loading state handling for Android
+                  }
+                }}
               />
               <View className="flex-1 py-3 pr-2">
                 <View className="flex-row items-center mb-1">
@@ -469,7 +543,6 @@ const MiniStories = () => {
                   </View>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={28} color="#bbb" style={{ marginRight: 12 }} />
             </TouchableOpacity>
           )}
         />

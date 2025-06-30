@@ -9,8 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const { width } = Dimensions.get('window');
 
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID;
-const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID;
-const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID;
+const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID;
+const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID;
 const APPWRITE_CHAT_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAT_DATABASE_ID;
 const APPWRITE_ROOM_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROOM_COLLECTION_ID;
 
@@ -50,6 +50,7 @@ interface FriendDocument {
   friends: string[];
   pending: string[];
   request: string[];
+  status?: 'online' | 'offline';
 }
 
 export default function FriendsScreen() {
@@ -75,6 +76,8 @@ export default function FriendsScreen() {
     initializeFriendsSystem();
   }, []);
 
+
+
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -99,8 +102,8 @@ export default function FriendsScreen() {
       if (!APPWRITE_USER_DATABASE_ID || !APPWRITE_FRIEND_COLLECTION_ID || !APPWRITE_PROFILE_COLLECTION_ID) {
         const missingVars = [];
         if (!APPWRITE_USER_DATABASE_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID');
-        if (!APPWRITE_FRIEND_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_FRIEND_C0LLECTION_ID');
-        if (!APPWRITE_PROFILE_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_PROFILE_C0LLECTION_ID');
+            if (!APPWRITE_FRIEND_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID');
+    if (!APPWRITE_PROFILE_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID');
         
         throw new Error(`Missing environment variables: ${missingVars.join(', ')}`);
       }
@@ -155,7 +158,7 @@ export default function FriendsScreen() {
               username: friendDoc.username,
               name: friendDoc.name,
               avatar: friendDoc.avatar,
-              status: 'offline' // Default status, could be enhanced with real-time presence
+              status: friendDoc.status || 'offline' // Use actual status from friends collection
             });
           } catch (error) {
             console.error(`Failed to load friend ${friendId}:`, error);

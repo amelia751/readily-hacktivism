@@ -1,26 +1,42 @@
-import SmartDictionary from '@/components/smartDictionary';
 import { LEVELS } from '@/constants/levels';
-import { databases } from '@/lib/appwrite';
+import { databases, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
+import { SmartToken } from '@/utils/smartToken';
 import { generateStoryAudio, retrieveStoryAudio } from '@/utils/storyAudio';
 import { processSentence } from '@/utils/storySentence';
+import { CalculatedTokenData, getCurrentUserId } from '@/utils/tokenTracking';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Image, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const { height } = Dimensions.get('window');
 
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
-const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
+const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_COLLECTION_ID;
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 const TOKENS_PER_PAGE = 100;
+
+// Helper function to get authenticated image URL
+const getAuthenticatedImageUrl = (imageID: string) => {
+  try {
+    if (!APPWRITE_STORY_IMAGE_BUCKET_ID || !imageID) {
+      return null;
+    }
+    
+    // Use Appwrite's storage.getFileView() method for authenticated access
+    return storage.getFileView(APPWRITE_STORY_IMAGE_BUCKET_ID, imageID).toString();
+  } catch (error) {
+    console.error('Error getting authenticated image URL:', error);
+    return null;
+  }
+};
 
 // List of common punctuation in many languages
 const PUNCTUATION_SET = new Set([
@@ -30,8 +46,6 @@ const PUNCTUATION_SET = new Set([
 interface HighlightSettings {
   newWords: boolean;
   learningWords: boolean;
-  newWordColor: string;
-  learningWordColor: string;
 }
 
 function flattenTokens(sentences: any[]) {
@@ -69,6 +83,11 @@ const ReadStory = () => {
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
   const course: Course = courseRaw || {};
   const current_instruct = course.current_instruct || '';
+  const current_learn = course.current_learn || '';
+
+  // Add user ID state for token tracking
+  const [userId, setUserId] = useState<string>('');
+  const [recentTokenClicks, setRecentTokenClicks] = useState<CalculatedTokenData[]>([]);
 
   const [story, setStory] = useState<any>(null);
   const [sentences, setSentences] = useState<any[]>([]);
@@ -88,8 +107,6 @@ const ReadStory = () => {
   const [highlightSettings, setHighlightSettings] = useState<HighlightSettings>({
     newWords: true,
     learningWords: true,
-    newWordColor: '#3b82f6',
-    learningWordColor: '#f59e0b',
   });
   const [fontFamily, setFontFamily] = useState('System');
   const [fontSize, setFontSize] = useState(18);
@@ -133,7 +150,25 @@ const ReadStory = () => {
   const storyPlayer = useAudioPlayer(storyAudioUri ? { uri: storyAudioUri } : undefined);
   const storyAudioStatus = useAudioPlayerStatus(storyPlayer);
 
+  // Get current user ID for token tracking
+  useEffect(() => {
+    const loadUserId = async () => {
+      try {
+        const id = await getCurrentUserId();
+        setUserId(id);
+      } catch (error) {
+        console.error('Failed to get user ID:', error);
+      }
+    };
 
+    loadUserId();
+  }, []);
+
+  // Handle token click callback for learning progress
+  const handleTokenClickCallback = (tokenData: CalculatedTokenData) => {
+    setRecentTokenClicks(prev => [tokenData, ...prev.slice(0, 9)]); // Keep last 10 clicks
+    console.log('Token learning progress:', tokenData);
+  };
 
   // Handle story audio playback when URI is set
   useEffect(() => {
@@ -389,7 +424,7 @@ const ReadStory = () => {
         // 5. Check for image
         let imgUrl = null;
         if (storyDoc.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-          imgUrl = `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_STORY_IMAGE_BUCKET_ID}/files/${storyDoc.imageID}/view?project=${APPWRITE_PROJECT_ID}`;
+          imgUrl = getAuthenticatedImageUrl(storyDoc.imageID);
         }
         setImageUrl(imgUrl);
         // 6. Check for audio
@@ -554,7 +589,7 @@ const ReadStory = () => {
                 </TouchableOpacity>
               </View>
               {/* Line Spacing row */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
                 <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Line Spacing</Text>
                 <TouchableOpacity onPress={() => setLineSpacing(ls => Math.max(1, parseFloat((ls - 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>-</Text>
@@ -563,18 +598,6 @@ const ReadStory = () => {
                 <TouchableOpacity onPress={() => setLineSpacing(ls => Math.min(2, parseFloat((ls + 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>+</Text>
                 </TouchableOpacity>
-              </View>
-              {/* Highlight Color (New) row */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
-                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Highlight Color (New)</Text>
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#c7d6ff', marginRight: 8 }} />
-                <ChevronRight size={20} color="#bbb" />
-              </View>
-              {/* Highlight Color (Learning) row */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
-                <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Highlight Color (Learning)</Text>
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffe066', marginRight: 8 }} />
-                <ChevronRight size={20} color="#bbb" />
               </View>
             </View>
           ) : (
@@ -658,9 +681,32 @@ const ReadStory = () => {
       {/* Story Header Info */}
       <View style={styles.storyInfo}>
         {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.storyInfoImage} />
+          <Image 
+            source={{ 
+              uri: imageUrl,
+              cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+            }} 
+            style={styles.storyInfoImage} 
+            resizeMode="cover"
+            defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
+            fadeDuration={Platform.OS === 'android' ? 300 : 0}
+            onError={(error) => {
+              console.log('Story image loading error:', error.nativeEvent.error);
+              // Set imageUrl to null on error to show fallback
+              setImageUrl(null);
+            }}
+            onLoadStart={() => {
+              if (Platform.OS === 'android') {
+                // Optional: Add loading state handling for Android
+              }
+            }}
+          />
         ) : (
-          <View style={[styles.storyInfoImage, { backgroundColor: '#f3f4f6' }]} />
+          <Image 
+            source={require('@/assets/images/creative-writing.png')} 
+            style={styles.storyInfoImage} 
+            resizeMode="cover"
+          />
         )}
         <View style={styles.storyInfoContent}>
           <View style={styles.storyInfoHeader}>
@@ -858,10 +904,33 @@ const ReadStory = () => {
                   </React.Fragment>
                 );
               }
+
+              // Replace SmartDictionary with SmartToken
               return (
                 <React.Fragment key={`fragment-${item.key}`}>
                   <View key={item.key} style={{ marginVertical: fontSize * (lineSpacing - 1) / 2 }}>
-                    <SmartDictionary word={item.token} fontFamily={fontFamily} fontSize={fontSize} lineSpacing={lineSpacing} />
+                    {userId ? (
+                      <SmartToken 
+                        token={item.token}
+                        userId={userId}
+                        languageCode={current_learn}
+                        onTokenClick={handleTokenClickCallback}
+                        fontSize={fontSize}
+                        fontFamily={fontFamily}
+                        textStyle={{ lineHeight: fontSize * lineSpacing }}
+                      />
+                    ) : (
+                      <Text
+                        style={{
+                          fontSize,
+                          fontFamily: fontFamily === 'System' ? undefined : fontFamily,
+                          lineHeight: fontSize * lineSpacing,
+                          color: '#222'
+                        }}
+                      >
+                        {item.token}
+                      </Text>
+                    )}
                   </View>
                   {renderTranslation()}
                 </React.Fragment>
@@ -872,7 +941,8 @@ const ReadStory = () => {
       </ScrollView>
 
       {/* Navigation */}
-      <View className="flex-row items-center justify-center mb-2 mt-1">
+      <View className={`flex-row items-center justify-center mb-2 mt-1`} 
+            style={{ paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <TouchableOpacity
           className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
           disabled={page === 0}
@@ -1157,7 +1227,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#e5e7eb',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    paddingBottom: 40,
+    paddingBottom: Platform.OS === 'android' ? 64 : 40,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,

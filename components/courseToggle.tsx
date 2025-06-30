@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEARN_LANGUAGES } from '../constants/learnLanguages';
 import { useCourse, useSwitchCourse, useUser, useUserCourses } from '../lib/queries';
 import { useModalStore } from '../store/useModalStore';
@@ -80,7 +80,7 @@ export function CourseToggle() {
         >
           <View
             className="absolute left-0 right-0 bg-white py-4 px-2 flex-row items-center border-t border-b border-gray-200"
-            style={{ top: 100 }} // Position below header
+            style={{ top: Platform.OS === 'android' ? 60 : 105 }} // Position below header
           >
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {courseFlags.map(f => (

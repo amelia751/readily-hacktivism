@@ -98,18 +98,18 @@ export default function AddCourseModal({
                 </Text>
               </View>
             ) : (
-              <ScrollView className="max-h-[580px]" showsVerticalScrollIndicator={false}>
+            <ScrollView className="max-h-[580px]" showsVerticalScrollIndicator={false}>
                 {availableLanguages.map(lang => (
-                  <TouchableOpacity
-                    key={lang.code}
-                    className={`flex-row items-center border rounded-xl px-4 py-3 mb-3 ${learnLang === lang.code ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
-                    onPress={() => setLearnLang(lang.code)}
-                  >
-                    <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
-                    <Text className="text-[17px]">{t(lang.label)}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+                <TouchableOpacity
+                  key={lang.code}
+                  className={`flex-row items-center border rounded-xl px-4 py-3 mb-3 ${learnLang === lang.code ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
+                  onPress={() => setLearnLang(lang.code)}
+                >
+                  <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
+                  <Text className="text-[17px]">{t(lang.label)}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
             )}
           </View>
           <TouchableOpacity

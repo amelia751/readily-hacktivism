@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React from 'react';
-import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, SafeAreaView, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -9,7 +9,7 @@ export default function GetStarted() {
   const router = useRouter();
 
   return (
-    <View className="flex-1 justify-between items-center bg-white pt-16 pb-10">
+    <SafeAreaView className="flex-1 justify-between items-center bg-white pt-16 pb-10">
       {/* Tagline */}
       <View className="w-full items-center mt-20">
         <Text className="text-[27px] font-bold mb-2 text-center">We're so glad you chose us</Text>
@@ -32,6 +32,6 @@ export default function GetStarted() {
       >
         <Text className="text-white text-[20px] font-bold text-center">Let's do this!</Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 } 

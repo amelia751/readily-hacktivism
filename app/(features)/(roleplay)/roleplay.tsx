@@ -1,27 +1,194 @@
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
+import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
-import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, APPWRITE_RESOURCE_DATABASE_ID, databases } from '@/lib/appwrite';
+import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, storage } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
-import { processSentence } from '@/utils/storySentence';
+import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React, { useEffect, useState } from 'react';
-import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Bot, MessageCircle, Trash2, Volume2 } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, FlatList, Image, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
+import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SCENARIO_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
-const APPWRITE_SCENARIO_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SCENARIO_COLLECTION_ID;
+const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
+const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
+const APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID;
+const APPWRITE_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_MESSAGE_COLLECTION_ID;
+const APPWRITE_CHAT_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAT_DATABASE_ID;
+
+interface SavedPhrase {
+  id: string;
+  text: string;
+  translation: string;
+  timestamp: string;
+  source: 'roleplay' | 'chat';
+  scenario_name?: string;
+  friend_name?: string;
+  audioID?: string[];
+}
+
+// Function to get authenticated image URL for scenario images
+const getAuthenticatedScenarioImageUrl = (imageID: string) => {
+  if (!APPWRITE_SCENARIO_IMAGE_BUCKET_ID || !imageID) {
+    return null;
+  }
+  
+  return storage.getFileView(APPWRITE_SCENARIO_IMAGE_BUCKET_ID, imageID).toString();
+};
+
+// Separate component for saved phrase items to handle state properly
+const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoading }: { 
+  item: SavedPhrase; 
+  onDelete: (phrase: SavedPhrase) => void; 
+  onAudioPress: (phraseId: string, audioIds: string[]) => void; 
+  audioStatus: any;
+  audioLoading: boolean;
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isRevealed, setIsRevealed] = useState(false);
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    { useNativeDriver: true }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationX } = event.nativeEvent;
+      
+      if (translationX < -80) {
+        // Swipe left to reveal delete button
+        setIsRevealed(true);
+        Animated.spring(translateX, {
+          toValue: -80,
+          useNativeDriver: true,
+        }).start();
+      } else if (translationX > 20 && isRevealed) {
+        // Swipe right to hide delete button
+        setIsRevealed(false);
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        // Snap back to current state
+        Animated.spring(translateX, {
+          toValue: isRevealed ? -80 : 0,
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+  };
+
+  return (
+    <View style={{ position: 'relative', marginHorizontal: 16, marginVertical: 4 }}>
+      {/* Delete button background */}
+      {isRevealed && (
+        <View className="absolute right-1 top-0 bottom-0 w-20 bg-red-500 rounded-xl justify-center items-center z-10 ml-0.5">
+          <TouchableOpacity
+            onPress={() => onDelete(item)}
+            className="w-full h-full justify-center items-center"
+          >
+            <Trash2 size={24} color="white" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Main content */}
+      <PanGestureHandler
+        onGestureEvent={onGestureEvent}
+        onHandlerStateChange={onHandlerStateChange}
+      >
+        <Animated.View 
+          style={{ 
+            transform: [{ translateX }], 
+            backgroundColor: 'white',
+            borderRadius: 12,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.1,
+            shadowRadius: 2,
+            elevation: 2,
+            zIndex: 2
+          }}
+        >
+          <View style={{ padding: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+              <View style={{ flex: 1 }}>
+                {/* Main text should be the Chinese/learning language */}
+                <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: '#111827', marginBottom: 4 }}>
+                  {item.text}
+                </Text>
+                {/* Translation should be the English/instruction language */}
+                <Text style={{ fontSize: 14, fontFamily: 'Inter-Regular', color: '#6b7280', fontStyle: 'italic' }}>
+                  {item.translation}
+                </Text>
+              </View>
+              {/* Voice button */}
+              <TouchableOpacity
+                onPress={() => onAudioPress(item.id, item.audioID || [])}
+                style={{
+                  padding: 8,
+                  backgroundColor: '#f9fafb',
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: '#e5e7eb',
+                  ...(audioStatus?.playing && {
+                    backgroundColor: '#ede9fe',
+                    borderColor: '#6366f1',
+                  })
+                }}
+                disabled={audioLoading}
+                accessible={true}
+                accessibilityLabel="Play pronunciation"
+              >
+                {audioLoading ? (
+                  <ActivityIndicator size="small" color="#6b7280" />
+                ) : (
+                  <Volume2 
+                    size={20} 
+                    color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                    strokeWidth={2} 
+                  />
+                )}
+              </TouchableOpacity>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {item.source === 'roleplay' ? (
+                  <Bot size={14} color="#6b7280" strokeWidth={2} style={{ marginRight: 6 }} />
+                ) : (
+                  <MessageCircle size={14} color="#6b7280" strokeWidth={2} style={{ marginRight: 6 }} />
+                )}
+                <Text style={{ fontSize: 12, fontFamily: 'Inter-Regular', color: '#9ca3af' }}>
+                  {item.source === 'roleplay' ? (item.scenario_name || 'Roleplay') : (item.friend_name || 'Chat')}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 12, fontFamily: 'Inter-Regular', color: '#9ca3af' }}>
+                {item.timestamp}
+              </Text>
+            </View>
+          </View>
+        </Animated.View>
+      </PanGestureHandler>
+    </View>
+  );
+};
 
 const Roleplay = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [activeTab, setActiveTab] = useState<'explore' | 'your'>('explore');
+  const [activeTab, setActiveTab] = useState<'explore' | 'your' | 'saved'>('explore');
   const [search, setSearch] = useState('');
   const [yourScenarios, setYourScenarios] = useState<any[]>([]);
   const [userId, setUserId] = useState<string>('');
@@ -31,6 +198,30 @@ const Roleplay = () => {
   const [exploreLoading, setExploreLoading] = useState(false);
   const [yourPage, setYourPage] = useState(0);
   const [yourTotal, setYourTotal] = useState(0);
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [savedPhrases, setSavedPhrases] = useState<SavedPhrase[]>([]);
+  const [savedPhrasesLoading, setSavedPhrasesLoading] = useState(false);
+  // Audio playback state
+  const [audioUris, setAudioUris] = useState<{ [key: string]: string }>({});
+  const [audioLoading, setAudioLoading] = useState(false);
+  const player = useAudioPlayer();
+  const status = useAudioPlayerStatus(player);
+  
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    type: 'info' | 'success' | 'warning' | 'error';
+    title: string;
+    text: string;
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    confirmText?: string;
+    cancelText?: string;
+  }>({
+    visible: false,
+    type: 'info',
+    title: '',
+    text: '',
+  });
   const router = useRouter();
 
   // Language toggle state
@@ -41,13 +232,6 @@ const Roleplay = () => {
   const instructLang = NATIVE_LANGUAGES.find(l => l.code === current_instruct);
   const learnLang = LEARN_LANGUAGES.find(l => l.code === current_learn);
   const [showLearn, setShowLearn] = useState(true);
-  const [selectedLevel, setSelectedLevel] = useState(-1); // -1 means "All"
-  const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  
-  // Translation states
-  const [translatedScenarios, setTranslatedScenarios] = useState<{[key: string]: {name?: string, description?: string}}>({});
-  const [translationCache, setTranslationCache] = useState<Map<string, any>>(new Map());
-  const [isTranslating, setIsTranslating] = useState(false);
 
   // Helper function to determine font size based on language
   const getScenarioFontSizes = (language: string) => {
@@ -65,6 +249,24 @@ const Roleplay = () => {
     return text.replace(/[.!?。！？]*$/, '');
   };
 
+  // Helper function to extract translation for specific language from array
+  const getTranslation = (translateArray: string[], languageCode: string): string => {
+    if (!translateArray || !Array.isArray(translateArray)) return '';
+    const translation = translateArray.find(t => t.startsWith(`${languageCode}:`));
+    return translation ? translation.substring(languageCode.length + 1) : '';
+  };
+
+  // Helper function to get all unique tags from scenarios
+  const getAllTags = (scenarios: any[]): string[] => {
+    const allTags = new Set<string>();
+    scenarios.forEach(scenario => {
+      if (scenario.tags && Array.isArray(scenario.tags)) {
+        scenario.tags.forEach((tag: string) => allTags.add(tag));
+      }
+    });
+    return Array.from(allTags).sort();
+  };
+
   // Get current user info on mount
   useEffect(() => {
     (async () => {
@@ -79,29 +281,26 @@ const Roleplay = () => {
 
   // Fetch explore scenarios when tab is 'explore'
   useEffect(() => {
-    if (activeTab === 'explore' && APPWRITE_SCENARIO_COLLECTION_ID && !exploreLoading) {
+    if (activeTab === 'explore' && APPWRITE_ROLEPLAY_COLLECTION_ID && !exploreLoading) {
       setExploreLoading(true);
       (async () => {
         try {
           const queries = [
+            Query.equal('private', false), // Only public scenarios
             Query.orderDesc('$createdAt'),
             Query.offset(explorePage * 10),
             Query.limit(10),
           ];
           
-          // Only add level filter if not "All" (selectedLevel !== -1)
-          if (selectedLevel !== -1) {
-            queries.push(Query.equal('level', selectedLevel));
-          }
-          
           const res = await databases.listDocuments(
-            APPWRITE_RESOURCE_DATABASE_ID,
-            APPWRITE_SCENARIO_COLLECTION_ID,
+            APPWRITE_RESOURCE_DATABASE_ID!,
+            APPWRITE_ROLEPLAY_COLLECTION_ID,
             queries
           );
           setExploreScenarios(res.documents);
           setExploreTotal(res.total);
         } catch (err) {
+          console.error('Failed to fetch explore scenarios:', err);
           setExploreScenarios([]);
           setExploreTotal(0);
         } finally {
@@ -109,11 +308,11 @@ const Roleplay = () => {
         }
       })();
     }
-  }, [activeTab, explorePage, selectedLevel]);
+  }, [activeTab, explorePage]);
 
   // Fetch user's scenarios when tab is 'your' and userId is available
   useEffect(() => {
-    if (activeTab === 'your' && userId && APPWRITE_SCENARIO_COLLECTION_ID) {
+    if (activeTab === 'your' && userId && APPWRITE_ROLEPLAY_COLLECTION_ID) {
       (async () => {
         try {
           const queries = [
@@ -121,138 +320,347 @@ const Roleplay = () => {
             Query.orderDesc('$createdAt'),
           ];
           
-          // Only add level filter if not "All" (selectedLevel !== -1)
-          if (selectedLevel !== -1) {
-            queries.push(Query.equal('level', selectedLevel));
-          }
-          
           const res = await databases.listDocuments(
-            APPWRITE_RESOURCE_DATABASE_ID,
-            APPWRITE_SCENARIO_COLLECTION_ID,
+            APPWRITE_RESOURCE_DATABASE_ID!,
+            APPWRITE_ROLEPLAY_COLLECTION_ID,
             queries
           );
           setYourScenarios(res.documents);
           setYourTotal(res.total);
         } catch (err) {
+          console.error('Failed to fetch user scenarios:', err);
           setYourScenarios([]);
           setYourTotal(0);
         }
       })();
     }
-  }, [activeTab, userId, selectedLevel]);
+  }, [activeTab, userId]);
 
-  // Batch translation function to reduce database calls
-  const batchTranslateScenarios = async (scenariosToTranslate: any[]) => {
-    if (!current_instruct || isTranslating || scenariosToTranslate.length === 0) return;
+  // Fetch saved phrases when tab is 'saved' or when languages change
+  useEffect(() => {
+    if (activeTab === 'saved' && userId && !savedPhrasesLoading && current_instruct && current_learn) {
+      loadSavedPhrases();
+    }
+  }, [activeTab, userId, current_instruct, current_learn]);
+
+  const loadSavedPhrases = async () => {
+    if (!userId) return;
     
-    setIsTranslating(true);
-    
+    setSavedPhrasesLoading(true);
     try {
-      const translations: {[key: string]: {name?: string, description?: string}} = {};
+      const phrases: SavedPhrase[] = [];
       
-      // Process all unique sentences at once
-      const uniqueSentences = new Set<string>();
-      const sentenceMap = new Map<string, { scenarioId: string, type: 'name' | 'description' }[]>();
-      
-      scenariosToTranslate.forEach(scenario => {
-        const scenarioId = scenario.$id || scenario.id;
-        
-        // Skip if already translated
-        if (translatedScenarios[scenarioId]) return;
-        
-        if (scenario.name) {
-          const cacheKey = `${scenario.language}-${scenario.name}`;
-          if (translationCache.has(cacheKey)) {
-            // Use cached translation
-            const cached = translationCache.get(cacheKey);
-            if (!translations[scenarioId]) translations[scenarioId] = {};
-            translations[scenarioId].name = cached.translations?.[current_instruct];
-          } else {
-            uniqueSentences.add(scenario.name);
-            if (!sentenceMap.has(scenario.name)) {
-              sentenceMap.set(scenario.name, []);
+      // Fetch saved roleplay messages
+      if (APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID) {
+        const roleplayResponse = await databases.listDocuments(
+          APPWRITE_RESOURCE_DATABASE_ID!,
+          APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
+          [
+            Query.equal('saved', true),
+            Query.orderDesc('$createdAt'),
+            Query.limit(100)
+          ]
+        );
+
+        for (const doc of roleplayResponse.documents) {
+          // Get scenario name for context
+          let scenarioName = 'Roleplay';
+          try {
+            if (doc.scenarioID) {
+              const scenarioResponse = await databases.getDocument(
+                APPWRITE_RESOURCE_DATABASE_ID!,
+                APPWRITE_ROLEPLAY_COLLECTION_ID!,
+                doc.scenarioID
+              );
+              
+              // Use the current instruction language for scenario name display
+              scenarioName = getTranslation(scenarioResponse.scenario_translate, current_instruct) || 
+                            scenarioResponse.scenario || 
+                            'Roleplay';
             }
-            sentenceMap.get(scenario.name)!.push({ scenarioId, type: 'name' });
+          } catch (error) {
+            console.error('Failed to fetch scenario name:', error);
+            scenarioName = 'Roleplay';
           }
-        }
-        
-        if (scenario.description) {
-          const cacheKey = `${scenario.language}-${scenario.description}`;
-          if (translationCache.has(cacheKey)) {
-            // Use cached translation
-            const cached = translationCache.get(cacheKey);
-            if (!translations[scenarioId]) translations[scenarioId] = {};
-            translations[scenarioId].description = cached.translations?.[current_instruct];
-          } else {
-            uniqueSentences.add(scenario.description);
-            if (!sentenceMap.has(scenario.description)) {
-              sentenceMap.set(scenario.description, []);
+
+          // Get translation for current language
+          const findByLanguage = (array: string[], language: string) => {
+            if (!Array.isArray(array)) return null;
+            const item = array.find(item => item.startsWith(`${language}:`));
+            return item ? item.split(':').slice(1).join(':') : null;
+          };
+
+          const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
+          const existingAudioIDs = Array.isArray(doc.audioID) ? doc.audioID : [];
+          
+          // Get both language versions
+          const instructTranslation = findByLanguage(existingTranslations, current_instruct);
+          const learnTranslation = findByLanguage(existingTranslations, current_learn);
+          
+          // Determine which is the original and which is the translation
+          let originalText = doc.message;
+          let translatedText = instructTranslation || doc.message;
+          
+          // If we have both translations, determine the correct assignment
+          if (instructTranslation && learnTranslation) {
+            // If doc.message matches the instruction language translation, 
+            // then the original was in learning language
+            if (doc.message === instructTranslation) {
+              originalText = learnTranslation;
+              translatedText = instructTranslation;
+            } else {
+              // Otherwise, assume doc.message is in learning language
+              originalText = doc.message;
+              translatedText = instructTranslation;
             }
-            sentenceMap.get(scenario.description)!.push({ scenarioId, type: 'description' });
+          } else if (learnTranslation) {
+            // If we only have learn translation, use it as original
+            originalText = learnTranslation;
+            translatedText = doc.message;
           }
+
+          phrases.push({
+            id: doc.$id,
+            text: originalText, // This should be the Chinese/learning language text
+            translation: translatedText, // This should be the English/instruction language text
+            timestamp: new Date(doc.$createdAt).toLocaleDateString(),
+            source: 'roleplay',
+            scenario_name: scenarioName,
+            audioID: existingAudioIDs
+          });
         }
-      });
-      
-      // Process unique sentences
-      for (const sentence of uniqueSentences) {
-        try {
-          const scenario = scenariosToTranslate.find(s => s.name === sentence || s.description === sentence);
-          if (!scenario) continue;
+      }
+
+      // Fetch saved chat messages
+      if (APPWRITE_MESSAGE_COLLECTION_ID && APPWRITE_CHAT_DATABASE_ID) {
+        const chatResponse = await databases.listDocuments(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_MESSAGE_COLLECTION_ID,
+          [
+            Query.equal('saved', true),
+            Query.orderDesc('$createdAt'),
+            Query.limit(100)
+          ]
+        );
+
+        for (const doc of chatResponse.documents) {
+          // Get friend name for context
+          let friendName = 'Chat';
+          try {
+            // This would need to be implemented based on your friend/room structure
+            friendName = 'Chat'; // Placeholder for now
+          } catch (error) {
+            console.error('Failed to fetch friend name:', error);
+          }
+
+          // Get translation for current language
+          const findByLanguage = (array: string[], language: string) => {
+            if (!Array.isArray(array)) return null;
+            const item = array.find(item => item.startsWith(`${language}:`));
+            return item ? item.split(':').slice(1).join(':') : null;
+          };
+
+          const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
           
-          const processed = await processSentence({
-            sentence,
-            language: scenario.language,
+          // Get both language versions
+          const instructTranslation = findByLanguage(existingTranslations, current_instruct);
+          const learnTranslation = findByLanguage(existingTranslations, current_learn);
+          
+          // Determine which is the original and which is the translation
+          let originalText = doc.message;
+          let translatedText = instructTranslation || doc.message;
+          
+          // If we have both translations, determine the correct assignment
+          if (instructTranslation && learnTranslation) {
+            // If doc.message matches the instruction language translation, 
+            // then the original was in learning language
+            if (doc.message === instructTranslation) {
+              originalText = learnTranslation;
+              translatedText = instructTranslation;
+            } else {
+              // Otherwise, assume doc.message is in learning language
+              originalText = doc.message;
+              translatedText = instructTranslation;
+            }
+          } else if (learnTranslation) {
+            // If we only have learn translation, use it as original
+            originalText = learnTranslation;
+            translatedText = doc.message;
+          }
+
+          phrases.push({
+            id: doc.$id,
+            text: originalText, // This should be the Chinese/learning language text
+            translation: translatedText, // This should be the English/instruction language text
+            timestamp: new Date(doc.$createdAt).toLocaleDateString(),
+            source: 'chat',
+            friend_name: friendName,
+            audioID: Array.isArray(doc.audioID) ? doc.audioID : []
           });
-          
-          // Cache the result
-          const cacheKey = `${scenario.language}-${sentence}`;
-          setTranslationCache(prev => new Map(prev.set(cacheKey, processed)));
-          
-          // Apply to all scenarios using this sentence
-          const mappings = sentenceMap.get(sentence) || [];
-          mappings.forEach(({ scenarioId, type }) => {
-            if (!translations[scenarioId]) translations[scenarioId] = {};
-            translations[scenarioId][type] = processed.translations?.[current_instruct];
-          });
-        } catch (error) {
-          console.error('Error translating sentence:', sentence, error);
         }
       }
       
-      // Update state with all translations at once
-      setTranslatedScenarios(prev => ({
-        ...prev,
-        ...translations
-      }));
+      // Sort by timestamp (most recent first)
+      phrases.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      setSavedPhrases(phrases);
     } catch (error) {
-      console.error('Error in batch translation:', error);
+      console.error('Failed to load saved phrases:', error);
+      setSavedPhrases([]);
     } finally {
-      setIsTranslating(false);
+      setSavedPhrasesLoading(false);
+    }
+  };
+
+  const handleDeleteSavedPhrase = async (phrase: SavedPhrase) => {
+    try {
+      // Update database
+      const databaseId = phrase.source === 'roleplay' ? APPWRITE_RESOURCE_DATABASE_ID! : APPWRITE_CHAT_DATABASE_ID!;
+      const collectionId = phrase.source === 'roleplay' ? APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID! : APPWRITE_MESSAGE_COLLECTION_ID!;
+
+      await withRetry(async () => {
+        await databases.updateDocument(
+          databaseId,
+          collectionId,
+          phrase.id,
+          {
+            saved: false
+          }
+        );
+      }, retryConfig.database);
+
+      // Update UI
+      setSavedPhrases(prev => prev.filter(p => p.id !== phrase.id));
+      console.log(`Removed saved phrase: ${phrase.id}`);
+    } catch (error) {
+      console.error('Failed to delete saved phrase:', error);
+    }
+  };
+
+  const showDeleteConfirmation = (phrase: SavedPhrase) => {
+    setAlertConfig({
+      visible: true,
+      type: 'warning',
+      title: 'Delete Saved Phrase',
+      text: 'Are you sure you want to delete this saved phrase? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      onConfirm: () => {
+        handleDeleteSavedPhrase(phrase);
+        setAlertConfig(prev => ({ ...prev, visible: false }));
+      },
+      onCancel: () => {
+        setAlertConfig(prev => ({ ...prev, visible: false }));
+      }
+    });
+  };
+
+  const renderSavedPhrase = ({ item }: { item: SavedPhrase }) => {
+    return <SavedPhraseItem item={item} onDelete={showDeleteConfirmation} onAudioPress={playAudio} audioStatus={status} audioLoading={audioLoading} />;
+  };
+
+  // Audio playback function
+  const playAudio = async (phraseId: string, audioIds: string[]) => {
+    try {
+      if (audioLoading) return; // Prevent multiple simultaneous audio requests
+      
+      const audioId = audioIds.find(id => id.startsWith(`${current_learn}:`))?.substring(current_learn.length + 1);
+      if (!audioId || !APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID) return;
+
+      setAudioLoading(true);
+
+      // Check if audio is already cached locally
+      let localAudioFile = audioUris[audioId];
+      
+      if (!localAudioFile) {
+        // Download audio from storage
+        localAudioFile = (FileSystem.cacheDirectory || '') + `${audioId}.mp3`;
+        
+        try {
+          await withRetry(async () => {
+            const fileUrl = storage.getFileView(APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID, audioId).toString();
+            const downloadResult = await FileSystem.downloadAsync(fileUrl, localAudioFile);
+            
+            if (downloadResult.status !== 200) {
+              throw new Error(`Download failed with status: ${downloadResult.status}`);
+            }
+            
+            setAudioUris(prev => ({ ...prev, [audioId]: localAudioFile }));
+          }, {
+            maxAttempts: 3,
+            delay: 1000,
+            backoff: true,
+            onRetry: (attempt: number, error: any) => {
+              console.log(`🔄 [AUDIO RETRY] Download attempt ${attempt} failed:`, error);
+            }
+          });
+        } catch (downloadError) {
+          console.error('Failed to download audio after retries:', downloadError);
+          setAudioLoading(false);
+          return;
+        }
+      }
+
+      // Play audio
+      player.replace({ uri: localAudioFile });
+      await player.play();
+
+    } catch (error) {
+      console.error('Failed to play audio:', error);
+      setAudioLoading(false);
+    } finally {
+      setAudioLoading(false);
     }
   };
 
   // Current scenarios to display
   const scenarios = activeTab === 'explore' ? exploreScenarios : yourScenarios;
 
-  // Handle translation when language toggle changes (optimized)
-  useEffect(() => {
-    if (showLearn && current_instruct && scenarios.length > 0) {
-      // Filter scenarios that need translation
-      const scenariosToTranslate = scenarios.filter(scenario => 
-        !translatedScenarios[scenario.$id || scenario.id] && 
-        (scenario.name || scenario.description)
-      );
+  // Filter scenarios based on search and selected tag
+  const filteredScenarios = scenarios.filter(scenario => {
+    // Search filter
+    const searchTerm = search.toLowerCase();
+    
+    if (searchTerm) {
+      // Get scenario name in both languages
+      const scenarioNameEn = scenario.scenario || '';
+      const scenarioNameLearn = getTranslation(scenario.scenario_translate, current_learn) || '';
+      const scenarioNameInstruct = getTranslation(scenario.scenario_translate, current_instruct) || '';
       
-      if (scenariosToTranslate.length > 0) {
-        batchTranslateScenarios(scenariosToTranslate);
-      }
-    } else {
-      // Clear translations when showLearn is false (showing original language)
-      setTranslatedScenarios({});
+      // Get roles in both languages
+      const yourRoleEn = scenario.your_role || '';
+      const yourRoleLearn = getTranslation(scenario.your_role_translate, current_learn) || '';
+      const yourRoleInstruct = getTranslation(scenario.your_role_translate, current_instruct) || '';
+      
+      const botRoleEn = scenario.bot_role || '';
+      const botRoleLearn = getTranslation(scenario.bot_role_translate, current_learn) || '';
+      const botRoleInstruct = getTranslation(scenario.bot_role_translate, current_instruct) || '';
+
+      // Search in all language variants
+      const matchesSearch = 
+        scenarioNameEn.toLowerCase().includes(searchTerm) ||
+        scenarioNameLearn.toLowerCase().includes(searchTerm) ||
+        scenarioNameInstruct.toLowerCase().includes(searchTerm) ||
+        yourRoleEn.toLowerCase().includes(searchTerm) ||
+        yourRoleLearn.toLowerCase().includes(searchTerm) ||
+        yourRoleInstruct.toLowerCase().includes(searchTerm) ||
+        botRoleEn.toLowerCase().includes(searchTerm) ||
+        botRoleLearn.toLowerCase().includes(searchTerm) ||
+        botRoleInstruct.toLowerCase().includes(searchTerm);
+
+      if (!matchesSearch) return false;
     }
-  }, [showLearn, current_instruct, scenarios]);
+
+    // Tag filter
+    const matchesTag = !selectedTag || (scenario.tags && scenario.tags.includes(selectedTag));
+
+    return matchesTag;
+  });
+
+  // Get all available tags for the filter
+  const availableTags = getAllTags(scenarios);
 
   return (
+    <GestureHandlerRootView className="flex-1">
     <View className="flex-1 bg-white">
       <SecondaryHeader
         icon={require('@/assets/features/roleplay.png')}
@@ -274,10 +682,19 @@ const Roleplay = () => {
         >
           <Text className={`text-base font-semibold ${activeTab === 'your' ? 'text-indigo-600' : 'text-gray-400'}`}>Your Scenes</Text>
         </TouchableOpacity>
+          <TouchableOpacity
+            className={`flex-1 items-center ${activeTab === 'saved' ? 'border-b-2 border-indigo-600' : ''} py-2`}
+            onPress={() => setActiveTab('saved')}
+          >
+            <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>Saved Phrases</Text>
+          </TouchableOpacity>
       </View>
-      {/* Language toggle, level dropdown, search */}
+        {/* Language toggle and search */}
+        {activeTab !== 'saved' && (
       <View className="flex-row items-center mt-6 mx-6">
-        <Text className="text-2xl font-bold mr-3">{activeTab === 'explore' ? 'Explore Scenes' : 'Your Scenes'}</Text>
+            <Text className="text-2xl font-bold mr-3">
+              {activeTab === 'explore' ? 'Explore Scenes' : activeTab === 'your' ? 'Your Scenes' : 'Saved Phrases'}
+            </Text>
         {/* Language toggle */}
         <TouchableOpacity
           className="mr-3"
@@ -319,46 +736,22 @@ const Roleplay = () => {
             </View>
         </View>
         </TouchableOpacity>
-        <View className="ml-auto relative">
-          <TouchableOpacity className="border border-gray-300 rounded px-3 py-1 flex-row items-center" onPress={() => setShowLevelDropdown(v => !v)}>
-            <Text className="font-semibold text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
-            <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#888" style={{ marginLeft: 4 }} />
-          </TouchableOpacity>
-          {showLevelDropdown && (
-            <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-              <TouchableOpacity
-                key="all"
-                className={`px-4 py-2 ${selectedLevel === -1 ? 'bg-indigo-50' : ''}`}
-                onPress={() => {
-                  setSelectedLevel(-1);
-                  setShowLevelDropdown(false);
-                  setExplorePage(0);
-                  setYourPage(0);
-                }}
-              >
-                <Text className="text-base"> </Text>
-              </TouchableOpacity>
-              {LEVELS.map((lvl, idx) => (
-                <TouchableOpacity
-                  key={lvl}
-                  className={`px-4 py-2 ${selectedLevel === idx ? 'bg-indigo-50' : ''}`}
-                  onPress={() => {
-                    setSelectedLevel(idx);
-                    setShowLevelDropdown(false);
-                    setExplorePage(0);
-                    setYourPage(0);
-                  }}
-                >
-                  <Text className="text-base">{lvl.slice(0, 2)}</Text>
-                </TouchableOpacity>
-              ))}
+
             </View>
           )}
+
+        {/* Saved Phrases Header */}
+        {activeTab === 'saved' && (
+          <View className="mt-6 mx-6">
+            <Text className="text-2xl font-bold">Saved Phrases</Text>
         </View>
-      </View>
+        )}
+        
       {/* Search bar */}
+        {activeTab !== 'saved' && (
       <View className="mx-6 mt-4 mb-2">
-        <View className="flex-row items-center border border-gray-300 rounded-full px-4 py-3 bg-white" style={{ borderWidth: 1 }}>
+            <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
+                  style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
           <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
           <TextInput
             placeholder="Search"
@@ -366,9 +759,33 @@ const Roleplay = () => {
             onChangeText={setSearch}
             className="flex-1 text-base"
             placeholderTextColor="#bbb"
+                style={Platform.OS === 'android' ? {
+                  height: 30,
+                  paddingVertical: 0,
+                  textAlignVertical: 'center',
+                  includeFontPadding: false
+                } : {}}
           />
         </View>
       </View>
+        )}
+
+        {/* Tag filter - only show if a tag is selected */}
+        {activeTab !== 'saved' && selectedTag && (
+          <View className="mx-6 mb-2">
+            <View className="flex-row items-center">
+              <Text className="text-sm font-medium text-gray-600 mr-2">Tag</Text>
+              <TouchableOpacity
+                className="bg-black rounded px-3 py-1 flex-row items-center"
+                onPress={() => setSelectedTag('')}
+              >
+                <Text className="text-white text-sm font-medium mr-1">{selectedTag}</Text>
+                <Ionicons name="close" size={14} color="white" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
       {/* Create a scene button for 'Your Scenes' tab */}
       {activeTab === 'your' && (
         <View className="mx-6 mb-2">
@@ -382,68 +799,125 @@ const Roleplay = () => {
         </View>
       )}
       {/* Content */}
-      {exploreLoading && activeTab === 'explore' ? (
+        {activeTab === 'saved' ? (
+          savedPhrasesLoading ? (
+            <View className="flex-1 justify-center items-center">
+              <LottieView
+                source={require('@/assets/lottie/shopping-fun.json')}
+                autoPlay
+                loop
+                style={{ width: 120, height: 120 }}
+              />
+            </View>
+          ) : savedPhrases.length > 0 ? (
+            <FlatList
+              data={savedPhrases}
+              keyExtractor={item => item.id}
+              renderItem={renderSavedPhrase}
+              contentContainerStyle={{ paddingVertical: 8, paddingBottom: 100 }}
+              showsVerticalScrollIndicator={false}
+            />
+          ) : (
+            <View className="flex-1 justify-center items-center mb-20">
+              <LottieView
+                source={require('@/assets/lottie/empty-box.json')}
+                autoPlay
+                loop
+                style={{ width: 220, height: 220, marginBottom: 24 }}
+              />
+              <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+                No saved phrases yet
+              </Text>
+              <Text className="text-gray-600 text-base text-center max-w-xs">
+                Save phrases from conversations to review them later
+              </Text>
+            </View>
+          )
+        ) : exploreLoading && activeTab === 'explore' ? (
         <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/shopping-fun.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
-      ) : scenarios.length > 0 ? (
+        ) : filteredScenarios.length > 0 ? (
         <FlatList
-          data={scenarios}
+            data={filteredScenarios}
           keyExtractor={item => item.$id || item.id}
           contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
-          renderItem={({ item }) => (
+            renderItem={({ item }) => {
+              // When showLearn is true, show in instruction language (current_instruct)
+              // When showLearn is false, show in learning language (current_learn)
+              const currentLangCode = showLearn ? current_instruct : current_learn;
+              
+              const scenarioName = getTranslation(item.scenario_translate, currentLangCode) || item.scenario;
+              const yourRole = getTranslation(item.your_role_translate, currentLangCode) || item.your_role;
+              const botRole = getTranslation(item.bot_role_translate, currentLangCode) || item.bot_role;
+
+              return (
             <TouchableOpacity
               onPress={() => {
-                // TODO: Navigate to scenario chat
-                console.log('Navigate to scenario:', item.$id);
+                    router.push({
+                      pathname: '/(features)/(roleplay)/[chatID]',
+                      params: { chatID: item.$id }
+                    });
               }}
               activeOpacity={0.8}
               className="flex-row items-center border-b border-gray-100"
               style={{ minHeight: 100 }}
             >
               <Image
-                source={
-                  item.imageID && APPWRITE_SCENARIO_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID
-                    ? { uri: `${APPWRITE_PUBLIC_ENDPOINT}/storage/buckets/${APPWRITE_SCENARIO_IMAGE_BUCKET_ID}/files/${item.imageID}/view?project=${APPWRITE_PROJECT_ID}` }
-                    : require('@/assets/images/story-handler.png')
-                }
+                    source={(() => {
+                      if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+                        const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
+                        if (authenticatedUrl) {
+                          return { 
+                            uri: authenticatedUrl,
+                            cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+                          };
+                        }
+                      }
+                      return require('@/assets/images/interactive-chat.png');
+                    })()}
                 style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+                    resizeMode="cover"
+                    defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
+                    fadeDuration={Platform.OS === 'android' ? 300 : 0}
+                    onError={(error) => {
+                      console.log('Scenario image loading error:', error.nativeEvent.error);
+                    }}
+                    onLoadStart={() => {
+                      if (Platform.OS === 'android') {
+                        // Optional: Add loading state handling for Android
+                      }
+                    }}
               />
               <View className="flex-1 py-3 pr-2">
-                <View className="flex-row items-center mb-1">
-                  <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
-                    <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
-                  </View>
-                  <Text className={`font-bold text-gray-800 ${getScenarioFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}>
-                    {removeTrailingPunctuation(showLearn && translatedScenarios[item.$id || item.id]?.name 
-                      ? translatedScenarios[item.$id || item.id].name 
-                      : (item.name || 'Untitled'))}
-                  </Text>
-                </View>
-                <Text className={`text-gray-500 mb-2 ${getScenarioFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}>
-                  {showLearn && translatedScenarios[item.$id || item.id]?.description 
-                    ? translatedScenarios[item.$id || item.id].description 
-                    : item.description}
+                    <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
+                      {removeTrailingPunctuation(scenarioName)}
                 </Text>
                 <View className="flex-row items-center mt-0.5">
+                      <Ionicons name="person" size={16} color="#666" style={{ marginRight: 4 }} />
                   <Text className="text-gray-600 text-sm">
-                    You: {item.userRole || 'A customer ordering at Starbucks'}
+                        {yourRole}
                   </Text>
                 </View>
                 <View className="flex-row items-center mt-1">
+                  <Bot size={16} color="#666" strokeWidth={2} style={{ marginRight: 4 }} />
                   <Text className="text-gray-600 text-sm">
-                    Bot: {item.botRole || 'A Starbucks barista'}
+                    {botRole}
                   </Text>
                 </View>
                 <View className="flex-row items-center mt-2">
-                  {item.tags && item.tags.map((tag: string, index: number) => (
-                    <View key={index} className="bg-gray-100 rounded-full px-2 py-1 mr-2">
+                      {item.tags && item.tags.slice(0, 3).map((tag: string, index: number) => (
+                        <TouchableOpacity 
+                          key={index} 
+                          className="bg-gray-100 rounded px-2 py-1 mr-2"
+                          onPress={() => setSelectedTag(tag)}
+                        >
                       <Text className="text-gray-600 text-xs">{tag}</Text>
-                    </View>
+                        </TouchableOpacity>
                   ))}
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={28} color="#bbb" style={{ marginRight: 12 }} />
             </TouchableOpacity>
-          )}
+              );
+            }}
         />
       ) : (
         <View className="flex-1 justify-center items-center mb-20">
@@ -485,37 +959,29 @@ const Roleplay = () => {
           </TouchableOpacity>
         </View>
       )}
-      {/* Pagination for Your Scenes */}
-      {activeTab === 'your' && (
-        <View className="flex-row items-center justify-center mb-10 mt-1">
-          <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
-            disabled={yourPage === 0}
-            onPress={() => setYourPage(p => Math.max(0, p - 1))}
-          >
-            <Ionicons name="chevron-back" size={20} color={yourPage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-            <Text className={`text-base font-semibold ${yourPage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
-          </TouchableOpacity>
-          <Text className="text-base text-gray-700 font-medium mx-2">
-            Page {yourTotal === 0 ? 1 : yourPage + 1} of {Math.max(1, Math.ceil(yourTotal / 10))}
-          </Text>
-          <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
-            disabled={(yourPage + 1) * 10 >= yourTotal}
-            onPress={() => setYourPage(p => p + 1)}
-          >
-            <Text className={`text-base font-semibold ${(yourPage + 1) * 10 >= yourTotal ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
-            <Ionicons name="chevron-forward" size={20} color={(yourPage + 1) * 10 >= yourTotal ? '#eee' : '#6366f1'} />
-          </TouchableOpacity>
-        </View>
-      )}
+
       <Drawer
         visible={drawerVisible}
         onClose={() => setDrawerVisible(false)}
         onNavigate={() => setDrawerVisible(false)}
         username="@impossibleSunrise"
       />
+
+        {/* Custom Alert */}
+        <CustomAlert
+          visible={alertConfig.visible}
+          type={alertConfig.type}
+          title={alertConfig.title}
+          text={alertConfig.text}
+          showCancel={true}
+          onClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
+          onConfirm={alertConfig.onConfirm}
+          onCancel={alertConfig.onCancel}
+          confirmText={alertConfig.confirmText}
+          cancelText={alertConfig.cancelText}
+        />
     </View>
+    </GestureHandlerRootView>
   );
 };
 

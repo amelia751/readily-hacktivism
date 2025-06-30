@@ -1,0 +1,25 @@
+{
+  "lessonId": "lesson-001",
+  "title": "Lesson complete!",
+  "completedAt": "2024-01-15T10:30:00Z",
+  "stats": {
+    "totalXP": 25,
+    "accuracy": 94,
+    "timeSpent": "3:34"
+  },
+  "performance": {
+    "correct": 17,
+    "total": 18,
+    "streak": 5
+  },
+  "rewards": {
+    "xpEarned": 25,
+    "badgesUnlocked": [],
+    "levelUp": false
+  },
+  "nextLesson": {
+    "id": "lesson-002",
+    "title": "Numbers and Counting",
+    "difficulty": "beginner"
+  }
+} 

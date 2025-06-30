@@ -1,10 +1,12 @@
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import {
-    APPWRITE_USAGE_AUDIO_BUCKET_ID,
-    fetchWithJwt,
-    getUsageEntry,
-    saveUsageToAppwrite,
-    storage
+  APPWRITE_USAGE_AUDIO_BUCKET_ID,
+  arrayToTranslations,
+  fetchWithJwt,
+  getUsageEntry,
+  saveUsageToAppwrite,
+  storage,
+  updateUsageTranslations
 } from '@/lib/appwrite';
 import * as FileSystem from 'expo-file-system';
 import uuid from 'react-native-uuid';
@@ -27,7 +29,8 @@ function isValidSentenceJson(json: any) {
     typeof json.sentence === 'string' &&
     typeof json.language === 'string' &&
     Array.isArray(json.tokens) &&
-    typeof json.translation === 'string'
+    json.translations && 
+    typeof json.translations === 'object'
   );
 }
 
@@ -87,74 +90,33 @@ export async function processUsage({
 
   const existing = await getUsageEntry({ language, sentence });
 
-  if (!existing) {
-    const prompt = `
-You are a multilingual language teacher.
-
-Given the sentence "${sentence}" in "${language}", do the following:
-1. Tokenize the sentence into the most natural language units (tokens), as an array of strings.
-2. Translate the sentence into "${current_instruct}" only, as natural as possible.
-
-Return ONLY the following JSON object (fill in the values):
-
-{
-  "sentence": "original sentence here",
-  "language": "language code here",
-  "tokens": ["array", "of", "tokens"],
-  "translation": "the translated sentence in ${current_instruct}"
-}
-`;
-
-    let parsed: any = null, tries = 0, lastErr = '';
-    while (tries < 3) {
-      tries += 1;
-      let output = '';
-      try {
-        const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ prompt })
-        });
-        const data = await response.json();
-        output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
-        output = stripCodeFences(typeof output === 'string' ? output : '');
-        parsed = JSON.parse(output);
-        if (isValidSentenceJson(parsed)) break;
-      } catch (err: any) {
-        lastErr = String(err);
-      }
+  if (existing && Array.isArray(existing.translations) && existing.translations.length > 0) {
+    // Check if it's in the new array format or old JSON format
+    const firstTranslation = existing.translations[0];
+    let translations: Record<string, string>;
+    
+    if (firstTranslation.startsWith('{')) {
+      // Old JSON format - parse it
+      translations = JSON.parse(firstTranslation);
+    } else {
+      // New array format - convert to object
+      const translationObjects = arrayToTranslations(existing.translations);
+      translations = Object.fromEntries(
+        Object.entries(translationObjects).map(([lang, obj]) => [lang, obj.definition])
+      );
     }
-    if (!parsed) throw new Error('Gemini failed to generate sentence JSON: ' + lastErr);
 
-    // Generate 1 voice (usage only needs one audio)
-    const lang = language as keyof typeof GOOGLE_TTS_CHIRP_CODES;
-    const voices = GOOGLE_TTS_CHIRP_CODES[lang]?.voices;
-    if (!voices || voices.length < 1) throw new Error('No TTS voice info for this language');
-    const audio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice);
-
-    await saveUsageToAppwrite({
-      sentence,
-      language,
-      tokens: parsed.tokens,
-      voice: voices[0].voice,
-      audio,
-      translations: { [current_instruct]: parsed.translation }
-    });
-
+    // If we have the requested translation, return it
+    if (translations[current_instruct]) {
     return {
-      sentence,
-      language,
-      tokens: parsed.tokens,
-      voice: voices[0].voice,
-      audio,
-      [current_instruct]: parsed.translation,
-    };
-  }
+        ...existing,
+        tokens: JSON.parse(existing.tokens),
+        translations,
+        [current_instruct]: translations[current_instruct],
+      };
+    }
 
-  // Found! If translation missing, update it, else return.
-  if (!existing.translations?.[0]?.[current_instruct]) {
+    // If we don't have the requested translation, generate it
     const prompt = `
 You are a multilingual language teacher.
 Given the sentence "${sentence}" in "${language}", translate it as naturally as possible into "${current_instruct}". Return ONLY a string (the translation), no JSON, no formatting.
@@ -180,22 +142,111 @@ Given the sentence "${sentence}" in "${language}", translate it as naturally as 
     }
     if (!translation) throw new Error('Gemini failed to generate translation: ' + lastErr);
 
-    // Update in Appwrite (not implemented here, but could be added)
-    // await updateUsageTranslation({
-    //   docId: existing.$id,
-    //   translationAttr: current_instruct,
-    //   translationValue: translation
-    // });
+    // Add the new translation to existing translations
+    translations[current_instruct] = translation;
+
+    // Update in Appwrite with new translation added
+    await updateUsageTranslations({
+      docId: existing.$id,
+      translations
+    });
 
     return {
       ...existing,
+      tokens: JSON.parse(existing.tokens),
+      translations,
       [current_instruct]: translation,
     };
   }
 
-  // Return existing
+  // No existing entry found, create a new one
+  const prompt = `
+You are a multilingual language teacher.
+
+Given the sentence "${sentence}" in "${language}", do the following:
+1. Tokenize the sentence into the most natural language units (tokens), as an array of strings.
+2. Translate the sentence into ALL of these languages, as natural as possible:
+  en, zh-CN, hi, es, fr, ar, bn, pt, ru, ur, id, de, ja, mr, te, tr, ta, vi, th, it
+
+Return your result as a JSON object in this structure (replace all values with real content):
+
+{
+ "sentence": "ORIGINAL_SENTENCE_HERE",
+ "language": "LANGUAGE_CODE",
+ "tokens": ["TOKEN1", "TOKEN2", "..."],
+ "translations": {
+   "en": "English translation.",
+   "zh-CN": "Chinese translation.",
+   "hi": "Hindi translation.",
+   "es": "Spanish translation.",
+   "fr": "French translation.",
+   "ar": "Arabic translation.",
+   "bn": "Bengali translation.",
+   "pt": "Portuguese translation.",
+   "ru": "Russian translation.",
+   "ur": "Urdu translation.",
+   "id": "Indonesian translation.",
+   "de": "German translation.",
+   "ja": "Japanese translation.",
+   "mr": "Marathi translation.",
+   "te": "Telugu translation.",
+   "tr": "Turkish translation.",
+   "ta": "Tamil translation.",
+   "vi": "Vietnamese translation.",
+   "th": "Thai translation.",
+   "it": "Italian translation."
+ }
+}
+
+The output must always use this JSON format and fill in every language.
+Here is the sentence: "${sentence}"
+`;
+
+  let parsed: any = null, tries = 0, lastErr = '';
+  while (tries < 3) {
+    tries += 1;
+    let output = '';
+    try {
+      const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+      output = stripCodeFences(typeof output === 'string' ? output : '');
+      parsed = JSON.parse(output);
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.tokens) && parsed.translations && typeof parsed.translations === 'object') break;
+    } catch (err: any) {
+      lastErr = String(err);
+    }
+  }
+  if (!parsed) throw new Error('Gemini failed to generate sentence JSON: ' + lastErr);
+
+  // Generate 1 voice (usage only needs one audio)
+  const lang = language as keyof typeof GOOGLE_TTS_CHIRP_CODES;
+  const voices = GOOGLE_TTS_CHIRP_CODES[lang]?.voices;
+  if (!voices || voices.length < 1) throw new Error('No TTS voice info for this language');
+  const audio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice);
+
+  await saveUsageToAppwrite({
+    sentence,
+    language,
+    tokens: parsed.tokens,
+    voice: voices[0].voice,
+    audio,
+    translations: parsed.translations
+  });
+
   return {
-    ...existing,
-    [current_instruct]: existing.translations?.[0]?.[current_instruct] || '',
+    sentence,
+    language,
+    tokens: parsed.tokens,
+    voice: voices[0].voice,
+    audio,
+    translations: parsed.translations,
+    [current_instruct]: parsed.translations[current_instruct],
   };
 } 

@@ -2,7 +2,7 @@ import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Course, fetchCourse } from '../lib/queries';
 import { CourseToggle } from './courseToggle';
@@ -28,12 +28,31 @@ const SecondaryHeader: React.FC<SecondaryHeaderProps> = ({
   return (
     <SafeAreaView edges={["top"]} className="bg-white">
       <View className="flex-row items-center justify-between px-4 pt-0 pb-2 bg-white">
-        <TouchableOpacity className="w-10 h-10 rounded-full bg-[#F6F8FB] items-center justify-center" onPress={onBackPress}>
-          <Ionicons name="chevron-back" size={25} color="#222" />
+        <TouchableOpacity
+          onPress={onBackPress}
+          style={{
+            backgroundColor: '#fff',
+            borderRadius: 999,
+            padding: 8,
+            borderWidth: 1,
+            borderColor: '#e5e7eb',
+            shadowColor: '#000',
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            shadowOffset: { width: 0, height: 2 },
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name="chevron-back" size={22} color="#111827" />
         </TouchableOpacity>
         <View className="flex-row items-center flex-1 justify-center -ml-14 mr-2">
           <CourseToggle />
-          <Text className="text-[18px] font-semibold text-[#393B3C] -ml-28">{label}</Text>
+          <Text 
+            className={`text-[18px] font-semibold text-[#393B3C] ${Platform.OS === 'android' ? '-ml-24' : '-ml-28'}`}
+          >
+            {label}
+          </Text>
         </View>
         <TouchableOpacity className="ml-24 w-12 h-12 items-center justify-center" onPress={onMenuPress}>
           <Ionicons name="menu" size={30} color="#393B3C" />

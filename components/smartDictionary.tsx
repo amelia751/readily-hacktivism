@@ -1,14 +1,17 @@
 import { GOOGLE_TTS_STANDARD_CODES } from '@/constants/googleTTSStandardCodes';
 import { PART_OF_SPEECH_MAP } from '@/constants/partOfSpeech';
 import {
-    account,
-    APPWRITE_VOCAB_AUDIO_BUCKET_ID,
-    fetchWithJwt,
-    getDictionaryEntries,
-    saveTermToAppwrite,
-    storage
+  account,
+  APPWRITE_VOCAB_AUDIO_BUCKET_ID,
+  arrayToTranslations,
+  fetchWithJwt,
+  getDictionaryEntries,
+  getTranslationFromArray,
+  saveTermToAppwrite,
+  storage
 } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
+import { deleteTokenFromDatabase } from '@/utils/tokenTracking';
 import { processUsage } from '@/utils/usageProcessor';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -24,7 +27,7 @@ const GOOGLE_TTS_FUNCTION_URL = "https://readily-googletts.deno.dev";
 // Global lookup queue to prevent too many simultaneous database calls
 let activeLookups = 0;
 const MAX_CONCURRENT_LOOKUPS = 3;
-const lookupQueue: Array<() => void> = [];
+const lookupQueue: (() => void)[] = [];
 
 // Helper to strip code fences from LLM output
 function stripCodeFences(str: string) {
@@ -170,8 +173,24 @@ async function downloadToLocal(uri: string, fileName: string): Promise<string> {
   return downloadedUri;
 }
 
-const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }: { word: string, fontFamily?: string, fontSize?: number, lineSpacing?: number }) => {
+interface SmartDictionaryRef {
+  openModal: () => void;
+}
+
+const SmartDictionary = React.forwardRef<SmartDictionaryRef, { 
+  word: string, 
+  fontFamily?: string, 
+  fontSize?: number, 
+  lineSpacing?: number, 
+  hideClickableText?: boolean,
+  onTokenDeleted?: () => void 
+}>(({ word, fontFamily, fontSize, lineSpacing, hideClickableText = false, onTokenDeleted }, ref) => {
   const [modalVisible, setModalVisible] = useState(false);
+
+  // Expose openModal method through ref
+  React.useImperativeHandle(ref, () => ({
+    openModal: () => setModalVisible(true),
+  }));
   const [entries, setEntries] = useState<any[]>([]);
   const [audioID, setAudioID] = useState<string | null>(null);
   const [audioUri, setAudioUri] = useState<string | null>(null);
@@ -399,18 +418,45 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalVisible]);
 
+  // Helper function to get translation from array format
+  const getTranslationForLanguage = (translationsArray: string[], language: string): string => {
+    return getTranslationFromArray(translationsArray, language) || 'No translation available';
+  };
+
+  // Helper function to get all translations as object
+  const getAllTranslations = (translationsArray: string[]): Record<string, { definition: string }> => {
+    return arrayToTranslations(translationsArray);
+  };
+
   // DictionaryCard: decodes translations object
   const DictionaryCard = ({ entry }: { entry: any }) => {
-    let translations: Record<string, { definition: string }> = {};
-    if (Array.isArray(entry.translations) && entry.translations[0]) {
-      try {
-        translations = JSON.parse(entry.translations[0]);
-      } catch {}
-    }
     const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
     const status = useAudioPlayerStatus(player);
-    const [isFavorite, setIsFavorite] = useState(false);
     const [isMaster, setIsMaster] = useState(false);
+
+    const handleMasterClick = async () => {
+      try {
+        // Show immediate visual feedback
+        setIsMaster(true);
+        
+        // Delete the word from tracking database
+        await deleteTokenFromDatabase(userId, current_learn, entry.term);
+        console.log(`Word "${entry.term}" marked as mastered and removed from tracking`);
+        
+        // Notify parent component that token was deleted
+        onTokenDeleted?.();
+        
+        // Close the modal after a longer delay to show the green icon
+        setTimeout(() => {
+          setModalVisible(false);
+        }, 1000);
+      } catch (error) {
+        console.error('Failed to delete token from database:', error);
+        // Reset the visual state if there was an error
+        setIsMaster(false);
+      }
+    };
+
     return (
       <View className="rounded-2xl bg-white mb-6 border-2 border-gray-200">
         <View className="flex-row items-center px-5 pt-5">
@@ -436,15 +482,8 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
               ]</Text>
             )}
           </View>
-          <View className="flex-row items-center space-x-3 ml-4">
-            <TouchableOpacity onPress={() => setIsFavorite(f => !f)}>
-              <Image
-                source={isFavorite ? require('@/assets/icons/favorite.png') : require('@/assets/icons/not-favorite.png')}
-                style={{ width: 28, height: 28 }}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setIsMaster(m => !m)}>
+          <View className="flex-row items-center ml-4">
+            <TouchableOpacity onPress={handleMasterClick}>
               <Image
                 source={isMaster ? require('@/assets/icons/master.png') : require('@/assets/icons/not-master.png')}
                 style={{ width: 28, height: 28, tintColor: isMaster ? '#1FB988' : undefined }}
@@ -464,7 +503,7 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
             <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize }}><Text className="font-bold">Category: </Text>{entry.category}</Text>
           )}
           <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}><Text className="font-bold">Definition: </Text>
-            {translations?.[current_instruct]?.definition || ''}
+            {getTranslationForLanguage(entry.translations, current_instruct)}
           </Text>
           {entry.usage && (
             <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}><Text className="font-bold">Usage: </Text>{entry.usage}</Text>
@@ -476,6 +515,7 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
 
   return (
     <>
+      {!hideClickableText && (
       <TouchableOpacity onPress={() => setModalVisible(true)}>
         <Text
           style={{
@@ -489,6 +529,7 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
           {word}
         </Text>
       </TouchableOpacity>
+      )}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -535,3 +576,4 @@ const SmartDictionary = React.memo(({ word, fontFamily, fontSize, lineSpacing }:
 });
 
 export default SmartDictionary;
+export type { SmartDictionaryRef };

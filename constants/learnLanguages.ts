@@ -17,4 +17,5 @@ export const LEARN_LANGUAGES = [
   { code: 'pl', label: 'Polish', flag: 'https://cdn-icons-png.flaticon.com/512/197/197529.png', credit: 'https://www.flaticon.com/free-icons/poland' },
   { code: 'ar', label: 'Arabic', flag: 'https://cdn-icons-png.flaticon.com/512/197/197551.png', credit: 'https://www.flaticon.com/free-icons/saudi-arabia' },
   { code: 'th', label: 'Thai', flag: 'https://cdn-icons-png.flaticon.com/512/197/197452.png', credit: 'https://www.flaticon.com/free-icons/thailand' },
+  { code: 'sw', label: 'Swahili', flag: 'https://cdn-icons-png.flaticon.com/512/197/197449.png', credit: 'https://www.flaticon.com/free-icons/kenya' },
 ];

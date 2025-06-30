@@ -1,3 +1,4 @@
+import ErrorContent from '@/components/error/errorContent';
 import LoadingStory from '@/components/loading/loadingStory';
 import SecondaryHeader from '@/components/secondaryHeader';
 import { LEVELS } from '@/constants/levels';
@@ -8,12 +9,12 @@ import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
-const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_C0LLECTION_ID;
+const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_COLLECTION_ID;
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
@@ -87,6 +88,53 @@ async function translateName(input: string, targetLang: string): Promise<string>
   }
 }
 
+// AI Content Moderation Function
+async function checkContentAppropriateness(description: string): Promise<boolean> {
+  try {
+    const moderationPrompt = `
+You are a content moderation AI. Analyze the following story description and determine if it's appropriate for a general audience language learning app.
+
+Story description: "${description}"
+
+Check for:
+- Violence, gore, or harmful content
+- Sexual or adult content
+- Hate speech or discrimination
+- Drug abuse or illegal activities
+- Self-harm or dangerous behaviors
+- Inappropriate language or profanity
+
+Respond with ONLY a JSON object in this exact format:
+{
+  "appropriate": true/false,
+  "reason": "brief explanation if inappropriate"
+}
+`;
+
+    const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: moderationPrompt }),
+    });
+
+    const data = await response.json();
+    const output = data.reply || data.answer || '';
+    const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
+    
+    try {
+      const parsed = JSON.parse(cleaned);
+      return parsed.appropriate === true;
+    } catch {
+      // If parsing fails, err on the side of caution
+      return false;
+    }
+  } catch (error) {
+    console.error('Content moderation check failed:', error);
+    // If moderation service fails, allow content to proceed
+    return true;
+  }
+}
+
 const CreateStory = () => {
   const router = useRouter();
   const { data: course } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -99,9 +147,10 @@ const CreateStory = () => {
   const [privacyError, setPrivacyError] = useState(false);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState('');
   const role = course?.role || 'user';
+  const [showError, setShowError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,41 +175,36 @@ const CreateStory = () => {
   };
 
   const handleGenerateStory = async () => {
-    // Input validation
-    if (!description.trim()) {
-      Alert.alert('Missing Information', 'Please enter a story description before generating.');
+    if (!description.trim() || description.length > 500) return;
+    
+    setLoading(true);
+    setError(null);
+    
+    try {
+      // Step 1: Check content appropriateness
+      const isAppropriate = await checkContentAppropriateness(description);
+      
+      if (!isAppropriate) {
+        setLoading(false);
+        setShowError(true);
       return;
     }
     
-    if (description.length > 500) {
-      Alert.alert('Description Too Long', 'Description must be 500 characters or less.');
-      return;
+      // Step 2: Proceed with story generation if content is appropriate
+      await generateStoryConfirmed();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to generate story.');
+      setLoading(false);
     }
+  };
 
-    // Confirmation dialog
-    Alert.alert(
-      'Create Story',
-      'This will create a new story based on your description.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Confirm',
-          style: 'default',
-          onPress: () => {
-            generateStoryConfirmed();
-          },
-        },
-      ]
-    );
+  const handleRegenerate = () => {
+    setShowError(false);
+    setDescription('');
+    setError(null);
   };
 
   const generateStoryConfirmed = async () => {
-    setLoading(true);
-    setError('');
-    
     try {
       let storyPrompt = `You are a story generator. Please reset any previous context and generate a new story. The story should be written in ${currentLearn}. `;
       
@@ -262,8 +306,7 @@ const CreateStory = () => {
         }
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to generate story.');
-      setLoading(false);
+      throw err; // Re-throw error to be handled by handleGenerateStory
     }
   };
 
@@ -277,6 +320,11 @@ const CreateStory = () => {
         }
       }} 
     />;
+  }
+
+  // Show error screen if content was inappropriate
+  if (showError) {
+    return <ErrorContent onRegenerate={handleRegenerate} />;
   }
 
   return (

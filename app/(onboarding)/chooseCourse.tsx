@@ -4,15 +4,16 @@ import i18n from '@/i18n';
 import { useAddCourse, useUpdateUserProfile, useUser } from '@/lib/queries';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEVELS } from '../../constants/levels';
 
 const { width } = Dimensions.get('window');
 
 export default function ChooseCourse() {
   const router = useRouter();
+  const [i18nReady, setI18nReady] = useState(false);
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [nativeLang, setNativeLang] = useState('');
@@ -25,19 +26,44 @@ export default function ChooseCourse() {
   const updateUserProfileMutation = useUpdateUserProfile();
   const addCourseMutation = useAddCourse();
 
+  // Ensure i18n is ready before using translations
+  useEffect(() => {
+    const checkI18nReady = () => {
+      if (i18n.isInitialized) {
+        setI18nReady(true);
+      } else {
+        // Wait a bit more for i18n to initialize
+        setTimeout(checkI18nReady, 100);
+      }
+    };
+    checkI18nReady();
+  }, []);
+
+  // Fallback function for translations when i18n is not ready
+  const safeTrans = (key: string, fallback?: string) => {
+    if (!i18nReady) {
+      return fallback || key;
+    }
+    return t(key);
+  };
+
   // Progress bar width
   const progress = [0.25, 0.5, 0.75, 1][step];
 
   // Step 0: Native language
   if (step === 0) {
     return (
-      <View className="flex-1 bg-white px-6 justify-between pb-10 pt-20">
+      <View className="flex-1 bg-white px-6 justify-between pb-10" style={{ marginTop: Platform.OS === 'ios' ? 80 : 0 }}>
         <View>
-          <View className="h-2 w-full bg-gray-200 rounded-full mb-8">
+          <View className="h-2 w-full bg-gray-200 rounded-full mb-8" style={{ marginTop: Platform.OS === 'android' ? 5 : 0 }}>
             <View style={{ width: `${progress * 100}%` }} className="h-2 bg-indigo-600 rounded-full" />
           </View>
-          <Text className="text-[25px] font-bold mb-1 text-center">Select your native language</Text>
-          <Text className="text-[16px] text-center mb-6 text-gray-500">Or the one you're most comfortable using to learn.</Text>
+          <Text className="text-[25px] font-bold mb-1 text-center">
+            {safeTrans('Select your native language', 'Select your native language')}
+          </Text>
+          <Text className="text-[16px] text-center mb-6 text-gray-500">
+            {safeTrans('Or the one you\'re most comfortable using to learn.', 'Or the one you\'re most comfortable using to learn.')}
+          </Text>
           <ScrollView className="max-h-[550px]" showsVerticalScrollIndicator={false}>
             {NATIVE_LANGUAGES.map(lang => (
               <TouchableOpacity
@@ -46,7 +72,7 @@ export default function ChooseCourse() {
                 onPress={() => setNativeLang(lang.code)}
               >
                 <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
-                <Text className="text-[17px]">{t(lang.label)}</Text>
+                <Text className="text-[17px]">{safeTrans(lang.label, lang.label)}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -57,7 +83,9 @@ export default function ChooseCourse() {
           onPress={async () => {
             setError(null);
             try {
-              await i18n.changeLanguage(nativeLang);
+              if (i18n.isInitialized) {
+                await i18n.changeLanguage(nativeLang);
+              }
               if (user?.id) {
                 await new Promise(resolve => setTimeout(resolve, 500));
                 
@@ -73,7 +101,7 @@ export default function ChooseCourse() {
           }}
         >
           <Text className="text-white text-[18px] font-bold text-center">
-            {updateUserProfileMutation.isPending ? t('Saving...') : t('Continue')}
+            {updateUserProfileMutation.isPending ? safeTrans('Saving...', 'Saving...') : safeTrans('Continue', 'Continue')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -83,13 +111,17 @@ export default function ChooseCourse() {
   // Step 1: Language to learn
   if (step === 1) {
     return (
-      <View className="flex-1 bg-white px-6 justify-between pb-10 pt-20">
-        <View>
+      <View className="flex-1 bg-white px-6 justify-between pb-10" style={{ marginTop: Platform.OS === 'ios' ? 80 : 0 }}>
+        <View style={{ marginTop: Platform.OS === 'android' ? 5 : 0 }}>
           <View className="h-2 w-full bg-gray-200 rounded-full mb-8">
             <View style={{ width: `${progress * 100}%` }} className="h-2 bg-indigo-600 rounded-full" />
           </View>
-          <Text className="text-[25px] font-bold mb-1 text-center">{t('Select a language to learn')}</Text>
-          <Text className="text-[16px] text-center mb-6 text-gray-500">{t('Choose one to begin—more can come later!')}</Text>
+          <Text className="text-[25px] font-bold mb-1 text-center">
+            {safeTrans('Select a language to learn', 'Select a language to learn')}
+          </Text>
+          <Text className="text-[16px] text-center mb-6 text-gray-500">
+            {safeTrans('Choose one to begin—more can come later!', 'Choose one to begin—more can come later!')}
+          </Text>
           <ScrollView className="max-h-[550px]" showsVerticalScrollIndicator={false}>
             {LEARN_LANGUAGES.map(lang => (
               <TouchableOpacity
@@ -98,7 +130,7 @@ export default function ChooseCourse() {
                 onPress={() => setLearnLang(lang.code)}
               >
                 <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
-                <Text className="text-[17px]">{t(lang.label)}</Text>
+                <Text className="text-[17px]">{safeTrans(lang.label, lang.label)}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -108,7 +140,9 @@ export default function ChooseCourse() {
           disabled={!learnLang}
           onPress={() => setStep(2)}
         >
-          <Text className="text-white text-[18px] font-bold text-center">{t('Continue')}</Text>
+          <Text className="text-white text-[18px] font-bold text-center">
+            {safeTrans('Continue', 'Continue')}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -117,20 +151,24 @@ export default function ChooseCourse() {
   // Step 2: Proficiency level
   if (step === 2) {
     return (
-      <View className="flex-1 bg-white px-6 justify-between pb-10 pt-20">
-        <View>
+      <View className="flex-1 bg-white px-6 justify-between pb-10" style={{ marginTop: Platform.OS === 'ios' ? 80 : 0 }}>
+        <View style={{ marginTop: Platform.OS === 'android' ? 5 : 0 }}>
           <View className="h-2 w-full bg-gray-200 rounded-full mb-8">
             <View style={{ width: `${progress * 100}%` }} className="h-2 bg-indigo-600 rounded-full" />
           </View>
-          <Text className="text-[25px] font-bold mb-1 text-center">{t('Select your proficiency level')}</Text>
-          <Text className="text-[16px] text-center mb-6 text-gray-500">{t('You can always change it later in settings.')}</Text>
+          <Text className="text-[25px] font-bold mb-1 text-center">
+            {safeTrans('Select your proficiency level', 'Select your proficiency level')}
+          </Text>
+          <Text className="text-[16px] text-center mb-6 text-gray-500">
+            {safeTrans('You can always change it later in settings.', 'You can always change it later in settings.')}
+          </Text>
           {LEVELS.map((lvl: string) => (
             <TouchableOpacity
               key={lvl}
               className={`border rounded-xl px-4 py-3 mb-3 ${level === lvl ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
               onPress={() => setLevel(lvl)}
             >
-              <Text className="text-[17px]">{t(lvl)}</Text>
+              <Text className="text-[17px]">{safeTrans(lvl, lvl)}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -139,7 +177,9 @@ export default function ChooseCourse() {
           disabled={!level}
           onPress={() => setStep(3)}
         >
-          <Text className="text-white text-[18px] font-bold text-center">{t('Continue')}</Text>
+          <Text className="text-white text-[18px] font-bold text-center">
+            {safeTrans('Continue', 'Continue')}
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -147,13 +187,17 @@ export default function ChooseCourse() {
 
   // Step 3: Confirmation
   return (
-    <View className="flex-1 bg-white px-6 justify-between pb-10 pt-20 items-center">
-      <View className="w-full items-center">
+    <View className="flex-1 bg-white px-6 justify-between pb-10 items-center" style={{ marginTop: Platform.OS === 'ios' ? 80 : 0 }}>
+      <View className="w-full items-center" style={{ marginTop: Platform.OS === 'android' ? 5 : 0 }}>
         <View className="h-2 w-full bg-gray-200 rounded-full mb-8">
           <View style={{ width: `${progress * 100}%` }} className="h-2 bg-indigo-600 rounded-full" />
         </View>
-        <Text className="text-[22px] font-bold mb-3 text-center">{t("Great! You're in the right place")}</Text>
-        <Text className="text-[15px] text-center mb-6 text-gray-500">{t('Let us show you why Readily is the perfect fit for you.')}</Text>
+        <Text className="text-[22px] font-bold mb-3 text-center" style={{ marginTop: Platform.OS === 'android' ? 40 : 0 }}>
+          {safeTrans("Great! You're in the right place", "Great! You're in the right place")}
+        </Text>
+        <Text className="text-[15px] text-center mb-6 text-gray-500">
+          {safeTrans('Let us show you why Readily is the perfect fit for you.', 'Let us show you why Readily is the perfect fit for you.')}
+        </Text>
         <LottieView
           source={require('@/assets/lottie/post-content.json')}
           autoPlay
@@ -185,7 +229,7 @@ export default function ChooseCourse() {
         }}
       >
         <Text className="text-white text-[18px] font-bold text-center">
-          {addCourseMutation.isPending ? t('Saving...') : t("I'm listening!")}
+          {addCourseMutation.isPending ? safeTrans('Saving...', 'Saving...') : safeTrans("I'm listening!", "I'm listening!")}
         </Text>
       </TouchableOpacity>
     </View>

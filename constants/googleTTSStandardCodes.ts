@@ -17,5 +17,6 @@ export const GOOGLE_TTS_STANDARD_CODES = {
     pl:      { languageCode: "pl-PL",  voice: "pl-PL-Wavenet-B" },
     ar:      { languageCode: "ar-XA",  voice: "ar-XA-Wavenet-B" },
     th:      { languageCode: "th-TH",  voice: "th-TH-Standard-A" },
+    sw:      { languageCode: "sw-KE",  voice: "sw-KE-Standard-A" },
   };
   

@@ -1,5 +1,6 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
-import '@/i18n';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import i18n from '@/i18n';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -12,6 +13,10 @@ import { getCurrentUser } from '../lib/appwrite';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  
+  // Global online status management
+  useOnlineStatus();
+  
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
@@ -28,8 +33,22 @@ export default function RootLayout() {
     },
   }));
   const [authChecked, setAuthChecked] = React.useState(false);
+  const [i18nReady, setI18nReady] = React.useState(false);
   const router = useRouter();
   const segments = useSegments();
+
+  // Check if i18n is ready
+  React.useEffect(() => {
+    const checkI18nReady = () => {
+      if (i18n.isInitialized) {
+        setI18nReady(true);
+      } else {
+        // Wait a bit more for i18n to initialize
+        setTimeout(checkI18nReady, 50);
+      }
+    };
+    checkI18nReady();
+  }, []);
 
   React.useEffect(() => {
     // Only check auth for non-(auth) routes
@@ -47,8 +66,8 @@ export default function RootLayout() {
     }
   }, [segments, router]);
 
-  if (!loaded || !authChecked) {
-    // Async font loading or auth check
+  if (!loaded || !authChecked || !i18nReady) {
+    // Wait for async font loading, auth check, and i18n initialization
     return null;
   }
 
@@ -65,6 +84,7 @@ export default function RootLayout() {
             <Stack.Screen name="(settings)" options={{ headerShown: false }} />
             <Stack.Screen name="(chat)" options={{ headerShown: false }} />
             <Stack.Screen name="(friends)" options={{ headerShown: false }} />
+            <Stack.Screen name="(practice)" options={{ headerShown: false }} />
             <Stack.Screen name="+not-found" />
           </Stack>
           <StatusBar style="auto" />
