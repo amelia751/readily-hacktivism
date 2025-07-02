@@ -1,9 +1,10 @@
 import { avatarMap } from '@/constants/preloadedAvatars';
+import useRevenueCat from '@/hooks/useRevenueCat';
 import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
 import { useInvalidateUserCaches } from '@/lib/queries';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
@@ -15,6 +16,7 @@ export default function ProfileScreen() {
   const [signingOut, setSigningOut] = useState(false);
 
   const invalidateUserCaches = useInvalidateUserCaches();
+  const { isPremiumMember, customerInfo, isLoaded, cancelSubscriptionSandbox } = useRevenueCat();
 
   useEffect(() => {
     (async () => {
@@ -35,6 +37,89 @@ export default function ProfileScreen() {
   // Format date as e.g. Jun 2, 2025
   const formattedDate = createdAt ? new Date(createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
+  // Get subscription info
+  const getSubscriptionInfo = () => {
+    if (!customerInfo || !isPremiumMember) return null;
+    
+    const subscription = customerInfo.activeSubscriptions[0];
+    if (!subscription) return null;
+    
+    const subscriptionData = customerInfo.subscriptionsByProductIdentifier[subscription];
+    if (!subscriptionData) return null;
+    
+    return {
+      productId: subscription,
+      expiresDate: subscriptionData.expiresDate ? new Date(subscriptionData.expiresDate).toLocaleDateString() : 'Unknown',
+      isActive: subscriptionData.isActive,
+      willRenew: subscriptionData.willRenew,
+      managementURL: customerInfo.managementURL,
+      isSandbox: subscriptionData.isSandbox || false
+    };
+  };
+
+  const handleCancelSubscription = async () => {
+    const subscriptionInfo = getSubscriptionInfo();
+    
+    // Check if this is a sandbox subscription
+    if (subscriptionInfo?.isSandbox) {
+      Alert.alert(
+        'Cancel Sandbox Subscription',
+        'This will stop the subscription renewal loop for testing.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Stop Subscription', 
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                setLoading(true);
+                await cancelSubscriptionSandbox();
+                Alert.alert(
+                  'Success', 
+                  'Sandbox subscription cancelled. The renewal loop should stop.',
+                  [{ text: 'OK' }]
+                );
+              } catch (error: any) {
+                Alert.alert(
+                  'Error', 
+                  'Failed to cancel sandbox subscription. Try restarting the app.',
+                  [{ text: 'OK' }]
+                );
+              } finally {
+                setLoading(false);
+              }
+            }
+          }
+        ]
+      );
+      return;
+    }
+    
+    // Production subscription - redirect to App Store
+    if (!subscriptionInfo?.managementURL) {
+      Alert.alert(
+        'Manage Subscription',
+        'To cancel your subscription, go to Settings > Apple ID > Subscriptions on your device.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    Alert.alert(
+      'Cancel Subscription',
+      'This will open the App Store where you can manage your subscription.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Open App Store', 
+          onPress: () => {
+            Linking.openURL(subscriptionInfo.managementURL!);
+          }
+        }
+      ]
+    );
+  };
+
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
@@ -52,6 +137,8 @@ export default function ProfileScreen() {
       setSigningOut(false);
     }
   };
+
+  const subscriptionInfo = getSubscriptionInfo();
 
   return (
     <SafeAreaView className="flex-1 bg-[#f7f7fa]">
@@ -84,6 +171,69 @@ export default function ProfileScreen() {
         <Text className="text-gray-500 text-base mr-2">Member Since</Text>
         <Text className="text-gray-900 text-base font-semibold">{loading ? '...' : formattedDate}</Text>
       </View>
+
+      {/* Subscription Section */}
+      {isLoaded && (
+        <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
+          <Text className="text-lg font-bold text-gray-900 mb-3">Subscription</Text>
+          
+          {isPremiumMember && subscriptionInfo ? (
+            <View>
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-gray-500 text-base">Status</Text>
+                <View className="bg-green-100 px-3 py-1 rounded-full">
+                  <Text className="text-green-700 font-semibold text-sm">Premium Active</Text>
+                </View>
+              </View>
+              
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-gray-500 text-base">Plan</Text>
+                <Text className="text-gray-900 font-semibold">
+                  {subscriptionInfo.productId === 'premium_monthly' ? 'Monthly' : 'Annual'}
+                </Text>
+              </View>
+              
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-gray-500 text-base">Expires</Text>
+                <Text className="text-gray-900 font-semibold">{subscriptionInfo.expiresDate}</Text>
+              </View>
+              
+              <View className="flex-row items-center justify-between mb-4">
+                <Text className="text-gray-500 text-base">Auto-Renewal</Text>
+                <Text className={`font-semibold ${subscriptionInfo.willRenew ? 'text-green-600' : 'text-orange-600'}`}>
+                  {subscriptionInfo.willRenew ? 'On' : 'Off'}
+                </Text>
+              </View>
+              
+              <TouchableOpacity
+                className="bg-orange-500 rounded-xl py-3 px-4"
+                onPress={handleCancelSubscription}
+              >
+                <Text className="text-white font-bold text-center">
+                  {subscriptionInfo.isSandbox ? 'Cancel Sandbox Subscription' : 'Manage Subscription'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View>
+              <View className="flex-row items-center justify-between mb-4">
+                <Text className="text-gray-500 text-base">Status</Text>
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-gray-600 font-semibold text-sm">Free</Text>
+                </View>
+              </View>
+              
+              <TouchableOpacity
+                className="bg-indigo-600 rounded-xl py-3 px-4"
+                onPress={() => router.push('/(upgrade)/paywall')}
+              >
+                <Text className="text-white font-bold text-center">Upgrade to Premium</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
+
       {/* Sign Out Button */}
       <View style={{ alignItems: 'center', marginTop: 24 }}>
         <TouchableOpacity

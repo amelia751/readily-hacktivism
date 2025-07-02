@@ -1,865 +1,666 @@
 interface Lesson {
-    id: string;
-    title: string;
-    description: string;
-    duration: number; // in minutes
-    type: 'lesson' | 'practice' | 'story' | 'conversation' | 'pronunciation';
-    status: 'locked' | 'available' | 'completed' | 'current';
-    keyPoints: string[];
-    vocabulary?: { word: string; translation: string; pronunciation: string }[];
-    grammarPoints?: string[];
-    culturalNote?: string;
-    dialogue?: { speaker: string; text: string; translation: string }[];
-    aiIntroduction: string;
-    exercises: Exercise[];
-    completionReward: number; // XP points
-  }
-  
-  interface Exercise {
-    id: string;
-    type: 'multipleChoice' | 'fillBlank' | 'matching' | 'speaking' | 'writing' | 'listening' | 'ordering' | 'translation';
-    question: string;
-    options?: string[];
-    correctAnswer: string | string[];
-    explanation?: string;
-    audioUrl?: string;
-    pairs?: { left: string; right: string }[];
-    items?: string[];
-    correctOrder?: string[];
-    sourceText?: string;
-    targetLanguage?: string;
-    hints?: string[];
-  }
-  
-  interface Chapter {
-    id: string;
-    title: string;
-    description: string;
-    lessons: Lesson[];
-    progress: number;
-    isUnlocked: boolean;
-    estimatedTime: number;
-    difficulty: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
-    culturalTheme: string;
-    objectives: string[];
-    totalXP: number;
-  }
-  
-  const chapterFive: Chapter = {
-    id: 'zh-beginner-5',
-    title: '我的爱好 My Hobbies',
-    description: 'Express your interests, hobbies, and leisure activities in Chinese',
-    progress: 0,
-    isUnlocked: false,
-    estimatedTime: 240, // 4 hours total
-    difficulty: 'A1',
-    culturalTheme: 'Chinese Leisure Activities and Recreational Culture',
-    objectives: [
-      'Master vocabulary for common hobbies and interests',
-      'Express likes and preferences using 喜欢 (xǐ huān)',
-      'Discuss sports and recreational activities popular in China',
-      'Learn about traditional Chinese cultural activities',
-      'Ask about and respond to questions about interests politely',
-      'Understand the role of hobbies in Chinese social interactions'
-    ],
-    totalXP: 1800,
-    lessons: [
-      {
-        id: 'zh-5-1',
-        title: '爱好词汇 Hobby Vocabulary',
-        description: 'Learn essential vocabulary for common hobbies and interests',
-        duration: 25,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 200,
-        aiIntroduction: "你好！I'm 李老师 (Teacher Li). Today we'll explore the rich vocabulary of hobbies and interests in Chinese. Sharing interests is a wonderful way to connect with others across cultures. Whether you enjoy sports, arts, or quiet activities, you'll learn how to express your passions in Chinese!",
-        keyPoints: [
-          'Common hobby and interest vocabulary',
-          'Categories of leisure activities',
-          'Verbs associated with different hobbies',
-          'Measure words for hobby-related objects',
-          'Expressing frequency of activities'
-        ],
-        vocabulary: [
-          { word: '爱好', translation: 'hobby/interest', pronunciation: 'ài hào' },
-          { word: '兴趣', translation: 'interest', pronunciation: 'xìng qù' },
-          { word: '运动', translation: 'sports/exercise', pronunciation: 'yùn dòng' },
-          { word: '音乐', translation: 'music', pronunciation: 'yīn yuè' },
-          { word: '电影', translation: 'movie', pronunciation: 'diàn yǐng' },
-          { word: '读书', translation: 'reading', pronunciation: 'dú shū' },
-          { word: '旅游', translation: 'traveling', pronunciation: 'lǚ yóu' },
-          { word: '画画', translation: 'drawing/painting', pronunciation: 'huà huà' },
-          { word: '跳舞', translation: 'dancing', pronunciation: 'tiào wǔ' },
-          { word: '唱歌', translation: 'singing', pronunciation: 'chàng gē' },
-          { word: '弹钢琴', translation: 'playing piano', pronunciation: 'tán gāng qín' },
-          { word: '拍照', translation: 'taking photos', pronunciation: 'pāi zhào' },
-          { word: '下棋', translation: 'playing chess', pronunciation: 'xià qí' },
-          { word: '游泳', translation: 'swimming', pronunciation: 'yóu yǒng' },
-          { word: '打篮球', translation: 'playing basketball', pronunciation: 'dǎ lán qiú' },
-          { word: '踢足球', translation: 'playing soccer', pronunciation: 'tī zú qiú' },
-          { word: '打网球', translation: 'playing tennis', pronunciation: 'dǎ wǎng qiú' },
-          { word: '打乒乓球', translation: 'playing ping pong', pronunciation: 'dǎ pīng pāng qiú' },
-          { word: '爬山', translation: 'mountain climbing', pronunciation: 'pá shān' },
-          { word: '钓鱼', translation: 'fishing', pronunciation: 'diào yú' }
-        ],
-        grammarPoints: [
-          'Verb + object combinations for hobbies (打篮球, 踢足球, etc.)',
-          'Using 打/踢/弹/唱 with different activities',
-          'Measure words for activities (一场比赛, 一次旅行)',
-          'Time frequency expressions (每天, 每周, 有时候)',
-          'The structure 除了...以外 (chú le...yǐ wài) meaning "besides...also"'
-        ],
-        culturalNote: "Hobbies in China often have social dimensions. Activities like square dancing (广场舞), tai chi (太极拳), and playing mahjong (麻将) are not just pastimes but opportunities for community building. Young Chinese people increasingly enjoy modern hobbies like gaming, photography, and fitness, while traditional activities like calligraphy and tea ceremonies remain culturally significant.",
-        dialogue: [
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '同学们，今天我们学习爱好和兴趣的词汇。', translation: 'Students, today we\'ll learn vocabulary for hobbies and interests.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '李明，你有什么爱好？', translation: 'Li Ming, what hobbies do you have?' },
-          { speaker: '李明 (Lǐ Míng)', text: '我喜欢运动，特别是打篮球和踢足球。', translation: 'I like sports, especially playing basketball and soccer.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '很好！张华，你呢？', translation: 'Very good! Zhang Hua, how about you?' },
-          { speaker: '张华 (Zhāng Huá)', text: '我喜欢音乐，我会弹钢琴，也喜欢唱歌。', translation: 'I like music. I can play the piano, and I also like singing.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '太棒了！刘芳，你有什么爱好？', translation: 'Excellent! Liu Fang, what hobbies do you have?' },
-          { speaker: '刘芳 (Liú Fāng)', text: '我喜欢读书和旅游。去年我去了北京和上海。', translation: 'I like reading and traveling. Last year I went to Beijing and Shanghai.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '大家的爱好真丰富！爱好可以帮助我们放松，也可以交到新朋友。', translation: 'Everyone has such diverse hobbies! Hobbies can help us relax and also make new friends.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex25-1',
-            type: 'multipleChoice',
-            question: 'Which of the following is NOT a sport activity in Chinese?',
-            options: ['打篮球', '踢足球', '弹钢琴', '游泳'],
-            correctAnswer: '弹钢琴',
-            explanation: '弹钢琴 (tán gāng qín) means "playing piano" which is a musical activity, not a sport.'
-          },
-          {
-            id: 'zh-ex25-2',
-            type: 'matching',
-            question: 'Match the Chinese hobby terms with their English meanings',
-            pairs: [
-              { left: '读书', right: 'reading' },
-              { left: '旅游', right: 'traveling' },
-              { left: '画画', right: 'drawing/painting' },
-              { left: '唱歌', right: 'singing' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex25-3',
-            type: 'fillBlank',
-            question: 'Complete: "我喜欢___篮球。" (I like playing basketball)',
-            options: ['打', '踢', '弹', '唱'],
-            correctAnswer: '打',
-            explanation: '打篮球 (dǎ lán qiú) is the correct term for "playing basketball". We use 打 (dǎ) for ball sports like basketball, volleyball, and tennis.'
-          },
-          {
-            id: 'zh-ex25-4',
-            type: 'translation',
-            question: 'Translate to Chinese: "My hobbies are swimming and taking photos"',
-            sourceText: 'My hobbies are swimming and taking photos',
-            targetLanguage: 'zh',
-            correctAnswer: '我的爱好是游泳和拍照',
-            hints: ['Use 爱好 for "hobbies"', '和 means "and"'],
-            explanation: '我的爱好是游泳和拍照 correctly lists two hobbies connected by 和 (hé) meaning "and"'
-          },
-          {
-            id: 'zh-ex25-5',
-            type: 'speaking',
-            question: 'Practice saying: "I like playing chess and reading books"',
-            correctAnswer: '我喜欢下棋和读书',
-            explanation: 'This sentence combines two different types of hobbies using the conjunction 和 (hé)'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-2',
-        title: '表达喜好 Expressing Likes',
-        description: 'Learn to express preferences and interests using 喜欢',
-        duration: 30,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 250,
-        aiIntroduction: "很高兴见到你！Today we'll focus on expressing what you like and dislike in Chinese. The verb 喜欢 (xǐ huān) is essential for sharing your preferences and connecting with others through common interests. You'll learn to express different degrees of liking, from casual interest to absolute passion!",
-        keyPoints: [
-          'Using 喜欢 (xǐ huān) to express likes',
-          'Degrees of preference (有点喜欢, 很喜欢, 特别喜欢)',
-          'Expressing dislikes politely',
-          'Comparing preferences using 比 (bǐ)',
-          'Asking about others\' preferences'
-        ],
-        vocabulary: [
-          { word: '喜欢', translation: 'to like', pronunciation: 'xǐ huān' },
-          { word: '爱', translation: 'to love', pronunciation: 'ài' },
-          { word: '不喜欢', translation: 'to dislike', pronunciation: 'bù xǐ huān' },
-          { word: '讨厌', translation: 'to hate/detest', pronunciation: 'tǎo yàn' },
-          { word: '有点儿喜欢', translation: 'to like a little', pronunciation: 'yǒu diǎnr xǐ huān' },
-          { word: '很喜欢', translation: 'to like very much', pronunciation: 'hěn xǐ huān' },
-          { word: '特别喜欢', translation: 'to especially like', pronunciation: 'tè bié xǐ huān' },
-          { word: '最喜欢', translation: 'to like the most/favorite', pronunciation: 'zuì xǐ huān' },
-          { word: '比较喜欢', translation: 'to prefer/like comparatively', pronunciation: 'bǐ jiào xǐ huān' },
-          { word: '感兴趣', translation: 'to be interested in', pronunciation: 'gǎn xìng qù' },
-          { word: '对...感兴趣', translation: 'to be interested in...', pronunciation: 'duì...gǎn xìng qù' },
-          { word: '比', translation: 'compared to', pronunciation: 'bǐ' },
-          { word: '更', translation: 'even more', pronunciation: 'gèng' },
-          { word: '最', translation: 'most', pronunciation: 'zuì' }
-        ],
-        grammarPoints: [
-          'The structure 喜欢 + noun/verb for expressing likes',
-          'Degrees of liking using adverbs (很, 特别, 非常)',
-          'The superlative structure 最喜欢 (zuì xǐ huān)',
-          'The comparative structure A 比 B 更喜欢 C',
-          'The structure 对...感兴趣 (duì...gǎn xìng qù) for expressing interest',
-          'The negative form 不喜欢 (bù xǐ huān)'
-        ],
-        culturalNote: "Chinese people often express preferences modestly. Even if someone loves something, they might say they 'like it a bit' (有点儿喜欢) to avoid appearing boastful. When declining something you dislike, it's polite to use softer expressions like '不太喜欢' (don't really like) rather than stronger terms like '讨厌' (hate).",
-        dialogue: [
-          { speaker: '李老师 (Lǐ Lǎoshī)', text: '同学们，你们喜欢什么运动？', translation: 'Students, what sports do you like?' },
-          { speaker: '王明 (Wáng Míng)', text: '我最喜欢打篮球，也比较喜欢游泳。', translation: 'I like playing basketball the most, and I also quite like swimming.' },
-          { speaker: '李老师 (Lǐ Lǎoshī)', text: '你喜欢踢足球吗？', translation: 'Do you like playing soccer?' },
-          { speaker: '王明 (Wáng Míng)', text: '我不太喜欢踢足球，我觉得篮球比足球更有意思。', translation: 'I don\'t really like playing soccer. I think basketball is more interesting than soccer.' },
-          { speaker: '李老师 (Lǐ Lǎoshī)', text: '张丽，你呢？你对什么运动感兴趣？', translation: 'Zhang Li, how about you? What sports are you interested in?' },
-          { speaker: '张丽 (Zhāng Lì)', text: '我对跳舞很感兴趣，特别是中国传统舞蹈。', translation: 'I\'m very interested in dancing, especially traditional Chinese dance.' },
-          { speaker: '李老师 (Lǐ Lǎoshī)', text: '太好了！中国传统舞蹈很美。', translation: 'Wonderful! Traditional Chinese dance is very beautiful.' },
-          { speaker: '张丽 (Zhāng Lì)', text: '是的，我也喜欢听音乐，但是比起听音乐，我更喜欢跳舞。', translation: 'Yes, I also like listening to music, but compared to listening to music, I prefer dancing.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex26-1',
-            type: 'multipleChoice',
-            question: 'How do you say "I like reading books very much" in Chinese?',
-            options: ['我喜欢读书', '我很喜欢读书', '我爱读书', '我对读书感兴趣'],
-            correctAnswer: '我很喜欢读书',
-            explanation: '我很喜欢读书 (wǒ hěn xǐ huān dú shū) uses 很 (hěn) to emphasize the degree of liking.'
-          },
-          {
-            id: 'zh-ex26-2',
-            type: 'matching',
-            question: 'Match the Chinese expressions with their English meanings',
-            pairs: [
-              { left: '最喜欢', right: 'like the most/favorite' },
-              { left: '不太喜欢', right: 'don\'t really like' },
-              { left: '对...感兴趣', right: 'to be interested in' },
-              { left: '比较喜欢', right: 'prefer/like comparatively' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex26-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "I like swimming more than running"',
-            sourceText: 'I like swimming more than running',
-            targetLanguage: 'zh',
-            correctAnswer: '我比跑步更喜欢游泳',
-            hints: ['Use 比 for comparison', '更 means "more"'],
-            explanation: '我比跑步更喜欢游泳 follows the pattern: Subject + 比 + Thing B + 更 + Verb + Thing A'
-          },
-          {
-            id: 'zh-ex26-4',
-            type: 'fillBlank',
-            question: 'Complete: "我___中国电影。" (I\'m interested in Chinese movies)',
-            options: ['喜欢', '爱', '对...感兴趣', '最喜欢'],
-            correctAnswer: '对...感兴趣',
-            explanation: '我对中国电影感兴趣 (wǒ duì zhōngguó diànyǐng gǎn xìng qù) is the correct way to express interest in something.'
-          },
-          {
-            id: 'zh-ex26-5',
-            type: 'speaking',
-            question: 'Practice saying: "I love Chinese food, especially dumplings"',
-            correctAnswer: '我爱中国菜，特别是饺子',
-            explanation: 'This sentence uses 爱 (ài) for strong preference and 特别是 (tè bié shì) to highlight a specific item'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-3',
-        title: '体育运动 Sports Activities',
-        description: 'Discuss popular sports and physical activities in Chinese culture',
-        duration: 28,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 230,
-        aiIntroduction: "你好！Sports are universal languages that connect people across cultures. Today we'll explore popular sports in China and learn how to discuss athletic activities in Chinese. From traditional martial arts to modern team sports, you'll discover China's rich sporting culture!",
-        keyPoints: [
-          'Sports and recreational activities in China',
-          'Vocabulary for team and individual sports',
-          'Discussing sports equipment and venues',
-          'Expressing skill levels in sports',
-          'Understanding sports culture in China'
-        ],
-        vocabulary: [
-          { word: '体育', translation: 'sports/physical education', pronunciation: 'tǐ yù' },
-          { word: '运动', translation: 'exercise/sports', pronunciation: 'yùn dòng' },
-          { word: '足球', translation: 'soccer/football', pronunciation: 'zú qiú' },
-          { word: '篮球', translation: 'basketball', pronunciation: 'lán qiú' },
-          { word: '排球', translation: 'volleyball', pronunciation: 'pái qiú' },
-          { word: '网球', translation: 'tennis', pronunciation: 'wǎng qiú' },
-          { word: '乒乓球', translation: 'ping pong/table tennis', pronunciation: 'pīng pāng qiú' },
-          { word: '羽毛球', translation: 'badminton', pronunciation: 'yǔ máo qiú' },
-          { word: '游泳', translation: 'swimming', pronunciation: 'yóu yǒng' },
-          { word: '跑步', translation: 'running', pronunciation: 'pǎo bù' },
-          { word: '太极拳', translation: 'tai chi', pronunciation: 'tài jí quán' },
-          { word: '武术', translation: 'martial arts', pronunciation: 'wǔ shù' },
-          { word: '健身', translation: 'fitness/working out', pronunciation: 'jiàn shēn' },
-          { word: '比赛', translation: 'match/competition', pronunciation: 'bǐ sài' },
-          { word: '队', translation: 'team', pronunciation: 'duì' },
-          { word: '赢', translation: 'to win', pronunciation: 'yíng' },
-          { word: '输', translation: 'to lose', pronunciation: 'shū' },
-          { word: '锻炼', translation: 'to exercise', pronunciation: 'duàn liàn' }
-        ],
-        grammarPoints: [
-          'The verb 打 (dǎ) for ball sports',
-          'The verb 踢 (tī) for soccer',
-          'The verb 打算 (dǎ suàn) for planning activities',
-          'The structure 跟...一起 (gēn...yì qǐ) meaning "together with..."',
-          'The adverb 经常 (jīng cháng) for frequency',
-          'The structure 每...都... (měi...dōu...) meaning "every...all..."'
-        ],
-        culturalNote: "Table tennis (乒乓球) is considered China's national sport, with the country dominating international competitions. Basketball has become extremely popular, especially among youth. Morning exercises in parks, including tai chi and group dancing, are common sights in Chinese cities. Physical education is highly valued in Chinese schools, with daily morning exercises being mandatory for students.",
-        dialogue: [
-          { speaker: '小王 (Xiǎo Wáng)', text: '你喜欢什么运动？', translation: 'What sports do you like?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '我最喜欢打篮球。你呢？', translation: 'I like playing basketball the most. How about you?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '我喜欢踢足球和打乒乓球。你经常运动吗？', translation: 'I like playing soccer and ping pong. Do you exercise often?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '是的，我每天都锻炼。我们学校有篮球场，我经常和朋友一起打篮球。', translation: 'Yes, I exercise every day. Our school has a basketball court, and I often play basketball with friends.' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '你打得好吗？', translation: 'Are you good at it?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '还可以。我在学校篮球队。明天有比赛，你要来看吗？', translation: 'Not bad. I\'m on the school basketball team. There\'s a match tomorrow, do you want to come watch?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '好啊！你们比赛几点开始？', translation: 'Sure! What time does your match start?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '下午三点。对了，你会打太极拳吗？', translation: '3 PM. By the way, do you know how to do tai chi?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '不会，但是我很想学。我爷爷每天早上都练太极拳。', translation: 'No, but I\'d like to learn. My grandfather practices tai chi every morning.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex27-1',
-            type: 'multipleChoice',
-            question: 'Which verb is used with "soccer" in Chinese?',
-            options: ['打', '踢', '玩', '做'],
-            correctAnswer: '踢',
-            explanation: '踢足球 (tī zú qiú) is the correct term for "playing soccer". We use 踢 (tī) specifically for soccer because it involves kicking.'
-          },
-          {
-            id: 'zh-ex27-2',
-            type: 'matching',
-            question: 'Match the Chinese sports with their English translations',
-            pairs: [
-              { left: '乒乓球', right: 'ping pong/table tennis' },
-              { left: '羽毛球', right: 'badminton' },
-              { left: '太极拳', right: 'tai chi' },
-              { left: '武术', right: 'martial arts' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex27-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "I exercise every day"',
-            sourceText: 'I exercise every day',
-            targetLanguage: 'zh',
-            correctAnswer: '我每天都锻炼',
-            hints: ['Use 每天 for "every day"', '锻炼 means "to exercise"'],
-            explanation: '我每天都锻炼 (wǒ měi tiān dōu duàn liàn) uses the 每...都... structure to express "every day"'
-          },
-          {
-            id: 'zh-ex27-4',
-            type: 'speaking',
-            question: 'Practice saying: "I often play basketball with friends"',
-            correctAnswer: '我经常和朋友一起打篮球',
-            explanation: 'This sentence uses 经常 (jīng cháng) for frequency and 和...一起 (hé...yì qǐ) for "with"'
-          },
-          {
-            id: 'zh-ex27-5',
-            type: 'writing',
-            question: 'Write a sentence about your favorite sport and how often you play it',
-            correctAnswer: '我最喜欢打网球，我每周打两次网球。',
-            explanation: 'Good! This says "My favorite sport is tennis, and I play tennis twice a week."'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-4',
-        title: '中国传统爱好 Traditional Chinese Hobbies',
-        description: 'Explore traditional Chinese cultural activities and arts',
-        duration: 32,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 280,
-        aiIntroduction: "欢迎！China's traditional arts and cultural activities have thousands of years of history. Today we'll explore fascinating traditional hobbies like calligraphy, tea ceremonies, and paper cutting. These activities offer a window into Chinese cultural values and aesthetics!",
-        keyPoints: [
-          'Cultural activities and traditional Chinese hobbies',
-          'Vocabulary for traditional arts and crafts',
-          'Historical and cultural significance of traditional pastimes',
-          'Materials and tools used in Chinese arts',
-          'Expressing interest in cultural activities'
-        ],
-        vocabulary: [
-          { word: '书法', translation: 'calligraphy', pronunciation: 'shū fǎ' },
-          { word: '国画', translation: 'traditional Chinese painting', pronunciation: 'guó huà' },
-          { word: '茶艺', translation: 'tea ceremony', pronunciation: 'chá yì' },
-          { word: '剪纸', translation: 'paper cutting', pronunciation: 'jiǎn zhǐ' },
-          { word: '京剧', translation: 'Beijing opera', pronunciation: 'jīng jù' },
-          { word: '围棋', translation: 'Go (board game)', pronunciation: 'wéi qí' },
-          { word: '象棋', translation: 'Chinese chess', pronunciation: 'xiàng qí' },
-          { word: '麻将', translation: 'mahjong', pronunciation: 'má jiàng' },
-          { word: '功夫', translation: 'kung fu', pronunciation: 'gōng fu' },
-          { word: '太极', translation: 'tai chi', pronunciation: 'tài jí' },
-          { word: '毛笔', translation: 'writing brush', pronunciation: 'máo bǐ' },
-          { word: '墨', translation: 'ink', pronunciation: 'mò' },
-          { word: '宣纸', translation: 'rice paper', pronunciation: 'xuān zhǐ' },
-          { word: '文化', translation: 'culture', pronunciation: 'wén huà' },
-          { word: '传统', translation: 'traditional', pronunciation: 'chuán tǒng' },
-          { word: '艺术', translation: 'art', pronunciation: 'yì shù' }
-        ],
-        grammarPoints: [
-          'The structure 正在 (zhèng zài) for actions in progress',
-          'The particle 过 (guò) for past experience',
-          'The adverb 曾经 (céng jīng) for past experience',
-          'The structure 从...开始 (cóng...kāi shǐ) meaning "starting from..."',
-          'The adverb 已经 (yǐ jīng) meaning "already"'
-        ],
-        culturalNote: "Traditional hobbies in China are not merely pastimes but carriers of cultural heritage. Calligraphy (书法) is considered the highest art form, revealing one's character and cultivation. The 'Four Arts' (四艺) of the Chinese scholar were qin (a stringed instrument), qi (the board game Go), shu (calligraphy), and hua (painting). These were seen as essential accomplishments for the educated elite. Today, while modern hobbies are popular, many Chinese people still practice traditional arts to connect with their cultural roots.",
-        dialogue: [
-          { speaker: '外国学生 (Wàiguó xuésheng)', text: '中国有哪些传统的爱好？', translation: 'What traditional hobbies are there in China?' },
-          { speaker: '中国朋友 (Zhōngguó péngyǒu)', text: '中国传统爱好很多，比如书法、国画、茶艺、剪纸等等。', translation: 'There are many traditional Chinese hobbies, such as calligraphy, traditional painting, tea ceremony, paper cutting, and so on.' },
-          { speaker: '外国学生 (Wàiguó xuésheng)', text: '你会书法吗？', translation: 'Do you know calligraphy?' },
-          { speaker: '中国朋友 (Zhōngguó péngyǒu)', text: '会一点儿。我从小学三年级开始学习书法，现在每周练习一次。', translation: 'A little bit. I\'ve been learning calligraphy since third grade, and now I practice once a week.' },
-          { speaker: '外国学生 (Wàiguó xuésheng)', text: '太有意思了！学书法需要什么工具？', translation: 'That\'s so interesting! What tools do you need to learn calligraphy?' },
-          { speaker: '中国朋友 (Zhōngguó péngyǒu)', text: '需要毛笔、墨和宣纸。你想学吗？', translation: 'You need a writing brush, ink, and rice paper. Would you like to learn?' },
-          { speaker: '外国学生 (Wàiguó xuésheng)', text: '当然！我也对茶艺很感兴趣。你喝茶吗？', translation: 'Of course! I\'m also interested in the tea ceremony. Do you drink tea?' },
-          { speaker: '中国朋友 (Zhōngguó péngyǒu)', text: '是的，我很喜欢喝茶。中国有很多种茶，绿茶、红茶、乌龙茶都很有名。', translation: 'Yes, I really enjoy drinking tea. China has many types of tea; green tea, black tea, and oolong tea are all famous.' },
-          { speaker: '外国学生 (Wàiguó xuésheng)', text: '我曾经去过一次茶馆，体验了茶艺。真是太美了！', translation: 'I once went to a teahouse and experienced the tea ceremony. It was so beautiful!' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex28-1',
-            type: 'multipleChoice',
-            question: 'Which of the following is NOT a traditional Chinese board game?',
-            options: ['围棋', '象棋', '麻将', '扑克牌'],
-            correctAnswer: '扑克牌',
-            explanation: '扑克牌 (pū kè pái) means "playing cards" which is not a traditional Chinese game, while the others are traditional Chinese games.'
-          },
-          {
-            id: 'zh-ex28-2',
-            type: 'matching',
-            question: 'Match the Chinese traditional arts with their English translations',
-            pairs: [
-              { left: '书法', right: 'calligraphy' },
-              { left: '国画', right: 'traditional Chinese painting' },
-              { left: '剪纸', right: 'paper cutting' },
-              { left: '茶艺', right: 'tea ceremony' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex28-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "I\'ve been learning calligraphy for three years"',
-            sourceText: 'I\'ve been learning calligraphy for three years',
-            targetLanguage: 'zh',
-            correctAnswer: '我学习书法已经三年了',
-            hints: ['Use 已经...了 for "have been for a period of time"', '书法 means "calligraphy"'],
-            explanation: '我学习书法已经三年了 expresses the duration of an ongoing activity'
-          },
-          {
-            id: 'zh-ex28-4',
-            type: 'listening',
-            question: 'Listen to the description and identify which traditional hobby is being discussed',
-            audioUrl: 'traditional-hobby-calligraphy.mp3',
-            options: ['书法', '国画', '茶艺', '剪纸'],
-            correctAnswer: '书法',
-            explanation: 'The audio describes using 毛笔 (writing brush) and 墨 (ink), which are tools for 书法 (calligraphy)'
-          },
-          {
-            id: 'zh-ex28-5',
-            type: 'speaking',
-            question: 'Practice saying: "I\'m interested in Chinese tea culture"',
-            correctAnswer: '我对中国茶文化很感兴趣',
-            explanation: 'This sentence uses the structure 对...感兴趣 (duì...gǎn xìng qù) to express interest in something'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-5',
-        title: '询问爱好 Asking About Interests',
-        description: 'Learn to ask about others\' interests and respond politely',
-        duration: 25,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 220,
-        aiIntroduction: "你好！Asking about others' interests is a wonderful way to start conversations and build relationships. Today we'll learn how to politely inquire about hobbies and respond to such questions in Chinese. These social skills will help you connect with Chinese speakers and make friends!",
-        keyPoints: [
-          'Asking about others\' interests politely',
-          'Question formations for different contexts',
-          'Appropriate responses to interest questions',
-          'Follow-up questions to show engagement',
-          'Cultural aspects of discussing hobbies in China'
-        ],
-        vocabulary: [
-          { word: '你有什么爱好？', translation: 'What hobbies do you have?', pronunciation: 'nǐ yǒu shén me ài hào?' },
-          { word: '你喜欢做什么？', translation: 'What do you like to do?', pronunciation: 'nǐ xǐ huān zuò shén me?' },
-          { word: '你对什么感兴趣？', translation: 'What are you interested in?', pronunciation: 'nǐ duì shén me gǎn xìng qù?' },
-          { word: '你会...吗？', translation: 'Can you...?/Do you know how to...?', pronunciation: 'nǐ huì...ma?' },
-          { word: '你经常...吗？', translation: 'Do you often...?', pronunciation: 'nǐ jīng cháng...ma?' },
-          { word: '为什么', translation: 'why', pronunciation: 'wèi shén me' },
-          { word: '什么时候', translation: 'when', pronunciation: 'shén me shí hòu' },
-          { word: '在哪里', translation: 'where', pronunciation: 'zài nǎ lǐ' },
-          { word: '跟谁', translation: 'with whom', pronunciation: 'gēn shuí' },
-          { word: '多久', translation: 'how long', pronunciation: 'duō jiǔ' },
-          { word: '多长时间', translation: 'how much time', pronunciation: 'duō cháng shí jiān' },
-          { word: '怎么样', translation: 'how is it', pronunciation: 'zěn me yàng' }
-        ],
-        grammarPoints: [
-          'Question word order in Chinese',
-          'The question particle 吗 (ma) for yes/no questions',
-          'Question words: 什么, 为什么, 怎么样, etc.',
-          'The structure 为什么喜欢... (wèi shén me xǐ huān) for asking reasons',
-          'The structure 跟谁一起... (gēn shuí yì qǐ) for asking about companions'
-        ],
-        culturalNote: "In Chinese social interactions, asking about hobbies is common even in first meetings. However, Chinese people may be modest when discussing their own skills and interests. If someone compliments your hobby skills, it's customary to be humble and downplay your abilities with phrases like '哪里哪里' (nǎ lǐ nǎ lǐ) meaning 'not at all' or '还可以' (hái kě yǐ) meaning 'it's okay/passable'.",
-        dialogue: [
-          { speaker: '李明 (Lǐ Míng)', text: '你好，很高兴认识你！你有什么爱好？', translation: 'Hello, nice to meet you! What hobbies do you have?' },
-          { speaker: '王芳 (Wáng Fāng)', text: '我喜欢画画和听音乐。你呢？', translation: 'I like drawing and listening to music. How about you?' },
-          { speaker: '李明 (Lǐ Míng)', text: '我喜欢运动，特别是打篮球。你为什么喜欢画画？', translation: 'I like sports, especially playing basketball. Why do you like drawing?' },
-          { speaker: '王芳 (Wáng Fāng)', text: '因为画画可以帮助我放松，表达我的想法。你经常打篮球吗？', translation: 'Because drawing helps me relax and express my thoughts. Do you play basketball often?' },
-          { speaker: '李明 (Lǐ Míng)', text: '是的，我每周打三次篮球。你画画多久了？', translation: 'Yes, I play basketball three times a week. How long have you been drawing?' },
-          { speaker: '王芳 (Wáng Fāng)', text: '我从十岁开始画画，已经八年了。你跟谁一起打篮球？', translation: 'I\'ve been drawing since I was ten years old, so for eight years now. Who do you play basketball with?' },
-          { speaker: '李明 (Lǐ Míng)', text: '我跟大学同学一起打篮球。你对中国书法感兴趣吗？', translation: 'I play basketball with my college classmates. Are you interested in Chinese calligraphy?' },
-          { speaker: '王芳 (Wáng Fāng)', text: '有点儿感兴趣，但是我没学过。听说很难。', translation: 'I\'m a bit interested, but I\'ve never learned it. I\'ve heard it\'s very difficult.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex29-1',
-            type: 'multipleChoice',
-            question: 'Which is the most natural way to ask about someone\'s hobbies in Chinese?',
-            options: ['你做什么？', '你有什么爱好？', '你是什么？', '你想什么？'],
-            correctAnswer: '你有什么爱好？',
-            explanation: '你有什么爱好？(nǐ yǒu shén me ài hào) is the most natural way to ask about someone\'s hobbies.'
-          },
-          {
-            id: 'zh-ex29-2',
-            type: 'ordering',
-            question: 'Arrange these questions in order from general to specific about someone\'s hobby',
-            items: ['你为什么喜欢画画？', '你有什么爱好？', '你画画多久了？', '你喜欢什么艺术？'],
-            correctOrder: ['你有什么爱好？', '你喜欢什么艺术？', '你为什么喜欢画画？', '你画画多久了？'],
-            correctAnswer: '你有什么爱好？ 你喜欢什么艺术？ 你为什么喜欢画画？ 你画画多久了？',
-            explanation: 'The questions progress from general interests to specific details about a particular hobby'
-          },
-          {
-            id: 'zh-ex29-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "How long have you been playing the piano?"',
-            sourceText: 'How long have you been playing the piano?',
-            targetLanguage: 'zh',
-            correctAnswer: '你弹钢琴多久了？',
-            hints: ['Use 多久 for "how long"', '了 at the end indicates continuing action'],
-            explanation: '你弹钢琴多久了？asks about the duration of an ongoing activity'
-          },
-          {
-            id: 'zh-ex29-4',
-            type: 'speaking',
-            question: 'Practice asking: "Who do you usually play chess with?"',
-            correctAnswer: '你通常跟谁下棋？',
-            explanation: 'This question uses 跟谁 (gēn shuí) to ask about companions for an activity'
-          },
-          {
-            id: 'zh-ex29-5',
-            type: 'writing',
-            question: 'Write a dialogue where you ask someone about their interest in Chinese music and their response',
-            correctAnswer: 'A: 你对中国音乐感兴趣吗？\nB: 是的，我很喜欢中国传统音乐，特别是古筝。',
-            explanation: 'Good! This dialogue includes a question about interest in Chinese music and a specific response mentioning traditional music and the guzheng instrument.'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-6',
-        title: '周末活动 Weekend Activities',
-        description: 'Discuss leisure activities and weekend plans',
-        duration: 30,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 250,
-        aiIntroduction: "你好！Weekends are precious time for hobbies and relaxation. Today we'll learn to discuss weekend plans, invite friends to activities, and talk about leisure time in Chinese. You'll discover how Chinese people typically spend their weekends and the popular activities they enjoy!",
-        keyPoints: [
-          'Vocabulary for weekend and leisure activities',
-          'Making plans and invitations for the weekend',
-          'Discussing past weekend experiences',
-          'Time expressions for weekends and free time',
-          'Popular weekend pastimes in Chinese culture'
-        ],
-        vocabulary: [
-          { word: '周末', translation: 'weekend', pronunciation: 'zhōu mò' },
-          { word: '休息', translation: 'to rest', pronunciation: 'xiū xi' },
-          { word: '放松', translation: 'to relax', pronunciation: 'fàng sōng' },
-          { word: '计划', translation: 'plan', pronunciation: 'jì huà' },
-          { word: '安排', translation: 'arrangement', pronunciation: 'ān pái' },
-          { word: '空闲时间', translation: 'free time', pronunciation: 'kòng xián shí jiān' },
-          { word: '约', translation: 'to make an appointment', pronunciation: 'yuē' },
-          { word: '逛街', translation: 'to go shopping/stroll', pronunciation: 'guàng jiē' },
-          { word: '看电影', translation: 'to watch a movie', pronunciation: 'kàn diàn yǐng' },
-          { word: '聚会', translation: 'gathering/party', pronunciation: 'jù huì' },
-          { word: '野餐', translation: 'picnic', pronunciation: 'yě cān' },
-          { word: '露营', translation: 'camping', pronunciation: 'lù yíng' },
-          { word: '郊游', translation: 'outing/excursion', pronunciation: 'jiāo yóu' },
-          { word: '参观', translation: 'to visit (place)', pronunciation: 'cān guān' },
-          { word: '博物馆', translation: 'museum', pronunciation: 'bó wù guǎn' },
-          { word: '公园', translation: 'park', pronunciation: 'gōng yuán' }
-        ],
-        grammarPoints: [
-          'The structure 打算 (dǎ suàn) for plans',
-          'The structure 想 + verb for intentions',
-          'The particle 吧 (ba) for suggestions',
-          'The structure 要不要 (yào bú yào) for invitations',
-          'The structure 一起 (yì qǐ) meaning "together"',
-          'Time expressions with 上个/这个/下个 + 周末'
-        ],
-        culturalNote: "Chinese urban residents often have busy weekends filled with family activities, shopping, and dining out. Parks are extremely popular on weekends, with families and elderly people gathering for various activities. Many Chinese people use weekends to visit elderly family members, reflecting the importance of filial piety. Shopping malls are typically crowded on weekends, as shopping is considered both a necessity and a leisure activity.",
-        dialogue: [
-          { speaker: '张明 (Zhāng Míng)', text: '李华，这个周末你有什么计划？', translation: 'Li Hua, what plans do you have for this weekend?' },
-          { speaker: '李华 (Lǐ Huá)', text: '我还没决定。你呢？', translation: 'I haven\'t decided yet. How about you?' },
-          { speaker: '张明 (Zhāng Míng)', text: '我打算去看电影，然后逛街。你要不要一起去？', translation: 'I\'m planning to watch a movie and then go shopping. Do you want to come along?' },
-          { speaker: '李华 (Lǐ Huá)', text: '好啊！什么电影？', translation: 'Sure! What movie?' },
-          { speaker: '张明 (Zhāng Míng)', text: '一部新的中国电影，听说很好看。', translation: 'A new Chinese movie. I heard it\'s very good.' },
-          { speaker: '李华 (Lǐ Huá)', text: '太好了！对了，王小明说这个周末有一个野餐活动，我们要不要也去？', translation: 'Great! By the way, Wang Xiaoming said there\'s a picnic this weekend. Should we go to that too?' },
-          { speaker: '张明 (Zhāng Míng)', text: '野餐在哪里？', translation: 'Where is the picnic?' },
-          { speaker: '李华 (Lǐ Huá)', text: '在市中心的公园。周日中午十二点。', translation: 'At the park in the city center. Sunday at 12 noon.' },
-          { speaker: '张明 (Zhāng Míng)', text: '好主意！那我们周六看电影，周日去野餐，怎么样？', translation: 'Good idea! How about we watch the movie on Saturday and go to the picnic on Sunday?' },
-          { speaker: '李华 (Lǐ Huá)', text: '太棒了！这个周末很充实！', translation: 'Excellent! This weekend will be very fulfilling!' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex30-1',
-            type: 'multipleChoice',
-            question: 'How do you ask "What are your plans for this weekend?" in Chinese?',
-            options: ['这个周末你做什么？', '这个周末你有什么计划？', '周末你去哪里？', '周末你想什么？'],
-            correctAnswer: '这个周末你有什么计划？',
-            explanation: '这个周末你有什么计划？(zhè ge zhōu mò nǐ yǒu shén me jì huà) is the most natural way to ask about weekend plans.'
-          },
-          {
-            id: 'zh-ex30-2',
-            type: 'matching',
-            question: 'Match the Chinese weekend activities with their English translations',
-            pairs: [
-              { left: '逛街', right: 'go shopping/stroll' },
-              { left: '看电影', right: 'watch a movie' },
-              { left: '野餐', right: 'picnic' },
-              { left: '郊游', right: 'outing/excursion' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex30-3',
-            type: 'fillBlank',
-            question: 'Complete: "我们___去公园吧。" (Let\'s go to the park together)',
-            options: ['一起', '一块儿', '一个', '一次'],
-            correctAnswer: '一起',
-            explanation: '我们一起去公园吧 (wǒ men yì qǐ qù gōng yuán ba) uses 一起 (yì qǐ) meaning "together" and 吧 (ba) for suggestion.'
-          },
-          {
-            id: 'zh-ex30-4',
-            type: 'translation',
-            question: 'Translate to Chinese: "Do you want to go to the museum with me this weekend?"',
-            sourceText: 'Do you want to go to the museum with me this weekend?',
-            targetLanguage: 'zh',
-            correctAnswer: '这个周末你想跟我一起去博物馆吗？',
-            hints: ['Use 跟...一起 for "with...together"', '博物馆 means "museum"'],
-            explanation: 'This invitation uses 想 (xiǎng) to express desire and 跟...一起 (gēn...yì qǐ) for "with...together"'
-          },
-          {
-            id: 'zh-ex30-5',
-            type: 'speaking',
-            question: 'Practice saying: "Last weekend I went camping with friends"',
-            correctAnswer: '上个周末我和朋友一起去露营了',
-            explanation: 'This sentence uses 上个周末 (shàng ge zhōu mò) for "last weekend" and 了 (le) to indicate completed action'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-7',
-        title: '网络和社交媒体 Internet and Social Media',
-        description: 'Discuss online activities and social media usage in Chinese',
-        duration: 28,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 240,
-        aiIntroduction: "你好！In today's digital world, online activities are important hobbies for many people. Today we'll explore vocabulary for internet use, social media, and digital entertainment in Chinese. You'll learn about China's unique digital landscape and popular online platforms!",
-        keyPoints: [
-          'Vocabulary for internet and digital activities',
-          'Chinese social media platforms and their uses',
-          'Discussing online entertainment and gaming',
-          'Expressing digital preferences and habits',
-          'Understanding China\'s digital culture'
-        ],
-        vocabulary: [
-          { word: '上网', translation: 'to go online', pronunciation: 'shàng wǎng' },
-          { word: '网络', translation: 'internet/network', pronunciation: 'wǎng luò' },
-          { word: '社交媒体', translation: 'social media', pronunciation: 'shè jiāo méi tǐ' },
-          { word: '微信', translation: 'WeChat', pronunciation: 'wēi xìn' },
-          { word: '微博', translation: 'Weibo', pronunciation: 'wēi bó' },
-          { word: '抖音', translation: 'Douyin (TikTok)', pronunciation: 'dǒu yīn' },
-          { word: '哔哩哔哩', translation: 'Bilibili', pronunciation: 'bì lī bì lī' },
-          { word: '网友', translation: 'internet friend', pronunciation: 'wǎng yǒu' },
-          { word: '关注', translation: 'to follow', pronunciation: 'guān zhù' },
-          { word: '点赞', translation: 'to like/give a thumbs up', pronunciation: 'diǎn zàn' },
-          { word: '分享', translation: 'to share', pronunciation: 'fēn xiǎng' },
-          { word: '评论', translation: 'to comment', pronunciation: 'píng lùn' },
-          { word: '玩游戏', translation: 'to play games', pronunciation: 'wán yóu xì' },
-          { word: '看视频', translation: 'to watch videos', pronunciation: 'kàn shì pín' },
-          { word: '下载', translation: 'to download', pronunciation: 'xià zǎi' },
-          { word: '上传', translation: 'to upload', pronunciation: 'shàng chuán' }
-        ],
-        grammarPoints: [
-          'The verb 用 (yòng) for using platforms/apps',
-          'The structure 在...上 (zài...shàng) for actions on platforms',
-          'The adverb 经常 (jīng cháng) for frequency',
-          'The structure 一边...一边... (yì biān...yì biān...) for simultaneous actions',
-          'The structure 越来越 (yuè lái yuè) for increasing trends'
-        ],
-        culturalNote: "China has its own unique digital ecosystem with platforms that parallel Western ones. WeChat is far more than a messaging app - it's an all-in-one platform for communication, payments, shopping, and services. Chinese netizens have developed their own internet slang and meme culture. The government maintains strict control over internet content, and many Western platforms (Facebook, Instagram, YouTube) are blocked, requiring VPNs for access.",
-        dialogue: [
-          { speaker: '小李 (Xiǎo Lǐ)', text: '你平时喜欢上网做什么？', translation: 'What do you like to do online usually?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '我经常用微信和朋友聊天，也喜欢在哔哩哔哩上看视频。你呢？', translation: 'I often chat with friends on WeChat and like watching videos on Bilibili. How about you?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '我喜欢玩网络游戏，也会刷抖音。你用微博吗？', translation: 'I like playing online games and browsing Douyin. Do you use Weibo?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '用，但不太经常。我主要关注一些明星和新闻。', translation: 'Yes, but not very often. I mainly follow some celebrities and news.' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '你每天上网多长时间？', translation: 'How much time do you spend online every day?' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '大概三四个小时吧。现在年轻人越来越喜欢上网了。', translation: 'About 3-4 hours. Young people nowadays are increasingly fond of going online.' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '是啊！对了，你知道怎么用VPN吗？我想看YouTube。', translation: 'Yes! By the way, do you know how to use a VPN? I want to watch YouTube.' },
-          { speaker: '小王 (Xiǎo Wáng)', text: '知道，但是不太稳定。有时候连接不上。', translation: 'I know how, but it\'s not very stable. Sometimes it can\'t connect.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex31-1',
-            type: 'multipleChoice',
-            question: 'Which of the following is China\'s equivalent to WhatsApp?',
-            options: ['微博', '微信', '抖音', '哔哩哔哩'],
-            correctAnswer: '微信',
-            explanation: '微信 (wēi xìn) or WeChat is China\'s most popular messaging and social media app, similar to WhatsApp but with many more functions.'
-          },
-          {
-            id: 'zh-ex31-2',
-            type: 'matching',
-            question: 'Match the Chinese internet terms with their English meanings',
-            pairs: [
-              { left: '上网', right: 'to go online' },
-              { left: '点赞', right: 'to like/give thumbs up' },
-              { left: '关注', right: 'to follow' },
-              { left: '分享', right: 'to share' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex31-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "I like watching videos on Bilibili"',
-            sourceText: 'I like watching videos on Bilibili',
-            targetLanguage: 'zh',
-            correctAnswer: '我喜欢在哔哩哔哩上看视频',
-            hints: ['Use 在...上 for "on (platform)"', '看视频 means "watch videos"'],
-            explanation: '我喜欢在哔哩哔哩上看视频 uses the structure 在...上 (zài...shàng) to indicate actions on a platform'
-          },
-          {
-            id: 'zh-ex31-4',
-            type: 'fillBlank',
-            question: 'Complete: "年轻人___越来越多地使用社交媒体。" (Young people are increasingly using social media more)',
-            options: ['正在', '已经', '越来越', '经常'],
-            correctAnswer: '越来越',
-            explanation: '越来越 (yuè lái yuè) expresses an increasing trend or "more and more"'
-          },
-          {
-            id: 'zh-ex31-5',
-            type: 'speaking',
-            question: 'Practice saying: "I chat with friends while watching videos online"',
-            correctAnswer: '我一边看网上视频一边和朋友聊天',
-            explanation: 'This sentence uses 一边...一边... (yì biān...yì biān...) to express doing two things simultaneously'
-          }
-        ]
-      },
-      {
-        id: 'zh-5-8',
-        title: '复习与实践 Review and Practice',
-        description: 'Consolidate your learning with comprehensive review and real-life scenarios',
-        duration: 40,
-        type: 'practice',
-        status: 'locked',
-        completionReward: 380,
-        aiIntroduction: "恭喜你！You've learned so much about hobbies and interests in Chinese! Now let's review and practice everything together in realistic scenarios. This comprehensive practice will help you integrate all your knowledge and prepare you for real conversations about interests and leisure activities!",
-        keyPoints: [
-          'Review vocabulary from all previous lessons',
-          'Combine grammar points in complex sentences',
-          'Practice real-life hobby discussions',
-          'Role-play social interactions about interests',
-          'Build confidence in hobby-related conversations'
-        ],
-        vocabulary: [
-          { word: '复习', translation: 'to review', pronunciation: 'fù xí' },
-          { word: '实践', translation: 'practice', pronunciation: 'shí jiàn' },
-          { word: '应用', translation: 'to apply', pronunciation: 'yìng yòng' },
-          { word: '提高', translation: 'to improve', pronunciation: 'tí gāo' },
-          { word: '熟练', translation: 'proficient', pronunciation: 'shú liàn' },
-          { word: '交流', translation: 'to communicate/exchange', pronunciation: 'jiāo liú' },
-          { word: '讨论', translation: 'to discuss', pronunciation: 'tǎo lùn' },
-          { word: '表达', translation: 'to express', pronunciation: 'biǎo dá' },
-          { word: '流利', translation: 'fluent', pronunciation: 'liú lì' },
-          { word: '自信', translation: 'confident', pronunciation: 'zì xìn' }
-        ],
-        grammarPoints: [
-          'Review of comparative structures with 比 (bǐ)',
-          'Review of question formations',
-          'Complex sentence structures',
-          'Combining multiple grammar points',
-          'Practical application of all learned patterns'
-        ],
-        culturalNote: "In Chinese culture, hobbies are often seen as more than just pastimes - they're opportunities for self-improvement and social connection. Many Chinese people pursue hobbies with dedication and discipline, taking classes and practicing regularly. Sharing hobbies is an important way to build relationships, and it's common for Chinese friends to introduce each other to new interests and activities.",
-        dialogue: [
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '今天我们来复习关于爱好和兴趣的内容。', translation: 'Today we\'ll review content about hobbies and interests.' },
-          { speaker: '学生 (Xuésheng)', text: '王老师，我觉得表达喜好最难。', translation: 'Teacher Wang, I think expressing preferences is the most difficult.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '没关系，我们多练习就会进步。来，我们做个角色扮演。', translation: 'Don\'t worry, we\'ll improve with more practice. Let\'s do a role-play.' },
-          { speaker: '学生甲 (Xuésheng Jiǎ)', text: '你好！我叫大卫。你有什么爱好？', translation: 'Hello! My name is David. What hobbies do you have?' },
-          { speaker: '学生乙 (Xuésheng Yǐ)', text: '你好，大卫！我喜欢画画和弹钢琴。你呢？', translation: 'Hello, David! I like drawing and playing the piano. How about you?' },
-          { speaker: '学生甲 (Xuésheng Jiǎ)', text: '我最喜欢打篮球，也喜欢看电影。你画画多久了？', translation: 'I like playing basketball the most, and I also like watching movies. How long have you been drawing?' },
-          { speaker: '学生乙 (Xuésheng Yǐ)', text: '我从小学开始画画，已经十年了。你经常打篮球吗？', translation: 'I\'ve been drawing since elementary school, so for ten years now. Do you play basketball often?' },
-          { speaker: '学生甲 (Xuésheng Jiǎ)', text: '是的，我每周打三次篮球。这个周末有一场比赛，你要不要来看？', translation: 'Yes, I play basketball three times a week. There\'s a game this weekend, would you like to come watch?' },
-          { speaker: '学生乙 (Xuésheng Yǐ)', text: '好啊！比赛结束后，我们可以一起去喝茶，我对中国茶艺很感兴趣。', translation: 'Sure! After the game, we can go drink tea together. I\'m very interested in Chinese tea ceremony.' },
-          { speaker: '王老师 (Wáng Lǎoshī)', text: '很好！你们的对话非常自然，包含了我们学过的很多内容。', translation: 'Very good! Your dialogue is very natural and includes much of what we\'ve learned.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex32-1',
-            type: 'multipleChoice',
-            question: 'Which sentence correctly expresses a comparison between two hobbies?',
-            options: ['我喜欢画画比弹钢琴', '我喜欢画画和弹钢琴比', '我比喜欢画画弹钢琴', '我比较喜欢画画而不是弹钢琴'],
-            correctAnswer: '我比较喜欢画画而不是弹钢琴',
-            explanation: '我比较喜欢画画而不是弹钢琴 (wǒ bǐ jiào xǐ huān huà huà ér bú shì tán gāng qín) correctly expresses preference for one hobby over another.'
-          },
-          {
-            id: 'zh-ex32-2',
-            type: 'ordering',
-            question: 'Arrange these sentences to form a logical conversation about hobbies',
-            items: ['我从小就开始学习书法', '你有什么爱好？', '你学习书法多久了？', '我喜欢书法和国画'],
-            correctOrder: ['你有什么爱好？', '我喜欢书法和国画', '你学习书法多久了？', '我从小就开始学习书法'],
-            correctAnswer: '你有什么爱好？ 我喜欢书法和国画 你学习书法多久了？ 我从小就开始学习书法',
-            explanation: 'This forms a natural conversation flow: asking about hobbies → stating preferences → asking for details → providing background'
-          },
-          {
-            id: 'zh-ex32-3',
-            type: 'translation',
-            question: 'Translate this complex sentence to Chinese: "I like playing basketball because it helps me stay healthy and make friends"',
-            sourceText: 'I like playing basketball because it helps me stay healthy and make friends',
-            targetLanguage: 'zh',
-            correctAnswer: '我喜欢打篮球因为它帮助我保持健康和交朋友',
-            hints: ['Use 因为 for "because"', '保持健康 means "stay healthy"'],
-            explanation: 'This sentence combines expressing preference with giving reasons'
-          },
-          {
-            id: 'zh-ex32-4',
-            type: 'speaking',
-            question: 'Practice this complex sentence: "On weekends, I often go to the park to practice tai chi with my grandfather"',
-            correctAnswer: '周末我经常和爷爷一起去公园练太极拳',
-            explanation: 'This sentence combines weekend activities, family relationships, and traditional hobbies'
-          },
-          {
-            id: 'zh-ex32-5',
-            type: 'writing',
-            question: 'Write a paragraph describing your hobbies, how long you\'ve practiced them, why you enjoy them, and who you do them with',
-            correctAnswer: '我有很多爱好，最喜欢的是弹钢琴和画画。我从八岁开始学钢琴，已经十年了。我喜欢弹钢琴是因为音乐能让我放松心情。周末我经常和朋友一起去画画，我们喜欢在公园画风景。我对中国书法也很感兴趣，但是还没学过。',
-            explanation: 'Excellent! Your paragraph comprehensively covers your favorite hobbies, duration of practice, reasons for enjoyment, social aspects, and interests for the future.'
-          }
-        ]
-      }
-    ]
-  };
-  
-  export { chapterFive, type Chapter, type Exercise, type Lesson };
+  id: string;
+  title: string;
+  description: string;
+  duration: number; // in minutes
+  type: 'lesson' | 'practice' | 'story' | 'conversation' | 'pronunciation';
+  status: 'locked' | 'available' | 'completed' | 'current';
+  keyPoints: string[];
+  vocabulary?: { word: string; translation: string; pronunciation: string }[];
+  grammarPoints?: string[];
+  culturalNote?: string;
+  dialogue?: { speaker: string; text: string; translation: string }[];
+  aiIntroduction: string;
+  exercises: Exercise[];
+  completionReward: number; // XP points
+}
+
+interface Exercise {
+  id: string;
+  type: 'multipleChoice' | 'fillBlank' | 'matching' | 'speaking' | 'writing' | 'listening' | 'ordering' | 'translation';
+  question: string;
+  options?: string[];
+  correctAnswer: string | string[];
+  explanation?: string;
+  audioUrl?: string;
+  pairs?: { left: string; right: string }[];
+  items?: string[];
+  correctOrder?: string[];
+  sourceText?: string;
+  targetLanguage?: string;
+  hints?: string[];
+}
+
+interface Chapter {
+  id: string;
+  title: string;
+  description: string;
+  lessons: Lesson[];
+  progress: number;
+  isUnlocked: boolean;
+  estimatedTime: number;
+  difficulty: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  culturalTheme: string;
+  objectives: string[];
+  totalXP: number;
+}
+
+const chapterFive: Chapter = {
+  id: 'zh-beginner-5',
+  title: '时间和日期 Time and Dates',
+  description: 'Master telling time, discussing schedules, and understanding the Chinese calendar',
+  progress: 0,
+  isUnlocked: false,
+  estimatedTime: 210, // 3.5 hours total
+  difficulty: 'A1',
+  culturalTheme: 'Chinese Concepts of Time and Scheduling',
+  objectives: [
+    'Learn to tell time accurately in Chinese',
+    'Discuss daily schedules and appointments',
+    'Understand Chinese calendar concepts and date formats',
+    'Master vocabulary for days, weeks, months, and seasons',
+    'Explore cultural attitudes toward time and punctuality'
+  ],
+  totalXP: 1600,
+  lessons: [
+    {
+      id: 'zh-5-1',
+      title: '几点了？What Time Is It?',
+      description: 'Learn to tell time and ask about the current time in Chinese',
+      duration: 25,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 200,
+      aiIntroduction: "你好！Time is essential in our daily lives, and today we'll master how to tell time in Chinese. You'll learn to ask and answer questions about time, understand the Chinese time system, and discuss schedules with confidence. This practical skill will be immediately useful in your Chinese conversations!",
+      keyPoints: [
+        'Asking and telling the current time',
+        'Hour and minute expressions',
+        'AM/PM concepts in Chinese',
+        'Time-related question words',
+        'Cultural attitudes toward punctuality'
+      ],
+      vocabulary: [
+        { word: '时间', translation: 'time', pronunciation: 'shí jiān' },
+        { word: '点', translation: 'o\'clock', pronunciation: 'diǎn' },
+        { word: '分', translation: 'minute', pronunciation: 'fēn' },
+        { word: '秒', translation: 'second', pronunciation: 'miǎo' },
+        { word: '刻', translation: 'quarter (15 minutes)', pronunciation: 'kè' },
+        { word: '半', translation: 'half', pronunciation: 'bàn' },
+        { word: '几点', translation: 'what time', pronunciation: 'jǐ diǎn' },
+        { word: '现在', translation: 'now', pronunciation: 'xiàn zài' },
+        { word: '上午', translation: 'morning', pronunciation: 'shàng wǔ' },
+        { word: '中午', translation: 'noon', pronunciation: 'zhōng wǔ' },
+        { word: '下午', translation: 'afternoon', pronunciation: 'xià wǔ' },
+        { word: '晚上', translation: 'evening', pronunciation: 'wǎn shang' },
+        { word: '凌晨', translation: 'early morning (after midnight)', pronunciation: 'líng chén' },
+        { word: '整', translation: 'exactly/sharp (time)', pronunciation: 'zhěng' },
+        { word: '差', translation: 'to lack/be short of', pronunciation: 'chà' }
+      ],
+      grammarPoints: [
+        'Time structure: number + 点 + number + 分',
+        'Using 几 (jǐ) to ask "what time" - 几点？',
+        'The structure 差 (chà) for expressing "to/till" a time',
+        'The structure 过 (guò) for expressing "past" a time',
+        'Time expressions with 了 (le) for current state'
+      ],
+      culturalNote: "Punctuality is highly valued in modern Chinese society, especially in business and formal settings. In casual social gatherings, however, arriving a bit late (10-15 minutes) is often acceptable. Chinese people typically use the 24-hour clock in writing but the 12-hour clock in speech, with time periods like 上午 (morning) and 下午 (afternoon) to clarify. Unlike in some Western countries, in China, the new day officially begins at midnight (0:00), not after the workday.",
+      dialogue: [
+        { speaker: '李明 (Lǐ Míng)', text: '请问，现在几点了？', translation: 'Excuse me, what time is it now?' },
+        { speaker: '王华 (Wáng Huá)', text: '现在是三点二十分。', translation: 'It\'s 3:20 now.' },
+        { speaker: '李明 (Lǐ Míng)', text: '谢谢。请问，银行几点关门？', translation: 'Thank you. When does the bank close?' },
+        { speaker: '王华 (Wáng Huá)', text: '下午五点半关门。', translation: 'It closes at 5:30 PM.' },
+        { speaker: '李明 (Lǐ Míng)', text: '现在离五点半还有多长时间？', translation: 'How much time is there until 5:30 now?' },
+        { speaker: '王华 (Wáng Huá)', text: '还有两个小时十分钟。你赶得及。', translation: 'There\'s still 2 hours and 10 minutes. You\'ll make it in time.' },
+        { speaker: '李明 (Lǐ Míng)', text: '太好了！我们晚上七点有个会议，你能来吗？', translation: 'Great! We have a meeting at 7:00 PM. Can you come?' },
+        { speaker: '王华 (Wáng Huá)', text: '七点整吗？我可能会晚到十分钟。', translation: '7:00 sharp? I might be 10 minutes late.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-1-1',
+          type: 'multipleChoice',
+          question: 'How do you say "It\'s 2:45" in Chinese?',
+          options: ['两点四十五分', '三点差一刻', '两点三刻', '差三点一刻'],
+          correctAnswer: '两点四十五分',
+          explanation: '两点四十五分 (liǎng diǎn sì shí wǔ fēn) is the standard way to express 2:45, though 三点差一刻 (sān diǎn chà yī kè) is also acceptable.'
+        },
+        {
+          id: 'zh-ex5-1-2',
+          type: 'matching',
+          question: 'Match the Chinese time periods with their English meanings',
+          pairs: [
+            { left: '上午', right: 'morning' },
+            { left: '中午', right: 'noon' },
+            { left: '下午', right: 'afternoon' },
+            { left: '晚上', right: 'evening' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex5-1-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "The meeting starts at 9:30 AM"',
+          sourceText: 'The meeting starts at 9:30 AM',
+          targetLanguage: 'zh',
+          correctAnswer: '会议上午九点半开始',
+          hints: ['Use 上午 for "AM"', '九点半 means "9:30"'],
+          explanation: '会议上午九点半开始 correctly expresses when the meeting begins, using the time structure number + 点 + 半.'
+        },
+        {
+          id: 'zh-ex5-1-4',
+          type: 'speaking',
+          question: 'Practice asking: "What time does the store open?"',
+          correctAnswer: '商店几点开门？',
+          explanation: 'This question uses 几点 (jǐ diǎn) to ask about the opening time of a store.'
+        },
+        {
+          id: 'zh-ex5-1-5',
+          type: 'listening',
+          question: 'Listen to the time and select the correct option',
+          audioUrl: 'time-seven-fifteen.mp3',
+          options: ['7:15', '7:50', '7:05', '7:30'],
+          correctAnswer: '7:15',
+          explanation: 'The audio says 七点一刻 (qī diǎn yī kè) or 七点十五分 (qī diǎn shí wǔ fēn), which means 7:15.'
+        }
+      ]
+    },
+    {
+      id: 'zh-5-2',
+      title: '日期和星期 Dates and Days of the Week',
+      description: 'Master expressing dates, days of the week, and calendar terminology',
+      duration: 28,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 220,
+      aiIntroduction: "很好！Now that you can tell time, let's learn to express dates and days of the week in Chinese. This essential vocabulary will help you schedule appointments, plan activities, and discuss important events. You'll discover how the Chinese calendar system works and how to navigate it with confidence!",
+      keyPoints: [
+        'Expressing dates in Chinese format',
+        'Days of the week vocabulary and usage',
+        'Months of the year and seasons',
+        'Asking about and stating dates',
+        'Cultural aspects of the Chinese calendar'
+      ],
+      vocabulary: [
+        { word: '日期', translation: 'date', pronunciation: 'rì qī' },
+        { word: '年', translation: 'year', pronunciation: 'nián' },
+        { word: '月', translation: 'month', pronunciation: 'yuè' },
+        { word: '日', translation: 'day', pronunciation: 'rì' },
+        { word: '号', translation: 'date (of month)', pronunciation: 'hào' },
+        { word: '星期', translation: 'week', pronunciation: 'xīng qī' },
+        { word: '星期一', translation: 'Monday', pronunciation: 'xīng qī yī' },
+        { word: '星期二', translation: 'Tuesday', pronunciation: 'xīng qī èr' },
+        { word: '星期三', translation: 'Wednesday', pronunciation: 'xīng qī sān' },
+        { word: '星期四', translation: 'Thursday', pronunciation: 'xīng qī sì' },
+        { word: '星期五', translation: 'Friday', pronunciation: 'xīng qī wǔ' },
+        { word: '星期六', translation: 'Saturday', pronunciation: 'xīng qī liù' },
+        { word: '星期日/星期天', translation: 'Sunday', pronunciation: 'xīng qī rì/xīng qī tiān' },
+        { word: '周末', translation: 'weekend', pronunciation: 'zhōu mò' },
+        { word: '工作日', translation: 'weekday', pronunciation: 'gōng zuò rì' },
+        { word: '今天', translation: 'today', pronunciation: 'jīn tiān' },
+        { word: '明天', translation: 'tomorrow', pronunciation: 'míng tiān' },
+        { word: '后天', translation: 'day after tomorrow', pronunciation: 'hòu tiān' },
+        { word: '昨天', translation: 'yesterday', pronunciation: 'zuó tiān' },
+        { word: '前天', translation: 'day before yesterday', pronunciation: 'qián tiān' }
+      ],
+      grammarPoints: [
+        'Date format: year + 年 + month + 月 + day + 日/号',
+        'The structure 星期 + number for days of the week',
+        'Time sequence words: 上 (shàng), 这 (zhè), 下 (xià) + time unit',
+        'The question word 几 (jǐ) with dates and days',
+        'The structure 每 (měi) + time unit for "every" (day, week, etc.)'
+      ],
+      culturalNote: "The Chinese date format follows year-month-day order (largest to smallest unit). While China officially uses the Gregorian calendar, the traditional lunar calendar is still important for festivals and cultural events. Many Chinese people are aware of their Chinese zodiac sign (生肖, shēng xiào), which is determined by their birth year in the 12-year cycle. Traditional Chinese calendars also mark auspicious and inauspicious days for various activities.",
+      dialogue: [
+        { speaker: '李老师 (Lǐ lǎoshī)', text: '今天是几月几号？', translation: 'What\'s the date today?' },
+        { speaker: '学生 (Xuésheng)', text: '今天是五月十五号，星期三。', translation: 'Today is May 15th, Wednesday.' },
+        { speaker: '李老师 (Lǐ lǎoshī)', text: '好的。下周一我们有考试，别忘了。', translation: 'Good. We have an exam next Monday, don\'t forget.' },
+        { speaker: '学生 (Xuésheng)', text: '下周一是几月几号？', translation: 'What date is next Monday?' },
+        { speaker: '李老师 (Lǐ lǎoshī)', text: '下周一是五月二十号。', translation: 'Next Monday is May 20th.' },
+        { speaker: '学生 (Xuésheng)', text: '老师，我下周二有医生预约，可以改时间吗？', translation: 'Teacher, I have a doctor\'s appointment next Tuesday. Can I reschedule?' },
+        { speaker: '李老师 (Lǐ lǎoshī)', text: '可以，我们可以安排在下周四，五月二十三号。', translation: 'Yes, we can arrange it for next Thursday, May 23rd.' },
+        { speaker: '学生 (Xuésheng)', text: '谢谢老师！这个周末我会好好复习。', translation: 'Thank you, teacher! I\'ll study well this weekend.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-2-1',
+          type: 'multipleChoice',
+          question: 'How do you say "July 8th, 2023" in Chinese?',
+          options: ['二零二三年七月八号', '七月八号二零二三年', '八号七月二零二三年', '二零二三年八月七号'],
+          correctAnswer: '二零二三年七月八号',
+          explanation: '二零二三年七月八号 (èr líng èr sān nián qī yuè bā hào) follows the Chinese date format: year + 年 + month + 月 + day + 号.'
+        },
+        {
+          id: 'zh-ex5-2-2',
+          type: 'matching',
+          question: 'Match the Chinese days of the week with their English equivalents',
+          pairs: [
+            { left: '星期一', right: 'Monday' },
+            { left: '星期三', right: 'Wednesday' },
+            { left: '星期五', right: 'Friday' },
+            { left: '星期日', right: 'Sunday' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex5-2-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "I have a meeting next Friday"',
+          sourceText: 'I have a meeting next Friday',
+          targetLanguage: 'zh',
+          correctAnswer: '我下星期五有会议',
+          hints: ['Use 下星期五 for "next Friday"', '会议 means "meeting"'],
+          explanation: '我下星期五有会议 (wǒ xià xīng qī wǔ yǒu huì yì) correctly expresses a future scheduled event.'
+        },
+        {
+          id: 'zh-ex5-2-4',
+          type: 'fillBlank',
+          question: 'Complete: "今天是星期三，___是星期五。" (Today is Wednesday, the day after tomorrow is Friday.)',
+          options: ['明天', '后天', '昨天', '前天'],
+          correctAnswer: '后天',
+          explanation: '后天 (hòu tiān) means "the day after tomorrow" - if today is Wednesday, then the day after tomorrow is Friday.'
+        },
+        {
+          id: 'zh-ex5-2-5',
+          type: 'speaking',
+          question: 'Practice saying today\'s date in Chinese (use May 15th, 2023 if needed)',
+          correctAnswer: '今天是二零二三年五月十五号',
+          explanation: 'This follows the standard Chinese date format with year + 年 + month + 月 + day + 号, preceded by 今天是 (today is).'
+        }
+      ]
+    },
+    {
+      id: 'zh-5-3',
+      title: '日程安排 Schedules and Appointments',
+      description: 'Learn to discuss schedules, make appointments, and plan activities',
+      duration: 30,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 250,
+      aiIntroduction: "太好了！Now that you can express time and dates, let's learn to discuss schedules and make appointments in Chinese. These practical skills will help you coordinate activities, plan meetings, and manage your time effectively in Chinese-speaking environments. You'll be ready for both professional and social scheduling!",
+      keyPoints: [
+        'Vocabulary for schedules and appointments',
+        'Making, changing, and canceling appointments',
+        'Discussing availability and time constraints',
+        'Planning activities and events',
+        'Cultural expectations regarding scheduling and punctuality'
+      ],
+      vocabulary: [
+        { word: '日程', translation: 'schedule/agenda', pronunciation: 'rì chéng' },
+        { word: '安排', translation: 'to arrange/plan', pronunciation: 'ān pái' },
+        { word: '约会', translation: 'appointment/date', pronunciation: 'yuē huì' },
+        { word: '预约', translation: 'to make an appointment', pronunciation: 'yù yuē' },
+        { word: '会议', translation: 'meeting', pronunciation: 'huì yì' },
+        { word: '有空', translation: 'to be free/available', pronunciation: 'yǒu kòng' },
+        { word: '忙', translation: 'busy', pronunciation: 'máng' },
+        { word: '日历', translation: 'calendar', pronunciation: 'rì lì' },
+        { word: '计划', translation: 'plan', pronunciation: 'jì huà' },
+        { word: '取消', translation: 'to cancel', pronunciation: 'qǔ xiāo' },
+        { word: '改变', translation: 'to change', pronunciation: 'gǎi biàn' },
+        { word: '推迟', translation: 'to postpone', pronunciation: 'tuī chí' },
+        { word: '提前', translation: 'to advance/move earlier', pronunciation: 'tí qián' },
+        { word: '准时', translation: 'on time/punctual', pronunciation: 'zhǔn shí' },
+        { word: '迟到', translation: 'to be late', pronunciation: 'chí dào' }
+      ],
+      grammarPoints: [
+        'The structure 从...到... (cóng...dào...) for time periods',
+        'The structure 先...然后... (xiān...rán hòu...) for sequence of events',
+        'The modal verb 能 (néng) for ability or possibility',
+        'The structure 要是...就... (yào shì...jiù...) for "if...then..."',
+        'The adverb 一定 (yī dìng) for certainty'
+      ],
+      culturalNote: "In Chinese business culture, punctuality is highly valued. Arriving a few minutes early for appointments is considered respectful. When scheduling with Chinese colleagues or friends, it's common to confirm the appointment a day before. Business meetings often begin with small talk before addressing the main agenda. In social contexts, Chinese people may ask about your schedule directly to plan activities, which isn't considered intrusive but rather showing care and interest.",
+      dialogue: [
+        { speaker: '王秘书 (Wáng mì shū)', text: '李经理，您下周的日程安排好了吗？', translation: 'Manager Li, is your schedule for next week arranged?' },
+        { speaker: '李经理 (Lǐ jīng lǐ)', text: '还没有。下周我有什么安排？', translation: 'Not yet. What arrangements do I have next week?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '周一上午九点有个部门会议，下午两点要见客户。', translation: 'Monday at 9 AM there\'s a department meeting, and at 2 PM you need to meet a client.' },
+        { speaker: '李经理 (Lǐ jīng lǐ)', text: '周二呢？', translation: 'What about Tuesday?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '周二上午您有空，下午三点有个视频会议。', translation: 'Tuesday morning you\'re free, and at 3 PM there\'s a video conference.' },
+        { speaker: '李经理 (Lǐ jīng lǐ)', text: '好的。我想在周二上午安排一个医生预约，可以吗？', translation: 'Good. I\'d like to schedule a doctor\'s appointment for Tuesday morning, is that possible?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '没问题。您想几点去医院？', translation: 'No problem. What time would you like to go to the hospital?' },
+        { speaker: '李经理 (Lǐ jīng lǐ)', text: '十点半吧。对了，能把周一下午的客户会议改到周三吗？', translation: '10:30 AM would be good. By the way, can we reschedule Monday afternoon\'s client meeting to Wednesday?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '我需要先确认客户是否有空。如果他们同意，我就改到周三。', translation: 'I need to confirm if the client is available. If they agree, I\'ll change it to Wednesday.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-3-1',
+          type: 'multipleChoice',
+          question: 'How do you ask if someone is available next Saturday in Chinese?',
+          options: ['下星期六你在哪里？', '下星期六你有空吗？', '下星期六你想做什么？', '下星期六你有没有计划？'],
+          correctAnswer: '下星期六你有空吗？',
+          explanation: '下星期六你有空吗？(xià xīng qī liù nǐ yǒu kòng ma) is the most natural way to ask about someone\'s availability.'
+        },
+        {
+          id: 'zh-ex5-3-2',
+          type: 'matching',
+          question: 'Match the Chinese scheduling terms with their English meanings',
+          pairs: [
+            { left: '预约', right: 'to make an appointment' },
+            { left: '取消', right: 'to cancel' },
+            { left: '推迟', right: 'to postpone' },
+            { left: '准时', right: 'on time/punctual' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex5-3-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "I need to reschedule our meeting from Monday to Thursday"',
+          sourceText: 'I need to reschedule our meeting from Monday to Thursday',
+          targetLanguage: 'zh',
+          correctAnswer: '我需要把我们的会议从星期一改到星期四',
+          hints: ['Use 把...从...改到... for "reschedule from...to..."', '会议 means "meeting"'],
+          explanation: '我需要把我们的会议从星期一改到星期四 correctly expresses rescheduling using the 把 structure.'
+        },
+        {
+          id: 'zh-ex5-3-4',
+          type: 'speaking',
+          question: 'Practice saying: "I\'m busy on Friday afternoon, can we meet on Saturday morning?"',
+          correctAnswer: '我星期五下午很忙，我们可以星期六上午见面吗？',
+          explanation: 'This sentence expresses unavailability at one time and suggests an alternative meeting time.'
+        },
+        {
+          id: 'zh-ex5-3-5',
+          type: 'writing',
+          question: 'Write a message to reschedule an appointment due to an unexpected conflict',
+          correctAnswer: '对不起，我有一个突发情况，不能按原计划星期三见面了。我们可以改到星期四下午两点吗？非常抱歉带来的不便。',
+          explanation: 'Excellent! Your message politely explains the need to reschedule, suggests an alternative time, and apologizes for the inconvenience.'
+        }
+      ]
+    },
+    {
+      id: 'zh-5-4',
+      title: '季节和天气 Seasons and Weather',
+      description: 'Discuss seasons, weather patterns, and climate in Chinese',
+      duration: 28,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 230,
+      aiIntroduction: "很棒！Seasons and weather affect our daily lives and activities. Today we'll learn to discuss weather conditions, seasonal changes, and climate patterns in Chinese. This practical vocabulary will help you plan activities, make small talk, and understand weather forecasts in Chinese-speaking environments!",
+      keyPoints: [
+        'Vocabulary for seasons and weather conditions',
+        'Describing temperature and climate',
+        'Discussing seasonal activities and preferences',
+        'Understanding weather forecasts',
+        'Regional climate differences in Chinese-speaking regions'
+      ],
+      vocabulary: [
+        { word: '季节', translation: 'season', pronunciation: 'jì jié' },
+        { word: '春天', translation: 'spring', pronunciation: 'chūn tiān' },
+        { word: '夏天', translation: 'summer', pronunciation: 'xià tiān' },
+        { word: '秋天', translation: 'autumn', pronunciation: 'qiū tiān' },
+        { word: '冬天', translation: 'winter', pronunciation: 'dōng tiān' },
+        { word: '天气', translation: 'weather', pronunciation: 'tiān qì' },
+        { word: '气温', translation: 'temperature', pronunciation: 'qì wēn' },
+        { word: '晴天', translation: 'sunny day', pronunciation: 'qíng tiān' },
+        { word: '阴天', translation: 'cloudy day', pronunciation: 'yīn tiān' },
+        { word: '下雨', translation: 'to rain', pronunciation: 'xià yǔ' },
+        { word: '下雪', translation: 'to snow', pronunciation: 'xià xuě' },
+        { word: '刮风', translation: 'to be windy', pronunciation: 'guā fēng' },
+        { word: '热', translation: 'hot', pronunciation: 'rè' },
+        { word: '冷', translation: 'cold', pronunciation: 'lěng' },
+        { word: '暖和', translation: 'warm', pronunciation: 'nuǎn huo' },
+        { word: '凉快', translation: 'cool', pronunciation: 'liáng kuai' },
+        { word: '潮湿', translation: 'humid', pronunciation: 'cháo shī' },
+        { word: '干燥', translation: 'dry', pronunciation: 'gān zào' },
+        { word: '天气预报', translation: 'weather forecast', pronunciation: 'tiān qì yù bào' }
+      ],
+      grammarPoints: [
+        'The structure 太...了 (tài...le) for emphasis',
+        'Comparative sentences with 比 (bǐ)',
+        'The structure 越来越... (yuè lái yuè...) for "more and more..."',
+        'The particle 了 (le) for change of state',
+        'The structure 因为...所以... (yīn wèi...suǒ yǐ...) for cause and effect'
+      ],
+      culturalNote: "Chinese culture has traditionally been closely connected to seasonal changes, with many festivals tied to seasonal transitions. The lunar calendar divides the year into 24 solar terms (二十四节气, èr shí sì jié qì) that mark subtle seasonal changes and guide agricultural activities. Chinese people often discuss weather as a form of greeting and small talk. There's also a traditional concept of balancing one's lifestyle according to seasonal changes, including dietary adjustments and activity levels.",
+      dialogue: [
+        { speaker: '王明 (Wáng Míng)', text: '今天天气真好，阳光明媚！', translation: 'The weather is really nice today, bright and sunny!' },
+        { speaker: '李娜 (Lǐ Nà)', text: '是啊，比昨天暖和多了。你喜欢什么季节？', translation: 'Yes, it\'s much warmer than yesterday. What season do you like?' },
+        { speaker: '王明 (Wáng Míng)', text: '我最喜欢春天，不冷不热，很舒服。你呢？', translation: 'I like spring the most, it\'s neither cold nor hot, very comfortable. How about you?' },
+        { speaker: '李娜 (Lǐ Nà)', text: '我喜欢秋天，特别是北京的秋天，天高气爽。', translation: 'I like autumn, especially Beijing\'s autumn, with clear skies and crisp air.' },
+        { speaker: '王明 (Wáng Míng)', text: '北京的冬天太冷了，而且很干燥。', translation: 'Beijing\'s winter is too cold and very dry.' },
+        { speaker: '李娜 (Lǐ Nà)', text: '对，但是上海的冬天虽然不太冷，却很潮湿。', translation: 'Yes, but although Shanghai\'s winter isn\'t very cold, it\'s very humid.' },
+        { speaker: '王明 (Wáng Míng)', text: '天气预报说明天会下雨，我们改天再去公园吧。', translation: 'The weather forecast says it will rain tomorrow. Let\'s go to the park another day.' },
+        { speaker: '李娜 (Lǐ Nà)', text: '好的。最近天气越来越暖和了，春天真的来了。', translation: 'Okay. The weather has been getting warmer lately. Spring has really arrived.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-4-1',
+          type: 'multipleChoice',
+          question: 'How do you say "It\'s going to rain tomorrow" in Chinese?',
+          options: ['明天下雨', '明天会下雨', '明天有雨', '明天是雨天'],
+          correctAnswer: '明天会下雨',
+          explanation: '明天会下雨 (míng tiān huì xià yǔ) uses 会 to indicate a future prediction about the weather.'
+        },
+        {
+          id: 'zh-ex5-4-2',
+          type: 'matching',
+          question: 'Match the Chinese weather terms with their English meanings',
+          pairs: [
+            { left: '晴天', right: 'sunny day' },
+            { left: '下雪', right: 'to snow' },
+            { left: '刮风', right: 'to be windy' },
+            { left: '潮湿', right: 'humid' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex5-4-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "Summer in Beijing is hotter than in Shanghai"',
+          sourceText: 'Summer in Beijing is hotter than in Shanghai',
+          targetLanguage: 'zh',
+          correctAnswer: '北京的夏天比上海热',
+          hints: ['Use 比 for comparison', '夏天 means "summer"'],
+          explanation: '北京的夏天比上海热 uses the comparative structure A 比 B + adjective to compare temperatures.'
+        },
+        {
+          id: 'zh-ex5-4-4',
+          type: 'fillBlank',
+          question: 'Complete: "最近天气_____暖和了。" (The weather has been getting warmer lately.)',
+          options: ['非常', '很', '越来越', '太'],
+          correctAnswer: '越来越',
+          explanation: '越来越 (yuè lái yuè) expresses the idea of "more and more" or "increasingly" to describe a gradual change.'
+        },
+        {
+          id: 'zh-ex5-4-5',
+          type: 'speaking',
+          question: 'Practice saying: "I don\'t like winter because it\'s too cold"',
+          correctAnswer: '我不喜欢冬天，因为太冷了',
+          explanation: 'This sentence uses 因为 (yīn wèi) to give a reason for disliking winter, and 太...了 for emphasis.'
+        }
+      ]
+    },
+    {
+      id: 'zh-5-5',
+      title: '生日和重要日期 Birthdays and Important Dates',
+      description: 'Discuss birthdays, anniversaries, and significant calendar dates',
+      duration: 32,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 270,
+      aiIntroduction: "太棒了！Birthdays and important dates are central to both personal relationships and cultural understanding. Today we'll learn to discuss birthdays, anniversaries, and significant calendar dates in Chinese. You'll discover how Chinese people celebrate special occasions and the cultural significance of various festivals and commemorations!",
+      keyPoints: [
+        'Discussing birthdays and age in Chinese culture',
+        'Important personal dates and anniversaries',
+        'Major Chinese festivals and holidays',
+        'Date-related customs and traditions',
+        'Expressing well-wishes for special occasions'
+      ],
+      vocabulary: [
+        { word: '生日', translation: 'birthday', pronunciation: 'shēng rì' },
+        { word: '农历', translation: 'lunar calendar', pronunciation: 'nóng lì' },
+        { word: '阳历', translation: 'solar/Gregorian calendar', pronunciation: 'yáng lì' },
+        { word: '新年', translation: 'new year', pronunciation: 'xīn nián' },
+        { word: '春节', translation: 'Chinese New Year/Spring Festival', pronunciation: 'chūn jié' },
+        { word: '中秋节', translation: 'Mid-Autumn Festival', pronunciation: 'zhōng qiū jié' },
+        { word: '国庆节', translation: 'National Day', pronunciation: 'guó qìng jié' },
+        { word: '纪念日', translation: 'anniversary', pronunciation: 'jì niàn rì' },
+        { word: '结婚纪念日', translation: 'wedding anniversary', pronunciation: 'jié hūn jì niàn rì' },
+        { word: '周年', translation: 'anniversary', pronunciation: 'zhōu nián' },
+        { word: '庆祝', translation: 'to celebrate', pronunciation: 'qìng zhù' },
+        { word: '祝贺', translation: 'to congratulate', pronunciation: 'zhù hè' },
+        { word: '祝你生日快乐', translation: 'happy birthday to you', pronunciation: 'zhù nǐ shēng rì kuài lè' },
+        { word: '送礼物', translation: 'to give gifts', pronunciation: 'sòng lǐ wù' },
+        { word: '蛋糕', translation: 'cake', pronunciation: 'dàn gāo' },
+        { word: '生肖', translation: 'zodiac animal', pronunciation: 'shēng xiào' }
+      ],
+      grammarPoints: [
+        'The structure 祝 (zhù) + person + wish for expressing well-wishes',
+        'Ordinal numbers with 第 (dì)',
+        'The structure 是...的 (shì...de) for emphasis',
+        'The particle 过 (guò) for past experience',
+        'The structure 快要...了 (kuài yào...le) for "about to..."'
+      ],
+      culturalNote: "Chinese people traditionally celebrate birthdays according to the lunar calendar, though younger generations increasingly use the Gregorian calendar as well. The most important birthdays in Chinese culture are the 1st, 60th, and 80th, with the 60th being especially significant as it marks a complete cycle of the Chinese zodiac. For children's birthdays, red eggs and noodles (symbolizing longevity) are traditional. Many Chinese people know their zodiac animal (生肖) based on their birth year, which is believed to influence personality traits. Important dates like Chinese New Year follow the lunar calendar, resulting in changing dates on the Gregorian calendar each year.",
+      dialogue: [
+        { speaker: '王明 (Wáng Míng)', text: '李娜，你的生日是几月几号？', translation: 'Li Na, when is your birthday?' },
+        { speaker: '李娜 (Lǐ Nà)', text: '我的生日是农历二月十五，阳历是三月二十六号。', translation: 'My birthday is the 15th day of the 2nd lunar month, which is March 26th in the Gregorian calendar.' },
+        { speaker: '王明 (Wáng Míng)', text: '那快到了！你今年多大了？', translation: 'That\'s coming up soon! How old are you this year?' },
+        { speaker: '李娜 (Lǐ Nà)', text: '我今年二十五岁，属兔。你呢？', translation: 'I\'m 25 this year, born in the Year of the Rabbit. How about you?' },
+        { speaker: '王明 (Wáng Míng)', text: '我今年二十七岁，属龙。你打算怎么庆祝生日？', translation: 'I\'m 27 this year, born in the Year of the Dragon. How do you plan to celebrate your birthday?' },
+        { speaker: '李娜 (Lǐ Nà)', text: '我想请几个朋友吃饭。对了，下周是我父母的结婚三十周年纪念日。', translation: 'I\'m thinking of inviting a few friends for dinner. By the way, next week is my parents\' 30th wedding anniversary.' },
+        { speaker: '王明 (Wáng Míng)', text: '真好！你准备送他们什么礼物？', translation: 'That\'s wonderful! What gift are you planning to give them?' },
+        { speaker: '李娜 (Lǐ Nà)', text: '我想送他们一套茶具，他们都喜欢喝茶。', translation: 'I\'m thinking of giving them a tea set. They both enjoy drinking tea.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-5-1',
+          type: 'multipleChoice',
+          question: 'How do you say "Happy Birthday" in Chinese?',
+          options: ['生日好', '祝贺生日', '祝你生日快乐', '生日快'],
+          correctAnswer: '祝你生日快乐',
+          explanation: '祝你生日快乐 (zhù nǐ shēng rì kuài lè) is the standard way to say "Happy Birthday" in Chinese.'
+        },
+        {
+          id: 'zh-ex5-5-2',
+          type: 'matching',
+          question: 'Match the Chinese festival names with their English meanings',
+          pairs: [
+            { left: '春节', right: 'Chinese New Year' },
+            { left: '中秋节', right: 'Mid-Autumn Festival' },
+            { left: '国庆节', right: 'National Day' },
+            { left: '元宵节', right: 'Lantern Festival' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex5-5-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "My parents\' wedding anniversary is on October 10th"',
+          sourceText: 'My parents\' wedding anniversary is on October 10th',
+          targetLanguage: 'zh',
+          correctAnswer: '我父母的结婚纪念日是十月十号',
+          hints: ['Use 结婚纪念日 for "wedding anniversary"', '十月十号 means "October 10th"'],
+          explanation: '我父母的结婚纪念日是十月十号 correctly expresses the date of a wedding anniversary.'
+        },
+        {
+          id: 'zh-ex5-5-4',
+          type: 'speaking',
+          question: 'Practice asking: "When is your birthday?"',
+          correctAnswer: '你的生日是几月几号？',
+          explanation: 'This question uses 几月几号 (jǐ yuè jǐ hào) to ask about someone\'s birthday date.'
+        },
+        {
+          id: 'zh-ex5-5-5',
+          type: 'writing',
+          question: 'Write a birthday greeting to a friend, including well-wishes',
+          correctAnswer: '祝你生日快乐！愿你在新的一年里健康、幸福、心想事成！',
+          explanation: 'Excellent! You\'ve written a warm birthday greeting with appropriate well-wishes for health, happiness, and success.'
+        }
+      ]
+    },
+    {
+      id: 'zh-5-6',
+      title: '复习与实践：时间与日期 Review and Practice: Time and Dates',
+      description: 'Consolidate your learning with comprehensive review and real-life scenarios',
+      duration: 35,
+      type: 'practice',
+      status: 'locked',
+      completionReward: 300,
+      aiIntroduction: "恭喜你！You've learned so much about expressing time and dates in Chinese. Now let's put everything together in practical, real-life scenarios. This comprehensive practice will help you integrate all the vocabulary, grammar, and cultural knowledge from this chapter. You'll be ready to navigate time-related conversations with confidence!",
+      keyPoints: [
+        'Integrating time, date, and scheduling vocabulary',
+        'Applying grammar in complex time-related conversations',
+        'Planning activities across different timeframes',
+        'Discussing important dates and events',
+        'Navigating cultural aspects of time management'
+      ],
+      vocabulary: [
+        { word: '复习', translation: 'to review', pronunciation: 'fù xí' },
+        { word: '实践', translation: 'practice', pronunciation: 'shí jiàn' },
+        { word: '应用', translation: 'to apply', pronunciation: 'yìng yòng' },
+        { word: '情景', translation: 'scenario', pronunciation: 'qíng jǐng' },
+        { word: '对话', translation: 'dialogue', pronunciation: 'duì huà' },
+        { word: '熟练', translation: 'proficient', pronunciation: 'shú liàn' },
+        { word: '掌握', translation: 'to master', pronunciation: 'zhǎng wò' },
+        { word: '灵活', translation: 'flexible', pronunciation: 'líng huó' },
+        { word: '准确', translation: 'accurate', pronunciation: 'zhǔn què' },
+        { word: '自然', translation: 'natural', pronunciation: 'zì rán' }
+      ],
+      grammarPoints: [
+        'Review of time structure: number + 点 + number + 分',
+        'Review of date format: year + 年 + month + 月 + day + 日/号',
+        'Combining multiple time expressions in complex sentences',
+        'Integrating scheduling vocabulary with time and date structures',
+        'Natural conversation flow with time-related topics'
+      ],
+      culturalNote: "Time management in Chinese culture balances traditional concepts with modern efficiency. While punctuality is increasingly valued in professional settings, there's still an emphasis on relationship-building that sometimes takes precedence over strict scheduling. Understanding both the practical aspects of time expression and the cultural attitudes toward time will help you navigate Chinese social and professional environments successfully.",
+      dialogue: [
+        { speaker: '王秘书 (Wáng mì shū)', text: '张总，下周的行程安排好了。', translation: 'Director Zhang, next week\'s schedule has been arranged.' },
+        { speaker: '张总 (Zhāng zǒng)', text: '好，我们来看看。下周一有什么安排？', translation: 'Good, let\'s take a look. What\'s scheduled for next Monday?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '下周一，也就是五月十八号，上午九点半有个管理层会议。', translation: 'Next Monday, which is May 18th, there\'s a management meeting at 9:30 AM.' },
+        { speaker: '张总 (Zhāng zǒng)', text: '会议大约需要多长时间？', translation: 'Approximately how long will the meeting take?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '预计两个小时。中午您和李董事有个午餐约会。', translation: 'Estimated two hours. At noon, you have a lunch appointment with Director Li.' },
+        { speaker: '张总 (Zhāng zǒng)', text: '下午呢？', translation: 'What about the afternoon?' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '下午三点到五点是产品开发会议。', translation: 'From 3 PM to 5 PM is the product development meeting.' },
+        { speaker: '张总 (Zhāng zǒng)', text: '好的。对了，下周三是我妻子的生日，我需要提前下班。', translation: 'Good. By the way, next Wednesday is my wife\'s birthday, I need to leave work early.' },
+        { speaker: '王秘书 (Wáng mì shū)', text: '没问题，我会安排的。您想几点下班？', translation: 'No problem, I\'ll arrange it. What time would you like to leave work?' },
+        { speaker: '张总 (Zhāng zǒng)', text: '四点左右。我们约了六点半在凯悦酒店吃晚饭。', translation: 'Around 4 PM. We have a dinner reservation at the Hyatt Hotel at 6:30 PM.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex5-6-1',
+          type: 'multipleChoice',
+          question: 'According to the dialogue, what time is the management meeting on Monday?',
+          options: ['九点', '九点半', '十点', '十点半'],
+          correctAnswer: '九点半',
+          explanation: 'According to the dialogue, the management meeting is at 9:30 AM (九点半) on Monday.'
+        },
+        {
+          id: 'zh-ex5-6-2',
+          type: 'ordering',
+          question: 'Put these events from the dialogue in chronological order',
+          items: ['产品开发会议', '管理层会议', '和李董事午餐', '在凯悦酒店吃晚饭'],
+          correctOrder: ['管理层会议', '和李董事午餐', '产品开发会议', '在凯悦酒店吃晚饭'],
+          correctAnswer: '管理层会议 和李董事午餐 产品开发会议 在凯悦酒店吃晚饭',
+          explanation: 'The correct chronological order is: management meeting → lunch with Director Li → product development meeting → dinner at Hyatt Hotel.'
+        },
+        {
+          id: 'zh-ex5-6-3',
+          type: 'translation',
+          question: 'Translate this complex sentence to Chinese: "I have a meeting from 10 AM to 12 PM, then I need to pick up my child from school at 3:30 PM"',
+          sourceText: 'I have a meeting from 10 AM to 12 PM, then I need to pick up my child from school at 3:30 PM',
+          targetLanguage: 'zh',
+          correctAnswer: '我上午十点到十二点有个会议，然后下午三点半需要去学校接我的孩子',
+          hints: ['Use 从...到... for time period', '然后 means "then"'],
+          explanation: 'This sentence correctly combines time expressions with the sequence structure 然后 (then).'
+        },
+        {
+          id: 'zh-ex5-6-4',
+          type: 'speaking',
+          question: 'Practice saying: "My birthday is on August 15th, which is next Friday"',
+          correctAnswer: '我的生日是八月十五号，也就是下星期五',
+          explanation: 'This sentence combines date expression with day of the week, using 也就是 to connect them.'
+        },
+        {
+          id: 'zh-ex5-6-5',
+          type: 'writing',
+          question: 'Write a paragraph describing your schedule for tomorrow, including at least 3 different time expressions',
+          correctAnswer: '明天我的日程很忙。上午九点我有个重要的会议，会议大约持续两个小时。中午十二点到一点是午餐时间。下午三点半我要去医院看医生，然后五点回家。晚上七点我和朋友约好一起吃晚饭。',
+          explanation: 'Excellent! You\'ve created a detailed schedule using various time expressions and appropriate vocabulary for different activities.'
+        }
+      ]
+    }
+  ]
+};
+
+export { chapterFive, type Chapter, type Exercise, type Lesson };

@@ -1,10 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import SmartDictionary, { SmartDictionaryRef } from '../components/smartDictionary';
 import {
   CalculatedTokenData,
+  getCachedTokenData,
   getTokenData,
-  handleTokenClick
+  handleCachedTokenClick,
+  handleTokenClick,
+  setCacheQueryClient
 } from './tokenTracking';
 
 // Hook for managing token state and interactions
@@ -17,20 +21,38 @@ export const useSmartToken = (
   const [tokenData, setTokenData] = useState<CalculatedTokenData | null>(null);
   const [isTrackingLoading, setIsTrackingLoading] = useState(false);
   const dictionaryRef = useRef<SmartDictionaryRef>(null);
+  
+  // Get query client for caching
+  const queryClient = useQueryClient();
+  
+  // Set up the query client for token tracking cache
+  useEffect(() => {
+    if (queryClient) {
+      setCacheQueryClient(queryClient);
+    }
+  }, [queryClient]);
 
-  // Load initial token data for tracking
+  // Load initial token data for tracking using cached version
   useEffect(() => {
     const loadTokenData = async () => {
       try {
-        const data = await getTokenData(userId, languageCode, token);
+        // Use cached version for better performance
+        const data = await getCachedTokenData(userId, languageCode, token);
         setTokenData(data);
-        console.log(`Loaded token data for "${token}":`, data);
+        console.log(`📦 [SMART_TOKEN] Loaded token data for "${token}":`, data);
       } catch (error) {
         console.error('Failed to load token data:', error);
+        // Fallback to original function if cached version fails
+        try {
+          const data = await getTokenData(userId, languageCode, token);
+          setTokenData(data);
+        } catch (fallbackError) {
+          console.error('Fallback token loading also failed:', fallbackError);
+        }
       }
     };
 
-    if (isValidWord(token)) {
+    if (isValidWord(token) && userId && languageCode) {
       loadTokenData();
     }
   }, [token, userId, languageCode]);
@@ -46,17 +68,17 @@ export const useSmartToken = (
     setTokenData(null); // Reset to untracked state
   };
 
-  // Handle both tracking and dictionary opening
+  // Handle both tracking and dictionary opening using cached version
   const handleTokenPress = async () => {
-    if (isTrackingLoading || !isValidWord(token)) return;
+    if (isTrackingLoading || !isValidWord(token) || !userId || !languageCode) return;
     
-    console.log(`Token pressed: "${token}"`);
+    console.log(`📦 [SMART_TOKEN] Token pressed: "${token}"`);
     setIsTrackingLoading(true);
     
     try {
-      // Handle token tracking (updates color)
-      const updatedData = await handleTokenClick(userId, languageCode, token);
-      console.log(`Updated token data for "${token}":`, updatedData);
+      // Use cached version for better performance and optimistic updates
+      const updatedData = await handleCachedTokenClick(userId, languageCode, token);
+      console.log(`⚡ [SMART_TOKEN] Updated token data for "${token}":`, updatedData);
       setTokenData(updatedData);
       onTokenClick?.(updatedData);
       
@@ -65,7 +87,19 @@ export const useSmartToken = (
         dictionaryRef.current.openModal();
       }
     } catch (error) {
-      console.error('Failed to handle token click:', error);
+      console.error('Failed to handle cached token click:', error);
+      // Fallback to original function
+      try {
+        const updatedData = await handleTokenClick(userId, languageCode, token);
+        setTokenData(updatedData);
+        onTokenClick?.(updatedData);
+        
+        if (dictionaryRef.current) {
+          dictionaryRef.current.openModal();
+        }
+      } catch (fallbackError) {
+        console.error('Fallback token click also failed:', fallbackError);
+      }
     } finally {
       setIsTrackingLoading(false);
     }

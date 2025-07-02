@@ -11,6 +11,7 @@ import {
   storage
 } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
+import { dictionaryCache, smartDictionaryCache } from '@/lib/redis';
 import { deleteTokenFromDatabase } from '@/utils/tokenTracking';
 import { processUsage } from '@/utils/usageProcessor';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +46,8 @@ For the term "${text}" in the ${current_learn} language:
 
 - If the term has only one major meaning/usage/role, output a single object (still in an array).
 - If the term has more than one major meaning/usage/role (for example, noun/verb/adjective, or clearly distinct senses), output a separate object for each in a JSON array.
+
+IMPORTANT: Keep definitions concise and minimal. Prefer single-word translations when possible. For example, instead of "common, ordinary, general, average, normal", just use "common". Only include multiple synonyms if they represent truly different meanings or contexts.
 
 When categorizing the part of speech, always use the English term for the part of speech. Possible part of speech categories include (but are not limited to):
   - noun
@@ -160,6 +163,8 @@ Here is a sample output for the English word "command" (noun and verb):
 ]
 
 ALWAYS include every language in translations, even if there is not a direct equivalent: use a concise descriptive definition.
+
+IMPORTANT: If a single definition has multiple meanings or translations, separate them with commas, NOT semicolons. For example: English translation of "你好" should be "Hello, Hi" instead of "Hello; Hi".
 
 Here is the term: "${text}";
 `;
@@ -321,53 +326,135 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
       setAudioUri(null);
       setSaveStatus('idle');
       try {
-        let foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+        // Step 1: Check Redis cache for dictionary entries
+        const cachedEntries = await dictionaryCache.get(current_learn, word.trim());
+        let foundArr = cachedEntries;
         let newAudioID = null;
+        
         if (!foundArr || foundArr.length === 0) {
-          // Generate with Gemini: always expect all translations
-          let geminiArr = null, output = '';
-          let tries = 0, success = false;
-          while (tries < 3 && !success) {
-            tries++;
-            try {
-              const prompt = buildPrompt(current_learn, word);
-              const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt }),
-              });
-              const data = await response.json();
-              output = data.reply || data.answer || 'No answer received';
-              const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
-              geminiArr = JSON.parse(cleaned);
-              if (Array.isArray(geminiArr) && geminiArr.length > 0) {
-                success = true;
-                break;
-              }
-            } catch {}
-          }
-          if (!success || !geminiArr) throw new Error('Gemini output invalid after 3 tries.');
-          for (const obj of geminiArr) {
-            const audioID = uuid.v4();
-            await saveTermToAppwrite({
-              audioID,
-              language: current_learn,
-              term: obj.term,
-              partOfSpeech: obj.partOfSpeech,
-              usage: obj.usage,
-              pronunciation: obj.pronunciation,
-              translations: obj.translations,
-            });
-            if (!newAudioID) newAudioID = audioID;
-            const processed = await processUsage({
-              sentence: obj.usage,
-              language: current_learn,
-              current_instruct,
-            });
-          }
+          // Step 2: Check database for existing entries
           foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+          
+          if (foundArr && foundArr.length > 0) {
+            console.log('💾 [DB] Dictionary entries found in database, caching to Redis');
+            // Cache the database results for future use
+            await dictionaryCache.set(current_learn, word.trim(), foundArr);
+          }
         } else {
+          console.log('📦 [CACHE] Dictionary entries found in Redis cache');
+        }
+
+        if (foundArr && foundArr.length > 0) {
+          console.log('📦 [CACHE] Dictionary entries found in Redis cache');
           newAudioID = foundArr[0]?.audioID;
+        } else {
+          // Step 3: Check Redis cache for AI-generated definition
+          const cachedDefinition = await smartDictionaryCache.get(current_learn, word.trim());
+          
+          if (cachedDefinition) {
+            console.log('🤖 [CACHE] AI definition found in Redis cache');
+            try {
+              const geminiArr = JSON.parse(cachedDefinition);
+              if (Array.isArray(geminiArr) && geminiArr.length > 0) {
+                // Save cached AI definition to database
+                for (const obj of geminiArr) {
+                  const audioID = uuid.v4();
+                  await saveTermToAppwrite({
+                    audioID,
+                    language: current_learn,
+                    term: obj.term,
+                    partOfSpeech: obj.partOfSpeech,
+                    usage: obj.usage,
+                    pronunciation: obj.pronunciation,
+                    translations: obj.translations,
+                  });
+                  if (!newAudioID) newAudioID = audioID;
+                  
+                  // Process usage in background
+                  processUsage({
+                    sentence: obj.usage,
+                    language: current_learn,
+                    current_instruct,
+                  }).catch(error => console.error('Background usage processing failed:', error));
+                }
+                
+                // Fetch the newly saved entries and cache them
+                foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+                if (foundArr && foundArr.length > 0) {
+                  await dictionaryCache.set(current_learn, word.trim(), foundArr);
+                }
+              }
+            } catch (error) {
+              console.error('Failed to parse cached AI definition:', error);
+            }
+          }
+          
+          // Step 4: Generate new AI definition if still no results
+          if (!foundArr || foundArr.length === 0) {
+            console.log('🤖 [AI] Generating new definition with Gemini');
+            let geminiArr = null, output = '';
+            let tries = 0, success = false;
+            
+            while (tries < 3 && !success) {
+              tries++;
+              try {
+                const prompt = buildPrompt(current_learn, word);
+                const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ prompt }),
+                });
+                const data = await response.json();
+                output = data.reply || data.answer || 'No answer received';
+                const cleaned = stripCodeFences(typeof output === 'string' ? output : '');
+                geminiArr = JSON.parse(cleaned);
+                
+                if (Array.isArray(geminiArr) && geminiArr.length > 0) {
+                  success = true;
+                  
+                  // Cache the AI response immediately
+                  await smartDictionaryCache.set(current_learn, word.trim(), cleaned);
+                  console.log('📦 [CACHE] AI definition cached to Redis');
+                  break;
+                }
+              } catch (error) {
+                console.error(`AI generation attempt ${tries} failed:`, error);
+              }
+            }
+            
+            if (!success || !geminiArr) {
+              throw new Error('Gemini output invalid after 3 tries.');
+            }
+            
+            // Save AI-generated entries to database
+            for (const obj of geminiArr) {
+              const audioID = uuid.v4();
+              await saveTermToAppwrite({
+                audioID,
+                language: current_learn,
+                term: obj.term,
+                partOfSpeech: obj.partOfSpeech,
+                usage: obj.usage,
+                pronunciation: obj.pronunciation,
+                translations: obj.translations,
+              });
+              if (!newAudioID) newAudioID = audioID;
+              
+              // Process usage in background
+              processUsage({
+                sentence: obj.usage,
+                language: current_learn,
+                current_instruct,
+              }).catch(error => console.error('Background usage processing failed:', error));
+            }
+            
+            // Fetch the newly saved entries and cache them
+            foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+            if (foundArr && foundArr.length > 0) {
+              await dictionaryCache.set(current_learn, word.trim(), foundArr);
+              console.log('📦 [CACHE] New dictionary entries cached to Redis');
+            }
+          }
         }
         setEntries(foundArr);
         setAudioID(newAudioID);

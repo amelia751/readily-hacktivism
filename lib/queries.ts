@@ -1,5 +1,6 @@
+import { dictionaryCache, smartDictionaryCache } from '@/lib/redis';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getCurrentUser, getUserCourses, getUserProfile, refreshUserSession, saveUserCourseData, updateUserProfile } from './appwrite';
+import { getCurrentUser, getDictionaryEntries, getUserCourses, getUserProfile, refreshUserSession, saveUserCourseData, updateUserProfile } from './appwrite';
 
 export type User = { 
   id?: string; 
@@ -35,6 +36,8 @@ export const queryKeys = {
   userProfile: (userId: string) => ['userProfile', userId] as const,
   course: ['course'] as const,
   userCourses: (userId: string) => ['userCourses', userId] as const,
+  dictionary: (language: string, term: string) => ['dictionary', language, term.toLowerCase().trim()] as const,
+  smartDictionary: (language: string, term: string) => ['smartDictionary', language, term.toLowerCase().trim()] as const,
 };
 
 // Base Functions (same as before)
@@ -286,5 +289,359 @@ export function usePrefetchUserCourses() {
       queryFn: () => fetchUserCourses(userId),
       staleTime: 5 * 60 * 1000,
     });
+  };
+}
+
+// Dictionary Query Functions
+
+/**
+ * Fetch dictionary entries with Redis caching fallback
+ * This implements: TanStack Query -> Redis -> Database flow
+ */
+export async function fetchDictionaryEntries(language: string, term: string): Promise<any[]> {
+  // Step 1: Check Redis cache
+  const cachedEntries = await dictionaryCache.get(language, term);
+  if (cachedEntries && cachedEntries.length > 0) {
+    console.log('📦 [REDIS] Dictionary entries found in Redis cache');
+    return cachedEntries;
+  }
+  
+  // Step 2: Check database and cache result
+  const foundArr = await getDictionaryEntries({ language, term });
+  if (foundArr && foundArr.length > 0) {
+    console.log('💾 [DB] Dictionary entries found in database, caching to Redis');
+    await dictionaryCache.set(language, term, foundArr);
+    return foundArr;
+  }
+  
+  // Return empty array if nothing found
+  return [];
+}
+
+/**
+ * Hook to fetch dictionary entries with multi-layer caching
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export function useDictionaryEntries(language: string, term: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.dictionary(language, term),
+    queryFn: () => fetchDictionaryEntries(language, term),
+    enabled: enabled && !!language && !!term.trim(),
+    staleTime: 24 * 60 * 60 * 1000, // 24 hours - dictionary entries don't change
+    gcTime: 7 * 24 * 60 * 60 * 1000, // Keep in cache for 7 days
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to AsyncStorage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Check if AI definition exists in cache (Redis only, no generation)
+ */
+export async function checkSmartDictionaryCache(language: string, term: string): Promise<string | null> {
+  return await smartDictionaryCache.get(language, term);
+}
+
+/**
+ * Hook to check if smart dictionary definition is cached
+ * This doesn't generate new definitions, just checks cache
+ */
+export function useSmartDictionaryCache(language: string, term: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.smartDictionary(language, term),
+    queryFn: () => checkSmartDictionaryCache(language, term),
+    enabled: enabled && !!language && !!term.trim(),
+    staleTime: 7 * 24 * 60 * 60 * 1000, // 7 days - AI definitions are more stable
+    gcTime: 30 * 24 * 60 * 60 * 1000, // Keep for 30 days
+    retry: false, // Don't retry cache checks
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to AsyncStorage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Mutation to cache AI-generated definition
+ */
+export function useCacheSmartDictionary() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ language, term, definition }: { 
+      language: string; 
+      term: string; 
+      definition: string; 
+    }) => {
+      await smartDictionaryCache.set(language, term, definition);
+      return definition;
+    },
+    onSuccess: (definition, variables) => {
+      // Update the TanStack Query cache immediately
+      queryClient.setQueryData(
+        queryKeys.smartDictionary(variables.language, variables.term),
+        definition
+      );
+      console.log('📦 [CACHE] AI definition cached to both Redis and TanStack Query');
+    },
+  });
+}
+
+/**
+ * Mutation to cache dictionary entries
+ */
+export function useCacheDictionary() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ language, term, entries }: { 
+      language: string; 
+      term: string; 
+      entries: any[]; 
+    }) => {
+      await dictionaryCache.set(language, term, entries);
+      return entries;
+    },
+    onSuccess: (entries, variables) => {
+      // Update the TanStack Query cache immediately
+      queryClient.setQueryData(
+        queryKeys.dictionary(variables.language, variables.term),
+        entries
+      );
+      console.log('📦 [CACHE] Dictionary entries cached to both Redis and TanStack Query');
+    },
+  });
+}
+
+// Token Tracking Query Functions
+
+/**
+ * Fetch user token document with caching
+ * This replaces direct getUserTokenDocument calls with cached version
+ */
+export async function fetchUserTokenDocument(userId: string, languageCode: string): Promise<any> {
+  // Import here to avoid circular dependency
+  const { getUserTokenDocument } = await import('@/utils/tokenTracking');
+  return await getUserTokenDocument(userId, languageCode);
+}
+
+/**
+ * Fetch all user tokens for a language with calculated stats
+ */
+export async function fetchUserTokens(userId: string, languageCode: string): Promise<any[]> {
+  // Import here to avoid circular dependency  
+  const { getUserTokens } = await import('@/utils/tokenTracking');
+  return await getUserTokens(userId, languageCode);
+}
+
+/**
+ * Hook to fetch user token document with caching
+ * This provides persistent caching for the user's token document per language
+ */
+export function useUserTokenDocument(userId: string, languageCode: string, enabled = true) {
+  return useQuery({
+    queryKey: ['userTokenDocument', userId, languageCode],
+    queryFn: () => fetchUserTokenDocument(userId, languageCode),
+    enabled: enabled && !!userId && !!languageCode,
+    staleTime: 5 * 60 * 1000, // 5 minutes - token data changes frequently during learning
+    gcTime: 30 * 60 * 1000, // Keep in cache for 30 minutes
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to fetch all user tokens with caching and calculated stats
+ * Flow: TanStack Query (device) -> Database only when needed
+ */
+export function useUserTokens(userId: string, languageCode: string, enabled = true) {
+  return useQuery({
+    queryKey: ['userTokens', userId, languageCode],
+    queryFn: () => fetchUserTokens(userId, languageCode),
+    enabled: enabled && !!userId && !!languageCode,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 30 * 60 * 1000, // Keep for 30 minutes
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to get vocabulary statistics with caching
+ */
+export function useVocabularyStats(userId: string, languageCode: string, enabled = true) {
+  return useQuery({
+    queryKey: ['vocabularyStats', userId, languageCode],
+    queryFn: async () => {
+      const { getVocabularyStats } = await import('@/utils/tokenTracking');
+      return await getVocabularyStats(userId, languageCode);
+    },
+    enabled: enabled && !!userId && !!languageCode,
+    staleTime: 2 * 60 * 1000, // 2 minutes - stats change when tokens are updated
+    gcTime: 10 * 60 * 1000, // Keep for 10 minutes
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Mutation for handling token clicks with optimistic updates
+ */
+export function useTokenClick() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ userId, languageCode, tokenText }: {
+      userId: string;
+      languageCode: string; 
+      tokenText: string;
+    }) => {
+      const { handleTokenClick } = await import('@/utils/tokenTracking');
+      return await handleTokenClick(userId, languageCode, tokenText);
+    },
+    onMutate: async ({ userId, languageCode, tokenText }) => {
+      // Cancel any outgoing refetches for token data
+      await queryClient.cancelQueries({ queryKey: ['userTokenDocument', userId, languageCode] });
+      await queryClient.cancelQueries({ queryKey: ['userTokens', userId, languageCode] });
+      
+      // Snapshot the previous values for rollback
+      const previousDocument = queryClient.getQueryData(['userTokenDocument', userId, languageCode]);
+      const previousTokens = queryClient.getQueryData(['userTokens', userId, languageCode]);
+      
+      // Optimistically update the cache
+      if (previousDocument) {
+        queryClient.setQueryData(['userTokenDocument', userId, languageCode], (old: any) => {
+          if (!old) return old;
+          
+          const tokens = old.tokens || [];
+          const now = new Date().toISOString();
+          
+          // Find existing token or create new one
+          const existingIndex = tokens.findIndex((tokenString: string) => 
+            tokenString.startsWith(`${tokenText}:`)
+          );
+          
+          if (existingIndex >= 0) {
+            // Update existing token
+            const [, dataJson] = tokens[existingIndex].split(':', 2);
+            try {
+              const existingData = JSON.parse(dataJson);
+              const updatedTokenString = `${tokenText}:${JSON.stringify({
+                ...existingData,
+                last_clicked: now,
+                click_count: existingData.click_count + 1
+              })}`;
+              const updatedTokens = [...tokens];
+              updatedTokens[existingIndex] = updatedTokenString;
+              return { ...old, tokens: updatedTokens };
+            } catch (error) {
+              console.error('Failed to parse existing token data for optimistic update:', error);
+            }
+          } else {
+            // Add new token
+            const newTokenString = `${tokenText}:${JSON.stringify({
+              text: tokenText,
+              first_encountered: now,
+              last_clicked: now,
+              click_count: 1
+            })}`;
+            return { ...old, tokens: [...tokens, newTokenString] };
+          }
+          
+          return old;
+        });
+      }
+      
+      return { previousDocument, previousTokens };
+    },
+    onError: (err, variables, context) => {
+      console.error('Token click failed, reverting optimistic update:', err);
+      // Revert optimistic updates on error
+      if (context?.previousDocument) {
+        queryClient.setQueryData(['userTokenDocument', variables.userId, variables.languageCode], context.previousDocument);
+      }
+      if (context?.previousTokens) {
+        queryClient.setQueryData(['userTokens', variables.userId, variables.languageCode], context.previousTokens);
+      }
+    },
+    onSuccess: (updatedTokenData, variables) => {
+      // Invalidate related queries to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ['userTokens', variables.userId, variables.languageCode] });
+      queryClient.invalidateQueries({ queryKey: ['vocabularyStats', variables.userId, variables.languageCode] });
+      
+      console.log(`✅ [CACHE] Token click processed: ${variables.tokenText}`);
+    },
+  });
+}
+
+/**
+ * Mutation for deleting tokens with cache invalidation
+ */
+export function useDeleteToken() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ userId, languageCode, tokenText }: {
+      userId: string;
+      languageCode: string;
+      tokenText: string;
+    }) => {
+      const { deleteTokenFromDatabase } = await import('@/utils/tokenTracking');
+      return await deleteTokenFromDatabase(userId, languageCode, tokenText);
+    },
+    onSuccess: (_, variables) => {
+      // Invalidate all related queries
+      queryClient.invalidateQueries({ queryKey: ['userTokenDocument', variables.userId, variables.languageCode] });
+      queryClient.invalidateQueries({ queryKey: ['userTokens', variables.userId, variables.languageCode] });
+      queryClient.invalidateQueries({ queryKey: ['vocabularyStats', variables.userId, variables.languageCode] });
+      
+      console.log(`🗑️ [CACHE] Token deleted: ${variables.tokenText}`);
+    },
+    onError: (error) => {
+      console.error('Failed to delete token:', error);
+    },
+  });
+}
+
+/**
+ * Utility function to invalidate all token-related caches for a user
+ */
+export function useInvalidateTokenCaches() {
+  const queryClient = useQueryClient();
+  
+  return (userId: string, languageCode?: string) => {
+    if (languageCode) {
+      // Invalidate specific language
+      queryClient.invalidateQueries({ queryKey: ['userTokenDocument', userId, languageCode] });
+      queryClient.invalidateQueries({ queryKey: ['userTokens', userId, languageCode] });
+      queryClient.invalidateQueries({ queryKey: ['vocabularyStats', userId, languageCode] });
+    } else {
+      // Invalidate all languages for user
+      queryClient.invalidateQueries({ queryKey: ['userTokenDocument', userId] });
+      queryClient.invalidateQueries({ queryKey: ['userTokens', userId] });
+      queryClient.invalidateQueries({ queryKey: ['vocabularyStats', userId] });
+    }
+    console.log(`🔄 [CACHE] Token caches invalidated for user: ${userId}`);
   };
 } 

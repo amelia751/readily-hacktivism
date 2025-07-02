@@ -1,6 +1,6 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { RotateCcw, Volume2 } from 'lucide-react-native';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
@@ -40,6 +40,7 @@ export default function Flashcard({
 }: FlashcardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   
   const flipAnimation = useRef(new Animated.Value(0)).current;
   const scaleAnimation = useRef(new Animated.Value(1)).current;
@@ -48,6 +49,18 @@ export default function Flashcard({
   // Audio player (like smartDictionary)
   const audioPlayer = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(audioPlayer);
+
+  // Monitor audio status to reset playing state when audio finishes
+  useEffect(() => {
+    if (audioStatus && audioStatus.isLoaded && !audioStatus.playing && isAudioPlaying) {
+      // Audio has finished playing - reset playing state
+      const timer = setTimeout(() => {
+        setIsAudioPlaying(false);
+      }, 100); // Small delay to ensure status is stable
+      
+      return () => clearTimeout(timer);
+    }
+  }, [audioStatus?.playing, audioStatus?.isLoaded, isAudioPlaying]);
 
   React.useEffect(() => {
     Animated.timing(progressAnimation, {
@@ -112,9 +125,11 @@ export default function Flashcard({
     
     if (audioUri && audioStatus?.isLoaded) {
       // Audio is ready, play it
+      setIsAudioPlaying(true);
       audioPlayer.seekTo(0).then(() => audioPlayer.play());
     } else if (audioUri) {
       // Audio URI exists but not loaded yet, try to play
+      setIsAudioPlaying(true);
       audioPlayer.play();
     } else {
       // No audio URI, trigger the parent's fetch logic
@@ -210,7 +225,7 @@ export default function Flashcard({
                   <TouchableOpacity 
                     style={[
                       styles.actionButton,
-                      audioStatus?.playing && styles.actionButtonActive
+                      isAudioPlaying && styles.actionButtonActive
                     ]}
                     onPress={handleAudioPress}
                     disabled={audioLoading}
@@ -222,7 +237,7 @@ export default function Flashcard({
                     ) : (
                       <Volume2 
                         size={20} 
-                        color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                        color={isAudioPlaying ? "#4f46e5" : "#6b7280"} 
                         strokeWidth={2} 
                       />
                     )}
@@ -273,7 +288,7 @@ export default function Flashcard({
                   <TouchableOpacity 
                     style={[
                       styles.actionButton,
-                      audioStatus?.playing && styles.actionButtonActive
+                      isAudioPlaying && styles.actionButtonActive
                     ]}
                     onPress={handleAudioPress}
                     disabled={audioLoading}
@@ -285,7 +300,7 @@ export default function Flashcard({
                     ) : (
                       <Volume2 
                         size={20} 
-                        color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                        color={isAudioPlaying ? "#4f46e5" : "#6b7280"} 
                         strokeWidth={2} 
                       />
                     )}

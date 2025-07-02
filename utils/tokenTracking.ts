@@ -1,7 +1,21 @@
 import { account, databases } from '@/lib/appwrite';
+import { QueryClient } from '@tanstack/react-query';
 
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
 const APPWRITE_TOKEN_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_TOKEN_COLLECTION_ID!;
+
+// Global query client for caching - will be initialized from components that use React Query
+let globalQueryClient: QueryClient | null = null;
+
+// Function to set the query client from React components
+export const setTokenTrackingQueryClient = (queryClient: QueryClient) => {
+  globalQueryClient = queryClient;
+};
+
+// Helper to check if we have access to query client
+const hasQueryClient = (): boolean => {
+  return globalQueryClient !== null;
+};
 
 // Types for token data
 export interface TokenData {
@@ -381,5 +395,216 @@ export const getCurrentUserId = async (): Promise<string> => {
   } catch (error) {
     console.error('Failed to get current user:', error);
     throw new Error('User not authenticated');
+  }
+};
+
+// ============================================================================
+// CACHED VERSIONS - These use TanStack Query when available for better performance
+// ============================================================================
+
+// Type for cache-aware query client
+type CacheQueryClient = {
+  getQueryData: (key: any[]) => any;
+  setQueryData: (key: any[], data: any) => void;
+  invalidateQueries: (options: { queryKey: any[] }) => void;
+};
+
+// Global query client reference - set by smartToken or other components
+let cacheQueryClient: CacheQueryClient | null = null;
+
+export const setCacheQueryClient = (queryClient: CacheQueryClient) => {
+  cacheQueryClient = queryClient;
+};
+
+// Cached version of getUserTokenDocument
+export const getCachedUserTokenDocument = async (userId: string, languageCode: string) => {
+  if (cacheQueryClient) {
+    // Try to get from cache first
+    const cacheKey = ['userTokenDocument', userId, languageCode];
+    const cached = cacheQueryClient.getQueryData(cacheKey);
+    
+    if (cached) {
+      console.log('🚀 [CACHE] Token document loaded from cache');
+      return cached;
+    }
+  }
+  
+  // Fallback to direct database call
+  console.log('💾 [DB] Loading token document from database');
+  return await getUserTokenDocument(userId, languageCode);
+};
+
+// Cached version of getTokenData - this is the main function smartToken uses
+export const getCachedTokenData = async (
+  userId: string, 
+  languageCode: string, 
+  tokenText: string
+): Promise<CalculatedTokenData | null> => {
+  try {
+    // Use cached document if available
+    const doc = await getCachedUserTokenDocument(userId, languageCode);
+    const tokens = doc.tokens || [];
+    
+    const rawData = findTokenData(tokens, tokenText);
+    if (!rawData) return null;
+    
+    return calculateTokenStats({
+      ...rawData,
+      text: tokenText
+    });
+  } catch (error) {
+    console.error('Failed to get cached token data:', error);
+    // Fallback to original function
+    return await getTokenData(userId, languageCode, tokenText);
+  }
+};
+
+// Cached version of handleTokenClick with optimistic updates
+export const handleCachedTokenClick = async (
+  userId: string,
+  languageCode: string,
+  tokenText: string
+): Promise<CalculatedTokenData> => {
+  try {
+    // Update cache optimistically if query client is available
+    if (cacheQueryClient) {
+      const cacheKey = ['userTokenDocument', userId, languageCode];
+      const cachedDoc = cacheQueryClient.getQueryData(cacheKey);
+      
+      if (cachedDoc) {
+        const tokens = cachedDoc.tokens || [];
+        const existingData = findTokenData(tokens, tokenText);
+        const now = new Date().toISOString();
+        
+        const updatedData: TokenData = existingData 
+          ? {
+              ...existingData,
+              last_clicked: now,
+              click_count: existingData.click_count + 1
+            }
+          : {
+              text: tokenText,
+              first_encountered: now,
+              last_clicked: now,
+              click_count: 1
+            };
+        
+        // Update cache optimistically
+        const updatedTokens = updateTokenInArray(tokens, tokenText, updatedData);
+        const updatedDoc = { ...cachedDoc, tokens: updatedTokens };
+        cacheQueryClient.setQueryData(cacheKey, updatedDoc);
+        
+        console.log('⚡ [CACHE] Token click updated optimistically');
+        
+        // Perform actual database update in background
+        handleTokenClick(userId, languageCode, tokenText).catch(error => {
+          console.error('Background token click failed:', error);
+          // Could revert optimistic update here if needed
+        });
+        
+        return calculateTokenStats(updatedData);
+      }
+    }
+    
+    // Fallback to original function if no cache
+    console.log('💾 [DB] Handling token click with database');
+    return await handleTokenClick(userId, languageCode, tokenText);
+  } catch (error) {
+    console.error('Failed to handle cached token click:', error);
+    // Always fallback to original function
+    return await handleTokenClick(userId, languageCode, tokenText);
+  }
+};
+
+// Cached version of getUserTokens
+export const getCachedUserTokens = async (userId: string, languageCode: string): Promise<CalculatedTokenData[]> => {
+  try {
+    // Use cached document if available
+    const doc = await getCachedUserTokenDocument(userId, languageCode);
+    const tokens = doc.tokens || [];
+    
+    return tokens.map((tokenString: string) => {
+      try {
+        const [tokenText, dataJson] = tokenString.split(':', 2);
+        
+        if (!dataJson) {
+          return calculateTokenStats({
+            text: tokenText || tokenString,
+            first_encountered: new Date().toISOString(),
+            last_clicked: new Date().toISOString(),
+            click_count: 1
+          });
+        }
+        
+        let rawData;
+        try {
+          rawData = JSON.parse(dataJson);
+        } catch (jsonError) {
+          const fixedJson = dataJson
+            .replace(/'/g, '"')
+            .replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
+          
+          try {
+            rawData = JSON.parse(fixedJson);
+          } catch (fixError) {
+            throw jsonError;
+          }
+        }
+        
+        return calculateTokenStats({
+          text: tokenText,
+          ...rawData
+        });
+      } catch (parseError) {
+        return calculateTokenStats({
+          text: tokenString.split(':')[0] || tokenString,
+          first_encountered: new Date().toISOString(),
+          last_clicked: new Date().toISOString(),
+          click_count: 1
+        });
+      }
+    }).filter(Boolean);
+  } catch (error) {
+    console.error('Failed to get cached user tokens:', error);
+    // Fallback to original function
+    return await getUserTokens(userId, languageCode);
+  }
+};
+
+// Cached version of deleteTokenFromDatabase
+export const deleteCachedTokenFromDatabase = async (
+  userId: string,
+  languageCode: string,
+  tokenText: string
+): Promise<void> => {
+  try {
+    // Update cache immediately if available
+    if (cacheQueryClient) {
+      const cacheKey = ['userTokenDocument', userId, languageCode];
+      const cachedDoc = cacheQueryClient.getQueryData(cacheKey);
+      
+      if (cachedDoc) {
+        const tokens = cachedDoc.tokens || [];
+        const updatedTokens = tokens.filter((tokenString: string) => 
+          !tokenString.startsWith(`${tokenText}:`)
+        );
+        
+        const updatedDoc = { ...cachedDoc, tokens: updatedTokens };
+        cacheQueryClient.setQueryData(cacheKey, updatedDoc);
+        
+        // Invalidate related caches
+        cacheQueryClient.invalidateQueries({ queryKey: ['userTokens', userId, languageCode] });
+        cacheQueryClient.invalidateQueries({ queryKey: ['vocabularyStats', userId, languageCode] });
+        
+        console.log('🗑️ [CACHE] Token deleted from cache');
+      }
+    }
+    
+    // Perform actual database deletion
+    await deleteTokenFromDatabase(userId, languageCode, tokenText);
+    console.log(`✅ [DB] Token "${tokenText}" deleted from database`);
+  } catch (error) {
+    console.error('Failed to delete cached token:', error);
+    throw error;
   }
 }; 

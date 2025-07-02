@@ -1,861 +1,700 @@
 interface Lesson {
-    id: string;
-    title: string;
-    description: string;
-    duration: number; // in minutes
-    type: 'lesson' | 'practice' | 'story' | 'conversation' | 'pronunciation';
-    status: 'locked' | 'available' | 'completed' | 'current';
-    keyPoints: string[];
-    vocabulary?: { word: string; translation: string; pronunciation: string }[];
-    grammarPoints?: string[];
-    culturalNote?: string;
-    dialogue?: { speaker: string; text: string; translation: string }[];
-    aiIntroduction: string;
-    exercises: Exercise[];
-    completionReward: number; // XP points
-  }
-  
-  interface Exercise {
-    id: string;
-    type: 'multipleChoice' | 'fillBlank' | 'matching' | 'speaking' | 'writing' | 'listening' | 'ordering' | 'translation';
-    question: string;
-    options?: string[];
-    correctAnswer: string | string[];
-    explanation?: string;
-    audioUrl?: string;
-    pairs?: { left: string; right: string }[];
-    items?: string[];
-    correctOrder?: string[];
-    sourceText?: string;
-    targetLanguage?: string;
-    hints?: string[];
-  }
-  
-  interface Chapter {
-    id: string;
-    title: string;
-    description: string;
-    lessons: Lesson[];
-    progress: number;
-    isUnlocked: boolean;
-    estimatedTime: number;
-    difficulty: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
-    culturalTheme: string;
-    objectives: string[];
-    totalXP: number;
-  }
-  
-  const chapterSix: Chapter = {
-    id: 'zh-beginner-6',
-    title: '在茶馆 At the Tea House',
-    description: 'Master tea house etiquette and conversation in this quintessential Chinese social setting',
-    progress: 0,
-    isUnlocked: false,
-    estimatedTime: 240, // 4 hours total
-    difficulty: 'A2',
-    culturalTheme: 'Chinese Tea Culture and Social Hospitality',
-    objectives: [
-      'Navigate Chinese tea houses with cultural awareness and proper etiquette',
-      'Order different types of tea and snacks using appropriate terminology',
-      'Engage in polite conversation with tea house staff and other patrons',
-      'Understand the cultural significance of tea in Chinese society',
-      'Apply previously learned vocabulary and grammar in authentic tea house scenarios'
-    ],
-    totalXP: 1800,
-    lessons: [
-      {
-        id: 'zh-6-1',
-        title: '茶文化简介 Introduction to Tea Culture',
-        description: 'Learn about the rich history and cultural significance of tea in China',
-        duration: 25,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 200,
-        aiIntroduction: "你好！I'm 李老师 (Teacher Li). Today we'll explore the fascinating world of Chinese tea culture. Tea is not just a beverage in China—it's a cultural treasure with over 4,000 years of history! Understanding tea culture will give you deep insights into Chinese philosophy, social customs, and daily life. Let's begin this flavorful journey together!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '茶', translation: 'tea', pronunciation: 'chá' },
-          { word: '茶馆', translation: 'tea house', pronunciation: 'chá guǎn' },
-          { word: '茶文化', translation: 'tea culture', pronunciation: 'chá wén huà' },
-          { word: '茶艺', translation: 'tea ceremony', pronunciation: 'chá yì' },
-          { word: '茶叶', translation: 'tea leaves', pronunciation: 'chá yè' },
-          { word: '绿茶', translation: 'green tea', pronunciation: 'lǜ chá' },
-          { word: '红茶', translation: 'black tea', pronunciation: 'hóng chá' },
-          { word: '乌龙茶', translation: 'oolong tea', pronunciation: 'wū lóng chá' },
-          { word: '普洱茶', translation: 'pu\'er tea', pronunciation: 'pǔ ěr chá' },
-          { word: '茉莉花茶', translation: 'jasmine tea', pronunciation: 'mò lì huā chá' },
-          { word: '茶壶', translation: 'teapot', pronunciation: 'chá hú' },
-          { word: '茶杯', translation: 'teacup', pronunciation: 'chá bēi' },
-          { word: '品茶', translation: 'to taste tea', pronunciation: 'pǐn chá' },
-          { word: '泡茶', translation: 'to brew tea', pronunciation: 'pào chá' }
-        ],
-        grammarPoints: [
-          'The structure 不仅...而且... (bù jǐn...ér qiě...) meaning "not only...but also..."',
-          'The adverb 已经 (yǐ jīng) meaning "already"',
-          'The structure 对...来说 (duì...lái shuō) meaning "for/to..."',
-          'The adverb 一直 (yì zhí) meaning "all along/continuously"',
-          'The structure 从...到... (cóng...dào...) meaning "from...to..."'
-        ],
-        culturalNote: "Tea is considered one of the seven necessities of Chinese daily life, alongside firewood, rice, oil, salt, soy sauce, and vinegar. The Chinese tea ceremony embodies important cultural values like harmony, respect, and mindfulness. Different regions of China have their own tea specialties and drinking customs. In traditional Chinese medicine, various teas are believed to have specific health benefits.",
-        dialogue: [
-          { speaker: '导游 (Dǎo yóu)', text: '中国的茶文化有四千多年的历史。', translation: 'Chinese tea culture has a history of over 4,000 years.' },
-          { speaker: '学生 (Xué sheng)', text: '哇，这么久！中国人为什么这么喜欢喝茶？', translation: 'Wow, that\'s so long! Why do Chinese people like drinking tea so much?' },
-          { speaker: '导游 (Dǎo yóu)', text: '茶不仅是饮料，而且是中国文化的重要部分。', translation: 'Tea is not only a beverage but also an important part of Chinese culture.' },
-          { speaker: '学生 (Xué sheng)', text: '中国有哪些常见的茶？', translation: 'What are some common teas in China?' },
-          { speaker: '导游 (Dǎo yóu)', text: '中国有很多种茶，比如绿茶、红茶、乌龙茶和普洱茶。', translation: 'China has many types of tea, such as green tea, black tea, oolong tea, and pu\'er tea.' },
-          { speaker: '学生 (Xué sheng)', text: '不同的茶有什么特点？', translation: 'What are the characteristics of different teas?' },
-          { speaker: '导游 (Dǎo yóu)', text: '绿茶清香，红茶浓郁，乌龙茶介于两者之间，普洱茶有独特的陈香。', translation: 'Green tea is fresh and fragrant, black tea is rich, oolong tea is between the two, and pu\'er tea has a unique aged aroma.' },
-          { speaker: '学生 (Xué sheng)', text: '我很想学习怎么泡茶。', translation: 'I really want to learn how to brew tea.' },
-          { speaker: '导游 (Dǎo yóu)', text: '明天我们会去茶馆，你可以亲自体验中国茶艺。', translation: 'Tomorrow we\'ll go to a tea house, and you can experience Chinese tea ceremony yourself.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex25-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, how long has Chinese tea culture existed?',
-            options: ['两千年', '三千年', '四千多年', '五千年'],
-            correctAnswer: '四千多年',
-            explanation: '对话中提到"中国的茶文化有四千多年的历史" (Chinese tea culture has a history of over 4,000 years).'
-          },
-          {
-            id: 'zh-ex25-2',
-            type: 'matching',
-            question: 'Match the Chinese tea types with their English translations',
-            pairs: [
-              { left: '绿茶', right: 'green tea' },
-              { left: '红茶', right: 'black tea' },
-              { left: '乌龙茶', right: 'oolong tea' },
-              { left: '普洱茶', right: 'pu\'er tea' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex25-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "Tea is not only a beverage but also an important part of Chinese culture"',
-            sourceText: 'Tea is not only a beverage but also an important part of Chinese culture',
-            targetLanguage: 'zh',
-            correctAnswer: '茶不仅是饮料，而且是中国文化的重要部分',
-            hints: ['Use 不仅...而且... for "not only...but also..."', '饮料 means "beverage"'],
-            explanation: 'This sentence uses the 不仅...而且... structure to emphasize the dual nature of tea in Chinese culture'
-          },
-          {
-            id: 'zh-ex25-4',
-            type: 'speaking',
-            question: 'Practice saying: "I want to learn how to brew tea"',
-            correctAnswer: '我想学习怎么泡茶',
-            explanation: 'This sentence expresses your interest in learning the tea brewing process'
-          },
-          {
-            id: 'zh-ex25-5',
-            type: 'fillBlank',
-            question: 'Complete: "绿茶___，红茶___，乌龙茶介于两者之间。" (Green tea is fresh and fragrant, black tea is rich, oolong tea is between the two)',
-            options: ['清香', '浓郁', '甜', '苦'],
-            correctAnswer: ['清香', '浓郁'],
-            explanation: '绿茶清香，红茶浓郁 describes the characteristic flavors of these two tea types'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-2',
-        title: '茶馆环境 Tea House Environment',
-        description: 'Learn about tea house settings, atmosphere, and proper etiquette',
-        duration: 30,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 250,
-        aiIntroduction: "欢迎！Today we'll explore the unique environment of Chinese tea houses. These special places are more than just places to drink tea—they're cultural institutions where people gather to relax, socialize, and appreciate tea culture. You'll learn about the atmosphere, layout, and proper behavior in traditional and modern tea houses!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '环境', translation: 'environment/setting', pronunciation: 'huán jìng' },
-          { word: '氛围', translation: 'atmosphere', pronunciation: 'fēn wéi' },
-          { word: '传统', translation: 'traditional', pronunciation: 'chuán tǒng' },
-          { word: '现代', translation: 'modern', pronunciation: 'xiàn dài' },
-          { word: '安静', translation: 'quiet', pronunciation: 'ān jìng' },
-          { word: '舒服', translation: 'comfortable', pronunciation: 'shū fu' },
-          { word: '座位', translation: 'seat', pronunciation: 'zuò wèi' },
-          { word: '包间', translation: 'private room', pronunciation: 'bāo jiān' },
-          { word: '大厅', translation: 'main hall', pronunciation: 'dà tīng' },
-          { word: '装饰', translation: 'decoration', pronunciation: 'zhuāng shì' },
-          { word: '古典', translation: 'classical', pronunciation: 'gǔ diǎn' },
-          { word: '木桌', translation: 'wooden table', pronunciation: 'mù zhuō' },
-          { word: '竹椅', translation: 'bamboo chair', pronunciation: 'zhú yǐ' },
-          { word: '茶具', translation: 'tea set', pronunciation: 'chá jù' }
-        ],
-        grammarPoints: [
-          'The structure 越...越... (yuè...yuè...) meaning "the more...the more..."',
-          'The adverb 才 (cái) meaning "only then"',
-          'The structure 虽然...但是... (suī rán...dàn shì...) meaning "although...but..."',
-          'The adverb 到处 (dào chù) meaning "everywhere"',
-          'The structure 除了...以外 (chú le...yǐ wài) meaning "besides/except for..."'
-        ],
-        culturalNote: "Traditional Chinese tea houses often feature wooden furniture, calligraphy, and classical decorations that create a serene atmosphere. In southern China, especially Sichuan, tea houses are lively social hubs where people play mahjong and chat loudly. Modern tea houses in cities like Shanghai and Beijing often blend traditional elements with contemporary design. The layout of a tea house is carefully arranged according to feng shui principles to promote harmony and positive energy flow.",
-        dialogue: [
-          { speaker: '导游 (Dǎo yóu)', text: '这是北京最有名的传统茶馆之一。', translation: 'This is one of the most famous traditional tea houses in Beijing.' },
-          { speaker: '游客 (Yóu kè)', text: '哇，环境真漂亮！我喜欢这种古典的装饰。', translation: 'Wow, the environment is beautiful! I like this classical decoration.' },
-          { speaker: '导游 (Dǎo yóu)', text: '是的，这里的木桌和竹椅都是手工制作的。', translation: 'Yes, the wooden tables and bamboo chairs are all handmade.' },
-          { speaker: '游客 (Yóu kè)', text: '茶馆里很安静，人们都在小声说话。', translation: 'It\'s very quiet in the tea house, people are speaking softly.' },
-          { speaker: '导游 (Dǎo yóu)', text: '在北方的茶馆，人们喜欢安静的环境品茶。但是在南方，特别是四川的茶馆，氛围更热闹。', translation: 'In northern tea houses, people prefer a quiet environment to appreciate tea. But in the south, especially Sichuan tea houses, the atmosphere is more lively.' },
-          { speaker: '游客 (Yóu kè)', text: '我们坐在大厅还是包间？', translation: 'Should we sit in the main hall or a private room?' },
-          { speaker: '导游 (Dǎo yóu)', text: '今天我们坐在大厅，这样你可以看到更多茶馆的活动。', translation: 'Today we\'ll sit in the main hall, so you can see more activities in the tea house.' },
-          { speaker: '游客 (Yóu kè)', text: '我注意到每张桌子上都有一套茶具。', translation: 'I notice there\'s a tea set on each table.' },
-          { speaker: '导游 (Dǎo yóu)', text: '是的，每个茶馆都有自己特色的茶具。这里的茶具是紫砂的，很有收藏价值。', translation: 'Yes, each tea house has its own distinctive tea sets. The tea sets here are purple clay, very collectible.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex26-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, what is different about tea houses in northern and southern China?',
-            options: ['北方茶馆更大', '南方茶馆更安静', '北方茶馆更安静', '南方没有茶馆'],
-            correctAnswer: '北方茶馆更安静',
-            explanation: '对话中提到"在北方的茶馆，人们喜欢安静的环境品茶。但是在南方，特别是四川的茶馆，氛围更热闹。" (In northern tea houses, people prefer a quiet environment to appreciate tea. But in the south, especially Sichuan tea houses, the atmosphere is more lively.)'
-          },
-          {
-            id: 'zh-ex26-2',
-            type: 'matching',
-            question: 'Match the Chinese tea house terms with their English translations',
-            pairs: [
-              { left: '包间', right: 'private room' },
-              { left: '大厅', right: 'main hall' },
-              { left: '茶具', right: 'tea set' },
-              { left: '环境', right: 'environment' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex26-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "The wooden tables and bamboo chairs are all handmade"',
-            sourceText: 'The wooden tables and bamboo chairs are all handmade',
-            targetLanguage: 'zh',
-            correctAnswer: '木桌和竹椅都是手工制作的',
-            hints: ['Use 木桌 for "wooden tables"', '竹椅 means "bamboo chairs"', '手工制作 means "handmade"'],
-            explanation: 'This sentence describes the craftsmanship of traditional tea house furniture'
-          },
-          {
-            id: 'zh-ex26-4',
-            type: 'speaking',
-            question: 'Practice saying: "I like this classical decoration"',
-            correctAnswer: '我喜欢这种古典的装饰',
-            explanation: 'This expresses appreciation for the traditional aesthetic of the tea house'
-          },
-          {
-            id: 'zh-ex26-5',
-            type: 'listening',
-            question: 'Listen to the description and identify what material the tea sets are made of',
-            audioUrl: 'tea-set-material.mp3',
-            options: ['瓷器', '紫砂', '玻璃', '银'],
-            correctAnswer: '紫砂',
-            explanation: 'Listen for 紫砂 (zǐ shā) meaning "purple clay", a famous material for traditional Chinese tea sets'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-3',
-        title: '点茶和点心 Ordering Tea and Snacks',
-        description: 'Learn to order different types of tea and accompanying snacks',
-        duration: 35,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 300,
-        aiIntroduction: "太好了！Now that we understand tea culture and tea house environments, let's learn how to order tea and snacks! This is where your Chinese skills will really shine in practical conversation. You'll discover the rich variety of Chinese teas, how to express your preferences, and how to order traditional tea house snacks!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '点茶', translation: 'to order tea', pronunciation: 'diǎn chá' },
-          { word: '点心', translation: 'dim sum/snacks', pronunciation: 'diǎn xin' },
-          { word: '推荐', translation: 'to recommend', pronunciation: 'tuī jiàn' },
-          { word: '特色', translation: 'specialty/feature', pronunciation: 'tè sè' },
-          { word: '口味', translation: 'taste/flavor', pronunciation: 'kǒu wèi' },
-          { word: '清淡', translation: 'light/mild', pronunciation: 'qīng dàn' },
-          { word: '浓', translation: 'strong/rich', pronunciation: 'nóng' },
-          { word: '苦', translation: 'bitter', pronunciation: 'kǔ' },
-          { word: '甜', translation: 'sweet', pronunciation: 'tián' },
-          { word: '小吃', translation: 'snack', pronunciation: 'xiǎo chī' },
-          { word: '糕点', translation: 'pastry', pronunciation: 'gāo diǎn' },
-          { word: '花生', translation: 'peanut', pronunciation: 'huā shēng' },
-          { word: '瓜子', translation: 'melon seeds', pronunciation: 'guā zǐ' },
-          { word: '价格', translation: 'price', pronunciation: 'jià gé' },
-          { word: '份', translation: 'portion (measure word)', pronunciation: 'fèn' }
-        ],
-        grammarPoints: [
-          'The structure 要...还是... (yào...hái shì...) for offering choices',
-          'The adverb 先 (xiān) meaning "first"',
-          'The structure 因为...所以... (yīn wèi...suǒ yǐ...) meaning "because...therefore..."',
-          'The adverb 再 (zài) meaning "again" or "then"',
-          'The structure 如果...就... (rú guǒ...jiù...) meaning "if...then..."'
-        ],
-        culturalNote: "In Chinese tea houses, tea is typically served in small cups to preserve its aroma and flavor. It's customary to refill others' cups before your own as a sign of respect. Light snacks like sunflower seeds, peanuts, and small pastries often accompany tea. When someone pours tea for you, it's polite to tap your fingers on the table as a gesture of thanks—this tradition originated during the Qing Dynasty when Emperor Qianlong traveled incognito and his servants couldn't bow to him publicly.",
-        dialogue: [
-          { speaker: '服务员 (Fú wù yuán)', text: '欢迎光临！请问您想喝什么茶？', translation: 'Welcome! What tea would you like to drink?' },
-          { speaker: '顾客 (Gù kè)', text: '你们有什么推荐的茶？', translation: 'What tea do you recommend?' },
-          { speaker: '服务员 (Fú wù yuán)', text: '我们的龙井是特色，很受欢迎。如果您喜欢清淡的，可以选择白茶；如果喜欢浓一点的，可以试试普洱。', translation: 'Our Longjing tea is a specialty and very popular. If you prefer something light, you can choose white tea; if you prefer something stronger, you can try pu\'er.' },
-          { speaker: '顾客 (Gù kè)', text: '那我要一壶龙井吧。你们有什么点心？', translation: 'Then I\'ll have a pot of Longjing. What snacks do you have?' },
-          { speaker: '服务员 (Fú wù yuán)', text: '我们有花生、瓜子、糕点和一些传统小吃。', translation: 'We have peanuts, melon seeds, pastries, and some traditional snacks.' },
-          { speaker: '顾客 (Gù kè)', text: '给我一份花生和一份糕点，谢谢。', translation: 'Give me a portion of peanuts and a portion of pastries, thank you.' },
-          { speaker: '服务员 (Fú wù yuán)', text: '好的，请稍等。', translation: 'Okay, please wait a moment.' },
-          { speaker: '顾客 (Gù kè)', text: '请问，茶和点心一共多少钱？', translation: 'Excuse me, how much is the tea and snacks in total?' },
-          { speaker: '服务员 (Fú wù yuán)', text: '龙井茶六十元，花生十元，糕点二十元，一共九十元。', translation: 'Longjing tea is 60 yuan, peanuts are 10 yuan, pastries are 20 yuan, 90 yuan in total.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex27-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, which tea is described as the specialty of this tea house?',
-            options: ['白茶', '龙井', '普洱', '茉莉花茶'],
-            correctAnswer: '龙井',
-            explanation: '对话中服务员说"我们的龙井是特色，很受欢迎。" (Our Longjing tea is a specialty and very popular.)'
-          },
-          {
-            id: 'zh-ex27-2',
-            type: 'matching',
-            question: 'Match the Chinese tea flavor descriptions with their English meanings',
-            pairs: [
-              { left: '清淡', right: 'light/mild' },
-              { left: '浓', right: 'strong/rich' },
-              { left: '苦', right: 'bitter' },
-              { left: '甜', right: 'sweet' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex27-3',
-            type: 'fillBlank',
-            question: 'Complete: "给我一___花生和一___糕点。" (Give me a portion of peanuts and a portion of pastries)',
-            options: ['个', '份', '杯', '盘'],
-            correctAnswer: ['份', '份'],
-            explanation: '份 (fèn) is the appropriate measure word for portions of food items like snacks'
-          },
-          {
-            id: 'zh-ex27-4',
-            type: 'translation',
-            question: 'Translate to Chinese: "How much is the tea and snacks in total?"',
-            sourceText: 'How much is the tea and snacks in total?',
-            targetLanguage: 'zh',
-            correctAnswer: '茶和点心一共多少钱？',
-            hints: ['Use 一共 for "in total"', '多少钱 means "how much money"'],
-            explanation: 'This is how you would ask for the total price of your order'
-          },
-          {
-            id: 'zh-ex27-5',
-            type: 'speaking',
-            question: 'Practice ordering: "I\'d like a pot of oolong tea and some melon seeds"',
-            correctAnswer: '我要一壶乌龙茶和一份瓜子',
-            explanation: 'This sentence uses the structure for ordering tea and snacks in a tea house'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-4',
-        title: '茶艺表演 Tea Ceremony Performance',
-        description: 'Learn about the traditional Chinese tea ceremony and its cultural significance',
-        duration: 30,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 280,
-        aiIntroduction: "欢迎！Today we'll explore the elegant art of Chinese tea ceremony (茶艺). This ancient ritual is a beautiful expression of Chinese philosophy and aesthetics. You'll learn about the precise movements, special equipment, and cultural meaning behind each step of preparing and serving tea. This knowledge will deepen your appreciation of Chinese culture!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '茶艺', translation: 'tea ceremony', pronunciation: 'chá yì' },
-          { word: '表演', translation: 'performance', pronunciation: 'biǎo yǎn' },
-          { word: '茶艺师', translation: 'tea master', pronunciation: 'chá yì shī' },
-          { word: '功夫茶', translation: 'kung fu tea (elaborate tea ritual)', pronunciation: 'gōng fu chá' },
-          { word: '茶道', translation: 'tea way/philosophy', pronunciation: 'chá dào' },
-          { word: '冲泡', translation: 'to brew/steep', pronunciation: 'chōng pào' },
-          { word: '温杯', translation: 'warm the cups', pronunciation: 'wēn bēi' },
-          { word: '赏茶', translation: 'appreciate tea', pronunciation: 'shǎng chá' },
-          { word: '闻香', translation: 'smell the aroma', pronunciation: 'wén xiāng' },
-          { word: '品茶', translation: 'taste tea', pronunciation: 'pǐn chá' },
-          { word: '茶盘', translation: 'tea tray', pronunciation: 'chá pán' },
-          { word: '茶宠', translation: 'tea pet (figurine)', pronunciation: 'chá chǒng' },
-          { word: '茶针', translation: 'tea pick', pronunciation: 'chá zhēn' },
-          { word: '茶则', translation: 'tea scoop', pronunciation: 'chá zé' }
-        ],
-        grammarPoints: [
-          'The structure 一边...一边... (yì biān...yì biān...) meaning "while..."',
-          'The adverb 慢慢地 (màn man de) meaning "slowly"',
-          'The structure 首先...然后...最后... (shǒu xiān...rán hòu...zuì hòu...) meaning "first...then...finally..."',
-          'The adverb 专门 (zhuān mén) meaning "specially/specifically"',
-          'The structure 不但...而且... (bú dàn...ér qiě...) meaning "not only...but also..."'
-        ],
-        culturalNote: "The Chinese tea ceremony (茶艺) is a ritualized form of making and serving tea that dates back to the Tang Dynasty. It emphasizes harmony, respect, purity, and tranquility. Each movement in the ceremony has symbolic meaning, and the process is designed to engage all five senses. Tea pets (茶宠) are small clay figurines that are kept on the tea tray and 'raised' by pouring tea over them, gradually changing their appearance over time. The most famous style of Chinese tea ceremony is Gongfu Cha (功夫茶), which originated in Fujian and Guangdong provinces.",
-        dialogue: [
-          { speaker: '导游 (Dǎo yóu)', text: '今天我们有幸观看茶艺表演。', translation: 'Today we are fortunate to watch a tea ceremony performance.' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '欢迎大家！我今天要表演的是功夫茶。', translation: 'Welcome everyone! Today I will perform Gongfu tea ceremony.' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '首先，我们要温壶温杯。', translation: 'First, we need to warm the teapot and cups.' },
-          { speaker: '游客 (Yóu kè)', text: '为什么要温壶温杯？', translation: 'Why do you need to warm the teapot and cups?' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '这样可以提高茶的香气。然后，我们放入茶叶。', translation: 'This enhances the tea\'s aroma. Then, we add the tea leaves.' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '接下来，我们冲泡茶叶。第一泡茶是用来洗茶的，不喝。', translation: 'Next, we brew the tea leaves. The first brew is used to wash the tea and is not for drinking.' },
-          { speaker: '游客 (Yóu kè)', text: '为什么第一泡不喝？', translation: 'Why don\'t we drink the first brew?' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '第一泡是为了清洁茶叶，也是为了唤醒茶叶的香气。', translation: 'The first brew is to clean the tea leaves and also to awaken the tea\'s aroma.' },
-          { speaker: '茶艺师 (Chá yì shī)', text: '现在我们可以品茶了。请先闻香，然后小口品尝。', translation: 'Now we can taste the tea. Please smell the aroma first, then taste it in small sips.' },
-          { speaker: '游客 (Yóu kè)', text: '茶的香气真好闻，味道也很清新！', translation: 'The tea\'s aroma smells wonderful, and the taste is very fresh!' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex28-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, what is the purpose of warming the teapot and cups?',
-            options: ['节约时间', '提高茶的香气', '让茶更甜', '让茶更苦'],
-            correctAnswer: '提高茶的香气',
-            explanation: '对话中茶艺师说"这样可以提高茶的香气。" (This enhances the tea\'s aroma.)'
-          },
-          {
-            id: 'zh-ex28-2',
-            type: 'ordering',
-            question: 'Put these tea ceremony steps in the correct order',
-            items: ['品茶', '温壶温杯', '冲泡茶叶', '放入茶叶', '闻香'],
-            correctOrder: ['温壶温杯', '放入茶叶', '冲泡茶叶', '闻香', '品茶'],
-            correctAnswer: '温壶温杯 放入茶叶 冲泡茶叶 闻香 品茶',
-            explanation: 'The correct order of the tea ceremony: warm the teapot and cups → add tea leaves → brew the tea → smell the aroma → taste the tea'
-          },
-          {
-            id: 'zh-ex28-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "The first brew is used to clean the tea leaves"',
-            sourceText: 'The first brew is used to clean the tea leaves',
-            targetLanguage: 'zh',
-            correctAnswer: '第一泡茶是用来清洁茶叶的',
-            hints: ['Use 第一泡 for "first brew"', '清洁 means "to clean"'],
-            explanation: 'This explains the purpose of the first brewing in the tea ceremony'
-          },
-          {
-            id: 'zh-ex28-4',
-            type: 'matching',
-            question: 'Match the Chinese tea ceremony terms with their English meanings',
-            pairs: [
-              { left: '茶艺师', right: 'tea master' },
-              { left: '功夫茶', right: 'kung fu tea ceremony' },
-              { left: '茶盘', right: 'tea tray' },
-              { left: '茶宠', right: 'tea pet' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex28-5',
-            type: 'speaking',
-            question: 'Practice saying: "Please smell the aroma first, then taste it in small sips"',
-            correctAnswer: '请先闻香，然后小口品尝',
-            explanation: 'This instruction follows the proper sequence for appreciating tea'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-5',
-        title: '茶馆社交 Socializing at the Tea House',
-        description: 'Learn to engage in polite conversation and make new acquaintances at tea houses',
-        duration: 35,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 320,
-        aiIntroduction: "你好！Chinese tea houses are wonderful places for socializing and making new friends. Today we'll learn how to engage in polite conversation with strangers, discuss appropriate topics, and build connections in this unique social setting. These skills will help you integrate into Chinese social circles and practice your language in authentic situations!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '社交', translation: 'social interaction', pronunciation: 'shè jiāo' },
-          { word: '聊天', translation: 'to chat', pronunciation: 'liáo tiān' },
-          { word: '话题', translation: 'topic', pronunciation: 'huà tí' },
-          { word: '认识', translation: 'to get to know', pronunciation: 'rèn shi' },
-          { word: '介绍', translation: 'to introduce', pronunciation: 'jiè shào' },
-          { word: '打扰', translation: 'to disturb/bother', pronunciation: 'dǎ rǎo' },
-          { word: '失礼', translation: 'impolite', pronunciation: 'shī lǐ' },
-          { word: '客气', translation: 'polite/courteous', pronunciation: 'kè qi' },
-          { word: '随便', translation: 'casual/informal', pronunciation: 'suí biàn' },
-          { word: '共同', translation: 'common/shared', pronunciation: 'gòng tóng' },
-          { word: '兴趣', translation: 'interest', pronunciation: 'xìng qù' },
-          { word: '交换', translation: 'to exchange', pronunciation: 'jiāo huàn' },
-          { word: '名片', translation: 'business card', pronunciation: 'míng piàn' },
-          { word: '联系方式', translation: 'contact information', pronunciation: 'lián xì fāng shì' }
-        ],
-        grammarPoints: [
-          'The structure 是否 (shì fǒu) for yes/no questions in formal contexts',
-          'The adverb 偶尔 (ǒu ěr) meaning "occasionally"',
-          'The structure 无论...都... (wú lùn...dōu...) meaning "no matter what...all..."',
-          'The adverb 难怪 (nán guài) meaning "no wonder"',
-          'The structure 既然...就... (jì rán...jiù...) meaning "since...then..."'
-        ],
-        culturalNote: "In Chinese tea houses, it's acceptable to strike up conversations with strangers, especially if you're sharing a table. However, certain topics are considered inappropriate for initial conversations, such as personal income, marital problems, or controversial political issues. Business discussions often take place in tea houses, as the relaxed atmosphere is conducive to building relationships (关系, guānxi) before discussing specific deals. In traditional settings, younger people should show respect to elders by pouring tea for them and using honorific language.",
-        dialogue: [
-          { speaker: '王先生 (Wáng xiān sheng)', text: '您好！请问这个座位有人吗？', translation: 'Hello! Is this seat taken?' },
-          { speaker: '李先生 (Lǐ xiān sheng)', text: '没有人，请坐。', translation: 'No one is sitting here, please sit down.' },
-          { speaker: '王先生 (Wáng xiān sheng)', text: '谢谢。我是王明，冒昧打扰了。', translation: 'Thank you. I\'m Wang Ming, sorry to disturb you.' },
-          { speaker: '李先生 (Lǐ xiān sheng)', text: '不打扰，我是李建国。您也是来品茶的吗？', translation: 'No disturbance at all, I\'m Li Jianguo. Are you also here to appreciate tea?' },
-          { speaker: '王先生 (Wáng xiān sheng)', text: '是的，我很喜欢这里的铁观音。您喝的是什么茶？', translation: 'Yes, I really like the Tieguanyin here. What tea are you drinking?' },
-          { speaker: '李先生 (Lǐ xiān sheng)', text: '我喝的是大红袍，您要尝尝吗？', translation: 'I\'m drinking Da Hong Pao, would you like to try some?' },
-          { speaker: '王先生 (Wáng xiān sheng)', text: '太感谢了，我很想尝尝。您经常来这家茶馆吗？', translation: 'Thank you very much, I\'d love to try it. Do you come to this tea house often?' },
-          { speaker: '李先生 (Lǐ xiān sheng)', text: '我每周末都来。这里安静，适合看书和思考。您是做什么工作的？', translation: 'I come every weekend. It\'s quiet here, good for reading and thinking. What do you do for work?' },
-          { speaker: '王先生 (Wáng xiān sheng)', text: '我是大学教授，教历史。您呢？', translation: 'I\'m a university professor, teaching history. How about you?' },
-          { speaker: '李先生 (Lǐ xiān sheng)', text: '我是建筑师。很高兴认识您，我们交换一下联系方式吧。', translation: 'I\'m an architect. Nice to meet you, let\'s exchange contact information.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex29-1',
-            type: 'multipleChoice',
-            question: 'What is the polite way to ask if a seat is taken?',
-            options: ['这是你的位子吗？', '我可以坐这里吗？', '这个座位有人吗？', '这里可以坐吗？'],
-            correctAnswer: '这个座位有人吗？',
-            explanation: '这个座位有人吗？(zhè ge zuò wèi yǒu rén ma) is a polite way to ask if a seat is available.'
-          },
-          {
-            id: 'zh-ex29-2',
-            type: 'translation',
-            question: 'Translate to Chinese: "I\'m sorry to disturb you"',
-            sourceText: 'I\'m sorry to disturb you',
-            targetLanguage: 'zh',
-            correctAnswer: '对不起，打扰了',
-            hints: ['Use 对不起 for "I\'m sorry"', '打扰 means "to disturb"'],
-            explanation: 'This is a polite expression when interrupting someone or starting a conversation with a stranger'
-          },
-          {
-            id: 'zh-ex29-3',
-            type: 'fillBlank',
-            question: 'Complete: "您要___吗？" (Would you like to try some?)',
-            options: ['看看', '尝尝', '听听', '想想'],
-            correctAnswer: '尝尝',
-            explanation: '尝尝 (cháng chang) means "to taste/try" and is used for food and beverages'
-          },
-          {
-            id: 'zh-ex29-4',
-            type: 'speaking',
-            question: 'Practice saying: "I come here every weekend"',
-            correctAnswer: '我每周末都来这里',
-            explanation: 'This sentence uses 每 (měi) for "every" and 都 (dōu) for emphasis'
-          },
-          {
-            id: 'zh-ex29-5',
-            type: 'writing',
-            question: 'Write a short dialogue introducing yourself to someone at a tea house',
-            correctAnswer: '我：您好！请问这个座位有人吗？\n对方：没有，请坐。\n我：谢谢。我叫[your name]。您喝的是什么茶？\n对方：我喝的是龙井。您要尝尝吗？\n我：好的，谢谢。',
-            explanation: 'Good! You\'ve created a natural tea house introduction dialogue with appropriate politeness.'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-6',
-        title: '茶馆游戏 Tea House Games',
-        description: 'Learn about traditional games played in Chinese tea houses',
-        duration: 25,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 250,
-        aiIntroduction: "欢迎回来！Chinese tea houses are not just for drinking tea—they're also social spaces where people enjoy various traditional games. Today we'll explore popular tea house pastimes like Chinese chess, Go, and mahjong. You'll learn game-related vocabulary and how these activities enhance the tea house experience!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '下棋', translation: 'to play chess', pronunciation: 'xià qí' },
-          { word: '象棋', translation: 'Chinese chess', pronunciation: 'xiàng qí' },
-          { word: '围棋', translation: 'Go (board game)', pronunciation: 'wéi qí' },
-          { word: '麻将', translation: 'mahjong', pronunciation: 'má jiàng' },
-          { word: '打牌', translation: 'to play cards', pronunciation: 'dǎ pái' },
-          { word: '输', translation: 'to lose', pronunciation: 'shū' },
-          { word: '赢', translation: 'to win', pronunciation: 'yíng' },
-          { word: '规则', translation: 'rules', pronunciation: 'guī zé' },
-          { word: '高手', translation: 'expert/master', pronunciation: 'gāo shǒu' },
-          { word: '新手', translation: 'beginner/novice', pronunciation: 'xīn shǒu' },
-          { word: '对手', translation: 'opponent', pronunciation: 'duì shǒu' },
-          { word: '比赛', translation: 'match/competition', pronunciation: 'bǐ sài' },
-          { word: '娱乐', translation: 'entertainment', pronunciation: 'yú lè' },
-          { word: '消遣', translation: 'pastime', pronunciation: 'xiāo qiǎn' }
-        ],
-        grammarPoints: [
-          'The structure 只要...就... (zhǐ yào...jiù...) meaning "as long as...then..."',
-          'The adverb 终于 (zhōng yú) meaning "finally"',
-          'The structure 即使...也... (jí shǐ...yě...) meaning "even if...still..."',
-          'The adverb 差点儿 (chà diǎnr) meaning "almost"',
-          'The structure 一...就... (yī...jiù...) meaning "as soon as...then..."'
-        ],
-        culturalNote: "Traditional games are an integral part of Chinese tea house culture, especially in southern China. Chinese chess (象棋) and Go (围棋) are ancient strategic board games that have been played for thousands of years and are considered arts that cultivate the mind. Mahjong (麻将) is a tile-based game that became popular during the Qing Dynasty and is now played throughout East and Southeast Asia. In traditional tea houses, elderly patrons often gather daily to play these games, creating a community atmosphere. Game playing is seen as a way to exercise the mind while enjoying tea and conversation.",
-        dialogue: [
-          { speaker: '老王 (Lǎo Wáng)', text: '小李，来下盘象棋吧！', translation: 'Xiao Li, come play a game of Chinese chess!' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '好啊，不过我是新手，你别笑话我。', translation: 'Sure, but I\'m a beginner, don\'t laugh at me.' },
-          { speaker: '老王 (Lǎo Wáng)', text: '没关系，慢慢学。你知道象棋的基本规则吗？', translation: 'No problem, learn slowly. Do you know the basic rules of Chinese chess?' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '大概知道一点。这个棋子怎么走？', translation: 'I know a little bit. How does this piece move?' },
-          { speaker: '老王 (Lǎo Wáng)', text: '这是"马"，走"日"字，先一步直的，再一步斜的。', translation: 'This is the "horse," it moves in an "L" shape, first one step straight, then one step diagonal.' },
-          { speaker: '服务员 (Fú wù yuán)', text: '两位需要添茶吗？', translation: 'Would you two like more tea?' },
-          { speaker: '老王 (Lǎo Wáng)', text: '好的，谢谢。下棋的时候喝茶，是很享受的事情。', translation: 'Yes, thank you. Drinking tea while playing chess is very enjoyable.' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '我看那边有人在打麻将，声音真热闹。', translation: 'I see people playing mahjong over there, it sounds lively.' },
-          { speaker: '老王 (Lǎo Wáng)', text: '是啊，在四川的茶馆，打麻将是最常见的活动。', translation: 'Yes, in Sichuan tea houses, playing mahjong is the most common activity.' },
-          { speaker: '小李 (Xiǎo Lǐ)', text: '我输了！再来一盘吧。', translation: 'I lost! Let\'s play another round.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex30-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, how does the "horse" piece move in Chinese chess?',
-            options: ['直线走', '斜着走', '"日"字形走', '任意方向走'],
-            correctAnswer: '"日"字形走',
-            explanation: '对话中老王说"这是"马"，走"日"字，先一步直的，再一步斜的。" (This is the "horse," it moves in an "L" shape, first one step straight, then one step diagonal.)'
-          },
-          {
-            id: 'zh-ex30-2',
-            type: 'matching',
-            question: 'Match the Chinese game terms with their English translations',
-            pairs: [
-              { left: '象棋', right: 'Chinese chess' },
-              { left: '围棋', right: 'Go' },
-              { left: '麻将', right: 'mahjong' },
-              { left: '打牌', right: 'to play cards' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex30-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "Drinking tea while playing chess is very enjoyable"',
-            sourceText: 'Drinking tea while playing chess is very enjoyable',
-            targetLanguage: 'zh',
-            correctAnswer: '下棋的时候喝茶，是很享受的事情',
-            hints: ['Use 下棋的时候 for "while playing chess"', '享受 means "enjoy"'],
-            explanation: 'This sentence expresses the pleasure of combining tea drinking with chess playing'
-          },
-          {
-            id: 'zh-ex30-4',
-            type: 'speaking',
-            question: 'Practice saying: "I lost! Let\'s play another round"',
-            correctAnswer: '我输了！再来一盘吧',
-            explanation: 'This is a natural response after losing a game and wanting to play again'
-          },
-          {
-            id: 'zh-ex30-5',
-            type: 'listening',
-            question: 'Listen to the conversation and identify which game is most common in Sichuan tea houses',
-            audioUrl: 'sichuan-tea-house-games.mp3',
-            options: ['象棋', '围棋', '麻将', '扑克牌'],
-            correctAnswer: '麻将',
-            explanation: 'Listen for "在四川的茶馆，打麻将是最常见的活动。" (In Sichuan tea houses, playing mahjong is the most common activity.)'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-7',
-        title: '茶馆礼仪 Tea House Etiquette',
-        description: 'Master proper behavior and cultural norms in Chinese tea houses',
-        duration: 30,
-        type: 'lesson',
-        status: 'locked',
-        completionReward: 300,
-        aiIntroduction: "你好！Proper etiquette is essential in Chinese tea houses. Today we'll learn the unwritten rules and cultural expectations that will help you navigate tea house settings with confidence and respect. From seating arrangements to tapping fingers as thanks, these customs will help you blend in and show cultural awareness!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '礼仪', translation: 'etiquette', pronunciation: 'lǐ yí' },
-          { word: '尊重', translation: 'respect', pronunciation: 'zūn zhòng' },
-          { word: '谦虚', translation: 'modest/humble', pronunciation: 'qiān xū' },
-          { word: '敬茶', translation: 'to serve tea respectfully', pronunciation: 'jìng chá' },
-          { word: '倒茶', translation: 'to pour tea', pronunciation: 'dào chá' },
-          { word: '敲桌子', translation: 'to tap the table', pronunciation: 'qiāo zhuō zi' },
-          { word: '感谢', translation: 'to thank', pronunciation: 'gǎn xiè' },
-          { word: '轻声', translation: 'in a low voice', pronunciation: 'qīng shēng' },
-          { word: '吵闹', translation: 'noisy', pronunciation: 'chǎo nào' },
-          { word: '合适', translation: 'appropriate', pronunciation: 'hé shì' },
-          { word: '不合适', translation: 'inappropriate', pronunciation: 'bù hé shì' },
-          { word: '禁止', translation: 'forbidden', pronunciation: 'jìn zhǐ' },
-          { word: '允许', translation: 'allowed', pronunciation: 'yǔn xǔ' },
-          { word: '入乡随俗', translation: 'when in Rome, do as the Romans do', pronunciation: 'rù xiāng suí sú' }
-        ],
-        grammarPoints: [
-          'The structure 应该 (yīng gāi) vs. 不应该 (bù yīng gāi) for "should" vs. "should not"',
-          'The adverb 千万 (qiān wàn) for emphasis in advice',
-          'The structure 宁可...也不... (níng kě...yě bù...) meaning "would rather...than..."',
-          'The adverb 务必 (wù bì) meaning "must/be sure to"',
-          'The structure 与其...不如... (yǔ qí...bù rú...) meaning "rather than...it\'s better to..."'
-        ],
-        culturalNote: "Tea house etiquette varies by region in China, but some universal principles apply. In formal settings, the host should pour tea for guests, and younger people should serve elders. When someone pours tea for you, tapping your fingers on the table is a silent way of saying 'thank you'—this gesture originated from a story about Emperor Qianlong traveling incognito. In northern China, tea houses tend to be quieter, while southern tea houses, especially in Sichuan, are more boisterous. Using both hands to hold your cup shows respect, and it's polite to refill others' cups before your own.",
-        dialogue: [
-          { speaker: '导游 (Dǎo yóu)', text: '在中国茶馆，有一些礼仪需要注意。', translation: 'In Chinese tea houses, there are some etiquette points to pay attention to.' },
-          { speaker: '游客 (Yóu kè)', text: '比如说什么？', translation: 'Such as?' },
-          { speaker: '导游 (Dǎo yóu)', text: '首先，当别人给你倒茶时，你可以用手指轻轻敲桌子表示感谢。', translation: 'First, when someone pours tea for you, you can gently tap your fingers on the table to express thanks.' },
-          { speaker: '游客 (Yóu kè)', text: '为什么要敲桌子？', translation: 'Why tap the table?' },
-          { speaker: '导游 (Dǎo yóu)', text: '这个习俗来自一个关于乾隆皇帝的故事。他微服出访时，臣子不能下跪，就用手指代替。', translation: 'This custom comes from a story about Emperor Qianlong. When he traveled incognito, his servants couldn\'t kneel, so they used their fingers instead.' },
-          { speaker: '导游 (Dǎo yóu)', text: '其次，应该先给长辈或客人倒茶，最后才给自己倒。', translation: 'Secondly, you should pour tea for elders or guests first, and for yourself last.' },
-          { speaker: '游客 (Yóu kè)', text: '在茶馆里可以大声说话吗？', translation: 'Can we speak loudly in the tea house?' },
-          { speaker: '导游 (Dǎo yóu)', text: '这要看茶馆的类型。在北方的传统茶馆，人们通常轻声交谈。但在四川的茶馆，气氛更热闹，说话声音可以大一些。', translation: 'It depends on the type of tea house. In traditional northern tea houses, people usually speak softly. But in Sichuan tea houses, the atmosphere is more lively, and you can speak a bit louder.' },
-          { speaker: '导游 (Dǎo yóu)', text: '最后，品茶时应该用双手捧杯，这表示尊重。', translation: 'Finally, when tasting tea, you should hold the cup with both hands, which shows respect.' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex31-1',
-            type: 'multipleChoice',
-            question: 'According to the dialogue, why do people tap their fingers on the table when someone pours tea for them?',
-            options: ['表示茶很好喝', '表示感谢', '表示茶太烫了', '表示想要更多茶'],
-            correctAnswer: '表示感谢',
-            explanation: '对话中导游说"当别人给你倒茶时，你可以用手指轻轻敲桌子表示感谢。" (When someone pours tea for you, you can gently tap your fingers on the table to express thanks.)'
-          },
-          {
-            id: 'zh-ex31-2',
-            type: 'matching',
-            question: 'Match the Chinese etiquette terms with their English meanings',
-            pairs: [
-              { left: '礼仪', right: 'etiquette' },
-              { left: '尊重', right: 'respect' },
-              { left: '敬茶', right: 'to serve tea respectfully' },
-              { left: '谦虚', right: 'modest/humble' }
-            ],
-            correctAnswer: 'pairs'
-          },
-          {
-            id: 'zh-ex31-3',
-            type: 'translation',
-            question: 'Translate to Chinese: "You should pour tea for elders first"',
-            sourceText: 'You should pour tea for elders first',
-            targetLanguage: 'zh',
-            correctAnswer: '你应该先给长辈倒茶',
-            hints: ['Use 应该 for "should"', '长辈 means "elders"', '先 means "first"'],
-            explanation: 'This sentence expresses an important rule of tea etiquette regarding respect for elders'
-          },
-          {
-            id: 'zh-ex31-4',
-            type: 'fillBlank',
-            question: 'Complete: "品茶时应该用___捧杯，这表示尊重。" (When tasting tea, you should hold the cup with both hands, which shows respect)',
-            options: ['一只手', '双手', '三只手', '任何方式'],
-            correctAnswer: '双手',
-            explanation: '双手 (shuāng shǒu) means "both hands" and using both hands to hold the teacup is a sign of respect'
-          },
-          {
-            id: 'zh-ex31-5',
-            type: 'speaking',
-            question: 'Practice saying: "When in Rome, do as the Romans do"',
-            correctAnswer: '入乡随俗',
-            explanation: 'This Chinese idiom 入乡随俗 (rù xiāng suí sú) means to follow local customs when in a new place'
-          }
-        ]
-      },
-      {
-        id: 'zh-6-8',
-        title: '综合实践：茶馆之旅 Comprehensive Practice: Tea House Visit',
-        description: 'Put everything together in a complete tea house experience',
-        duration: 40,
-        type: 'practice',
-        status: 'locked',
-        completionReward: 400,
-        aiIntroduction: "恭喜你！You've learned so much about Chinese tea culture and tea houses. Now it's time to put everything together in a comprehensive practice. We'll simulate a complete tea house visit from entering to leaving, integrating all the vocabulary, cultural knowledge, and conversation skills you've acquired. This will prepare you for authentic tea house experiences in China!",
-        keyPoints: [
-          'Combining all learned vocabulary in natural conversation',
-          'Tea house etiquette and cultural practices',
-          'Ordering tea and snacks in Chinese',
-          'Making polite conversation with strangers',
-          'Understanding Chinese hospitality customs'
-        ],
-        vocabulary: [
-          { word: '综合', translation: 'comprehensive', pronunciation: 'zōng hé' },
-          { word: '实践', translation: 'practice', pronunciation: 'shí jiàn' },
-          { word: '应用', translation: 'to apply', pronunciation: 'yìng yòng' },
-          { word: '流利', translation: 'fluent', pronunciation: 'liú lì' },
-          { word: '自然', translation: 'natural', pronunciation: 'zì rán' },
-          { word: '场景', translation: 'scenario', pronunciation: 'chǎng jǐng' },
-          { word: '角色扮演', translation: 'role-play', pronunciation: 'jué sè bàn yǎn' },
-          { word: '情景对话', translation: 'situational dialogue', pronunciation: 'qíng jǐng duì huà' },
-          { word: '掌握', translation: 'to master', pronunciation: 'zhǎng wò' },
-          { word: '提高', translation: 'to improve', pronunciation: 'tí gāo' }
-        ],
-        grammarPoints: [
-          'Review of all previous grammar structures',
-          'Complex sentence formation',
-          'Combining multiple grammar points',
-          'Natural conversation flow',
-          'Idiomatic expressions related to tea culture'
-        ],
-        culturalNote: "A visit to a Chinese tea house is a multi-sensory experience that engages all five senses and provides insight into Chinese values of harmony, respect, and mindfulness. The Chinese saying '茶禅一味' (chá chán yī wèi) means 'tea and Zen share the same taste,' highlighting the meditative aspect of tea appreciation. In modern China, traditional tea houses coexist with contemporary cafés, but the cultural significance of tea remains strong across generations.",
-        dialogue: [
-          { speaker: '旅游指南 (Lǚ yóu zhǐ nán)', text: '今天我们将体验完整的茶馆之旅，从进门到离开。', translation: 'Today we will experience a complete tea house journey, from entering to leaving.' },
-          { speaker: '旅游指南 (Lǚ yóu zhǐ nán)', text: '首先，进入茶馆时，我们应该轻声说"您好"向服务员打招呼。', translation: 'First, when entering the tea house, we should softly say "hello" to greet the server.' },
-          { speaker: '游客 (Yóu kè)', text: '您好！请问有位子吗？', translation: 'Hello! Do you have seats available?' },
-          { speaker: '服务员 (Fú wù yuán)', text: '欢迎光临！有的，请问几位？', translation: 'Welcome! Yes, how many people?' },
-          { speaker: '游客 (Yóu kè)', text: '两位。能坐靠窗的位置吗？', translation: 'Two people. Can we sit by the window?' },
-          { speaker: '服务员 (Fú wù yuán)', text: '没问题，请跟我来。这是我们的茶单。', translation: 'No problem, please follow me. Here is our tea menu.' },
-          { speaker: '游客 (Yóu kè)', text: '谢谢。您能推荐一款茶吗？我们是第一次来。', translation: 'Thank you. Can you recommend a tea? It\'s our first time here.' },
-          { speaker: '服务员 (Fú wù yuán)', text: '我推荐铁观音，清香型的，很适合初次品茶的人。', translation: 'I recommend Tieguanyin, the fragrant type, very suitable for first-time tea tasters.' },
-          { speaker: '游客 (Yóu kè)', text: '好的，就要一壶铁观音。再来一份茶点拼盘。', translation: 'Okay, we\'ll have a pot of Tieguanyin. And a platter of tea snacks.' },
-          { speaker: '服务员 (Fú wù yuán)', text: '好的，请稍等。', translation: 'Okay, please wait a moment.' },
-          { speaker: '旅游指南 (Lǚ yóu zhǐ nán)', text: '当茶上来后，我们应该先闻香，然后小口品尝，用双手捧杯。', translation: 'When the tea arrives, we should first smell the aroma, then taste it in small sips, holding the cup with both hands.' },
-          { speaker: '游客 (Yóu kè)', text: '这茶真香！我能看到茶叶在水中舒展，很漂亮。', translation: 'This tea smells wonderful! I can see the tea leaves unfurling in the water, very beautiful.' },
-          { speaker: '旅游指南 (Lǚ yóu zhǐ nán)', text: '离开时，我们应该感谢服务员，并适当留小费。', translation: 'When leaving, we should thank the server and leave an appropriate tip.' },
-          { speaker: '游客 (Yóu kè)', text: '谢谢您的服务，茶很好喝。', translation: 'Thank you for your service, the tea was delicious.' },
-          { speaker: '服务员 (Fú wù yuán)', text: '不客气，欢迎下次再来！', translation: 'You\'re welcome, welcome to come again!' }
-        ],
-        exercises: [
-          {
-            id: 'zh-ex32-1',
-            type: 'ordering',
-            question: 'Put these tea house visit steps in the correct order',
-            items: ['品茶', '点茶', '进入茶馆', '付款离开', '选择座位'],
-            correctOrder: ['进入茶馆', '选择座位', '点茶', '品茶', '付款离开'],
-            correctAnswer: '进入茶馆 选择座位 点茶 品茶 付款离开',
-            explanation: 'The correct sequence for a tea house visit: enter the tea house → choose seats → order tea → taste tea → pay and leave'
-          },
-          {
-            id: 'zh-ex32-2',
-            type: 'multipleChoice',
-            question: 'What tea does the server recommend for first-time tea tasters?',
-            options: ['普洱茶', '龙井', '铁观音', '大红袍'],
-            correctAnswer: '铁观音',
-            explanation: '对话中服务员说"我推荐铁观音，清香型的，很适合初次品茶的人。" (I recommend Tieguanyin, the fragrant type, very suitable for first-time tea tasters.)'
-          },
-          {
-            id: 'zh-ex32-3',
-            type: 'translation',
-            question: 'Translate this complete sentence to Chinese: "When the tea arrives, we should first smell the aroma, then taste it in small sips"',
-            sourceText: 'When the tea arrives, we should first smell the aroma, then taste it in small sips',
-            targetLanguage: 'zh',
-            correctAnswer: '当茶上来后，我们应该先闻香，然后小口品尝',
-            hints: ['Use 当...后 for "when"', '应该 means "should"', '先...然后... means "first...then..."'],
-            explanation: 'This sentence describes the proper sequence for appreciating tea'
-          },
-          {
-            id: 'zh-ex32-4',
-            type: 'speaking',
-            question: 'Practice this complete tea house interaction: "Hello! Can you recommend a tea? It\'s our first time here."',
-            correctAnswer: '您好！您能推荐一款茶吗？我们是第一次来',
-            explanation: 'This is a natural way to ask for recommendations as a first-time visitor'
-          },
-          {
-            id: 'zh-ex32-5',
-            type: 'writing',
-            question: 'Write a paragraph describing your ideal tea house experience, including the environment, tea selection, and activities',
-            correctAnswer: '我理想的茶馆体验是在一个安静、古典的环境中。我会选择一个靠窗的座位，点一壶铁观音或者龙井茶。我喜欢慢慢品茶，闻茶香，看茶叶在水中舒展。我也会带一本书，一边喝茶一边看书。如果有朋友一起去，我们可以下象棋或者聊天。茶馆是放松和享受传统文化的好地方。',
-            explanation: 'Excellent! You\'ve created a comprehensive description that incorporates tea house environment, tea selection, and activities while showing cultural understanding.'
-          }
-        ]
-      }
-    ]
-  };
-  
-  export { chapterSix, type Chapter, type Exercise, type Lesson };
+  id: string;
+  title: string;
+  description: string;
+  duration: number; // in minutes
+  type: 'lesson' | 'practice' | 'story' | 'conversation' | 'pronunciation';
+  status: 'locked' | 'available' | 'completed' | 'current';
+  keyPoints: string[];
+  vocabulary?: { word: string; translation: string; pronunciation: string }[];
+  grammarPoints?: string[];
+  culturalNote?: string;
+  dialogue?: { speaker: string; text: string; translation: string }[];
+  aiIntroduction: string;
+  exercises: Exercise[];
+  completionReward: number; // XP points
+}
+
+interface Exercise {
+  id: string;
+  type: 'multipleChoice' | 'fillBlank' | 'matching' | 'speaking' | 'writing' | 'listening' | 'ordering' | 'translation';
+  question: string;
+  options?: string[];
+  correctAnswer: string | string[];
+  explanation?: string;
+  audioUrl?: string;
+  pairs?: { left: string; right: string }[];
+  items?: string[];
+  correctOrder?: string[];
+  sourceText?: string;
+  targetLanguage?: string;
+  hints?: string[];
+}
+
+interface Chapter {
+  id: string;
+  title: string;
+  description: string;
+  lessons: Lesson[];
+  progress: number;
+  isUnlocked: boolean;
+  estimatedTime: number;
+  difficulty: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  culturalTheme: string;
+  objectives: string[];
+  totalXP: number;
+}
+
+const chapterSix: Chapter = {
+  id: 'zh-beginner-6',
+  title: '餐馆与饮食 Restaurants and Dining',
+  description: 'Master essential vocabulary and expressions for dining out in Chinese restaurants',
+  progress: 0,
+  isUnlocked: false,
+  estimatedTime: 210, // 3.5 hours total
+  difficulty: 'A2',
+  culturalTheme: 'Chinese Food Culture and Dining Etiquette',
+  objectives: [
+    'Learn essential restaurant and dining vocabulary',
+    'Master ordering food and drinks in Chinese',
+    'Understand Chinese menu organization and dish types',
+    'Navigate restaurant interactions with confidence',
+    'Appreciate Chinese dining customs and etiquette'
+  ],
+  totalXP: 1600,
+  lessons: [
+    {
+      id: 'zh-6-1',
+      title: '餐馆基础 Restaurant Basics',
+      description: 'Learn essential vocabulary for restaurant settings and interactions',
+      duration: 25,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 200,
+      aiIntroduction: "你好！Food is central to Chinese culture, and dining out is a key social activity. Today we'll learn essential vocabulary for navigating Chinese restaurants. From finding a table to paying the bill, you'll master the basics of restaurant interactions in Chinese!",
+      keyPoints: [
+        'Essential restaurant vocabulary and settings',
+        'Basic restaurant interactions and greetings',
+        'Types of Chinese dining establishments',
+        'Table settings and dining equipment',
+        'Initial restaurant etiquette'
+      ],
+      vocabulary: [
+        { word: '餐馆', translation: 'restaurant', pronunciation: 'cān guǎn' },
+        { word: '饭店', translation: 'restaurant/hotel', pronunciation: 'fàn diàn' },
+        { word: '菜馆', translation: 'restaurant (specifically for food)', pronunciation: 'cài guǎn' },
+        { word: '小吃店', translation: 'snack shop', pronunciation: 'xiǎo chī diàn' },
+        { word: '服务员', translation: 'waiter/waitress', pronunciation: 'fú wù yuán' },
+        { word: '厨师', translation: 'chef/cook', pronunciation: 'chú shī' },
+        { word: '顾客', translation: 'customer', pronunciation: 'gù kè' },
+        { word: '菜单', translation: 'menu', pronunciation: 'cài dān' },
+        { word: '位子', translation: 'seat', pronunciation: 'wèi zi' },
+        { word: '桌子', translation: 'table', pronunciation: 'zhuō zi' },
+        { word: '筷子', translation: 'chopsticks', pronunciation: 'kuài zi' },
+        { word: '勺子', translation: 'spoon', pronunciation: 'sháo zi' },
+        { word: '碗', translation: 'bowl', pronunciation: 'wǎn' },
+        { word: '盘子', translation: 'plate', pronunciation: 'pán zi' },
+        { word: '杯子', translation: 'cup/glass', pronunciation: 'bēi zi' },
+        { word: '茶壶', translation: 'teapot', pronunciation: 'chá hú' },
+        { word: '预订', translation: 'to reserve', pronunciation: 'yù dìng' },
+        { word: '点菜', translation: 'to order food', pronunciation: 'diǎn cài' },
+        { word: '结账', translation: 'to pay the bill', pronunciation: 'jié zhàng' }
+      ],
+      grammarPoints: [
+        'Polite expressions using 请 (qǐng) meaning "please"',
+        'The structure 有 + noun + 吗？ for asking about availability',
+        'The measure word 位 (wèi) for counting people',
+        'The measure word 张 (zhāng) for flat objects like tables',
+        'The structure 想 (xiǎng) + verb for expressing desires'
+      ],
+      culturalNote: "Chinese restaurants often have round tables with a lazy Susan (转盘, zhuàn pán) in the center for sharing dishes. Unlike in Western dining where each person orders their own dish, Chinese meals are typically shared family-style. Reservations are recommended for popular restaurants, especially during weekends and holidays. In traditional Chinese restaurants, you may need to be proactive in calling the server's attention, often by raising your hand and saying '服务员' (fú wù yuán).",
+      dialogue: [
+        { speaker: '顾客 (Gù kè)', text: '你好！请问有位子吗？', translation: 'Hello! Do you have any seats available?' },
+        { speaker: '服务员 (Fú wù yuán)', text: '您好！几位？', translation: 'Hello! How many people?' },
+        { speaker: '顾客 (Gù kè)', text: '两位。', translation: 'Two people.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '有的，请跟我来。', translation: 'Yes, please follow me.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '这是菜单，请看一下。需要我介绍一下菜吗？', translation: 'Here\'s the menu, please take a look. Would you like me to introduce the dishes?' },
+        { speaker: '顾客 (Gù kè)', text: '好的，请推荐一些你们的特色菜。', translation: 'Yes, please recommend some of your specialty dishes.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '我们的北京烤鸭和宫保鸡丁很有名。', translation: 'Our Peking duck and Kung Pao chicken are very famous.' },
+        { speaker: '顾客 (Gù kè)', text: '听起来不错。请给我们拿两双筷子和两个碗。', translation: 'Sounds good. Please bring us two pairs of chopsticks and two bowls.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-1-1',
+          type: 'multipleChoice',
+          question: 'How do you ask "Do you have any seats available?" in a restaurant?',
+          options: ['有桌子吗？', '有位子吗？', '有没有地方？', '可以坐吗？'],
+          correctAnswer: '有位子吗？',
+          explanation: '有位子吗？(yǒu wèi zi ma) is the standard way to ask if there are seats available in a restaurant.'
+        },
+        {
+          id: 'zh-ex6-1-2',
+          type: 'matching',
+          question: 'Match the Chinese restaurant terms with their English meanings',
+          pairs: [
+            { left: '服务员', right: 'waiter/waitress' },
+            { left: '菜单', right: 'menu' },
+            { left: '筷子', right: 'chopsticks' },
+            { left: '结账', right: 'to pay the bill' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex6-1-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "Please recommend some specialty dishes"',
+          sourceText: 'Please recommend some specialty dishes',
+          targetLanguage: 'zh',
+          correctAnswer: '请推荐一些特色菜',
+          hints: ['Use 请 for "please"', '推荐 means "recommend"'],
+          explanation: '请推荐一些特色菜 (qǐng tuī jiàn yī xiē tè sè cài) is a polite way to ask for recommendations.'
+        },
+        {
+          id: 'zh-ex6-1-4',
+          type: 'speaking',
+          question: 'Practice saying: "A table for four people, please"',
+          correctAnswer: '请给我们四位的桌子',
+          explanation: 'This sentence uses the measure word 位 (wèi) for counting people and politely requests a table.'
+        },
+        {
+          id: 'zh-ex6-1-5',
+          type: 'fillBlank',
+          question: 'Complete: "请给我们拿两___筷子。" (Please bring us two pairs of chopsticks.)',
+          options: ['个', '把', '双', '只'],
+          correctAnswer: '双',
+          explanation: '双 (shuāng) is the measure word for pairs of items, including chopsticks.'
+        }
+      ]
+    },
+    {
+      id: 'zh-6-2',
+      title: '点菜 Ordering Food',
+      description: 'Master the language of ordering food and drinks in Chinese restaurants',
+      duration: 30,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 250,
+      aiIntroduction: "很好！Now that you know restaurant basics, let's learn how to order food and drinks in Chinese. This is where your Chinese skills really come to life in practical situations! You'll master the specific language patterns used for ordering, learn about portion sizes, and discover how to make special requests.",
+      keyPoints: [
+        'Ordering phrases and expressions',
+        'Food and beverage vocabulary',
+        'Specifying quantities and portions',
+        'Making special requests and modifications',
+        'Confirming orders and asking questions'
+      ],
+      vocabulary: [
+        { word: '点菜', translation: 'to order food', pronunciation: 'diǎn cài' },
+        { word: '要', translation: 'to want/to order', pronunciation: 'yào' },
+        { word: '菜', translation: 'dish', pronunciation: 'cài' },
+        { word: '饭', translation: 'rice/meal', pronunciation: 'fàn' },
+        { word: '面', translation: 'noodles', pronunciation: 'miàn' },
+        { word: '汤', translation: 'soup', pronunciation: 'tāng' },
+        { word: '水', translation: 'water', pronunciation: 'shuǐ' },
+        { word: '茶', translation: 'tea', pronunciation: 'chá' },
+        { word: '咖啡', translation: 'coffee', pronunciation: 'kā fēi' },
+        { word: '啤酒', translation: 'beer', pronunciation: 'pí jiǔ' },
+        { word: '果汁', translation: 'fruit juice', pronunciation: 'guǒ zhī' },
+        { word: '可乐', translation: 'cola', pronunciation: 'kě lè' },
+        { word: '小份', translation: 'small portion', pronunciation: 'xiǎo fèn' },
+        { word: '大份', translation: 'large portion', pronunciation: 'dà fèn' },
+        { word: '辣', translation: 'spicy', pronunciation: 'là' },
+        { word: '不要太辣', translation: 'not too spicy', pronunciation: 'bú yào tài là' },
+        { word: '甜', translation: 'sweet', pronunciation: 'tián' },
+        { word: '咸', translation: 'salty', pronunciation: 'xián' },
+        { word: '素食', translation: 'vegetarian food', pronunciation: 'sù shí' },
+        { word: '推荐', translation: 'to recommend', pronunciation: 'tuī jiàn' }
+      ],
+      grammarPoints: [
+        'Using 要 (yào) to order: 我要一杯茶 (I want a cup of tea)',
+        'Measure words: 一杯 (yī bēi) for drinks, 一份 (yī fèn) for portions',
+        'The structure 不要 (bú yào) for negation in orders',
+        'The question structure 有没有 (yǒu méi yǒu) for asking about availability',
+        'The structure 可以 (kě yǐ) for making requests'
+      ],
+      culturalNote: "When ordering in Chinese restaurants, it's common to order dishes for the whole table to share, rather than individual meals. A balanced Chinese meal typically includes a variety of dishes with different flavors, textures, and cooking methods. It's customary to order approximately one dish per person, plus a soup and rice. Tea is often served throughout the meal at no extra charge. In many authentic Chinese restaurants, particularly in China, you might need to be assertive to get the server's attention, as they may not check on you regularly as in Western restaurants.",
+      dialogue: [
+        { speaker: '服务员 (Fú wù yuán)', text: '请问您要点什么？', translation: 'What would you like to order?' },
+        { speaker: '顾客 (Gù kè)', text: '我要一份宫保鸡丁，一份青菜，还有一份蛋花汤。', translation: 'I\'d like an order of Kung Pao chicken, an order of green vegetables, and an egg drop soup.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的。宫保鸡丁要不要辣？', translation: 'Okay. Would you like the Kung Pao chicken spicy?' },
+        { speaker: '顾客 (Gù kè)', text: '不要太辣，微辣就好。', translation: 'Not too spicy, just a little spicy is fine.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '明白了。您要喝点什么？', translation: 'Understood. What would you like to drink?' },
+        { speaker: '顾客 (Gù kè)', text: '请给我一杯绿茶和一杯温水。', translation: 'Please give me a cup of green tea and a cup of warm water.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的。您还需要米饭吗？', translation: 'Okay. Do you need rice as well?' },
+        { speaker: '顾客 (Gù kè)', text: '是的，两碗米饭。', translation: 'Yes, two bowls of rice.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的，我重复一下您的订单：一份宫保鸡丁，微辣；一份青菜；一份蛋花汤；两碗米饭；一杯绿茶和一杯温水。', translation: 'Okay, let me repeat your order: one Kung Pao chicken, mildly spicy; one green vegetables; one egg drop soup; two bowls of rice; one cup of green tea and one cup of warm water.' },
+        { speaker: '顾客 (Gù kè)', text: '对，就是这些。', translation: 'Yes, that\'s all.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-2-1',
+          type: 'multipleChoice',
+          question: 'How do you say "I\'d like a cup of coffee" in Chinese?',
+          options: ['我想咖啡', '我要一咖啡', '我要一杯咖啡', '给我咖啡'],
+          correctAnswer: '我要一杯咖啡',
+          explanation: '我要一杯咖啡 (wǒ yào yī bēi kā fēi) uses the correct measure word 杯 (bēi) for drinks and the verb 要 (yào) for ordering.'
+        },
+        {
+          id: 'zh-ex6-2-2',
+          type: 'matching',
+          question: 'Match the Chinese measure words with their appropriate nouns',
+          pairs: [
+            { left: '一杯', right: '茶 (tea)' },
+            { left: '一碗', right: '米饭 (rice)' },
+            { left: '一份', right: '宫保鸡丁 (Kung Pao chicken)' },
+            { left: '一盘', right: '水果 (fruit)' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex6-2-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "I want two bowls of noodles, not too spicy"',
+          sourceText: 'I want two bowls of noodles, not too spicy',
+          targetLanguage: 'zh',
+          correctAnswer: '我要两碗面，不要太辣',
+          hints: ['Use 要 for "want"', '碗 is the measure word for noodles'],
+          explanation: '我要两碗面，不要太辣 (wǒ yào liǎng wǎn miàn, bú yào tài là) correctly orders noodles with a specification about spiciness.'
+        },
+        {
+          id: 'zh-ex6-2-4',
+          type: 'speaking',
+          question: 'Practice ordering: "I\'d like a plate of dumplings and a cup of tea"',
+          correctAnswer: '我要一盘饺子和一杯茶',
+          explanation: 'This sentence uses appropriate measure words (盘 for dumplings and 杯 for tea) and the verb 要 for ordering.'
+        },
+        {
+          id: 'zh-ex6-2-5',
+          type: 'fillBlank',
+          question: 'Complete: "请给我一___啤酒。" (Please give me a bottle of beer.)',
+          options: ['杯', '碗', '瓶', '盘'],
+          correctAnswer: '瓶',
+          explanation: '瓶 (píng) is the measure word for bottles, including bottled drinks like beer.'
+        }
+      ]
+    },
+    {
+      id: 'zh-6-3',
+      title: '中国菜系 Chinese Cuisine Types',
+      description: 'Learn about major Chinese regional cuisines and famous dishes',
+      duration: 28,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 230,
+      aiIntroduction: "太棒了！China has one of the world's richest culinary traditions, with distinct regional cuisines. Today we'll explore the major Chinese cuisine types, their characteristics, and famous dishes. This knowledge will enhance your dining experiences and help you appreciate the diversity of Chinese food culture!",
+      keyPoints: [
+        'Major regional cuisines in China',
+        'Characteristics of different Chinese cooking styles',
+        'Famous dishes from various regions',
+        'Ingredients and flavors in Chinese cooking',
+        'Cultural significance of regional cuisines'
+      ],
+      vocabulary: [
+        { word: '菜系', translation: 'cuisine type', pronunciation: 'cài xì' },
+        { word: '川菜', translation: 'Sichuan cuisine', pronunciation: 'chuān cài' },
+        { word: '粤菜', translation: 'Cantonese cuisine', pronunciation: 'yuè cài' },
+        { word: '鲁菜', translation: 'Shandong cuisine', pronunciation: 'lǔ cài' },
+        { word: '苏菜', translation: 'Jiangsu cuisine', pronunciation: 'sū cài' },
+        { word: '浙菜', translation: 'Zhejiang cuisine', pronunciation: 'zhè cài' },
+        { word: '闽菜', translation: 'Fujian cuisine', pronunciation: 'mǐn cài' },
+        { word: '湘菜', translation: 'Hunan cuisine', pronunciation: 'xiāng cài' },
+        { word: '徽菜', translation: 'Anhui cuisine', pronunciation: 'huī cài' },
+        { word: '北京烤鸭', translation: 'Peking duck', pronunciation: 'běi jīng kǎo yā' },
+        { word: '麻婆豆腐', translation: 'Mapo tofu', pronunciation: 'má pó dòu fu' },
+        { word: '小笼包', translation: 'soup dumplings', pronunciation: 'xiǎo lóng bāo' },
+        { word: '火锅', translation: 'hot pot', pronunciation: 'huǒ guō' },
+        { word: '点心', translation: 'dim sum', pronunciation: 'diǎn xin' },
+        { word: '炒', translation: 'to stir-fry', pronunciation: 'chǎo' },
+        { word: '蒸', translation: 'to steam', pronunciation: 'zhēng' },
+        { word: '煮', translation: 'to boil', pronunciation: 'zhǔ' },
+        { word: '烤', translation: 'to roast/bake', pronunciation: 'kǎo' },
+        { word: '辣', translation: 'spicy', pronunciation: 'là' },
+        { word: '酸', translation: 'sour', pronunciation: 'suān' },
+        { word: '甜', translation: 'sweet', pronunciation: 'tián' },
+        { word: '咸', translation: 'salty', pronunciation: 'xián' }
+      ],
+      grammarPoints: [
+        'The structure 最有名的是... (zuì yǒu míng de shì...) for "the most famous is..."',
+        'The structure 以...为主 (yǐ...wéi zhǔ) meaning "mainly/primarily..."',
+        'The structure 不仅...而且... (bù jǐn...ér qiě...) meaning "not only...but also..."',
+        'The structure 尤其是 (yóu qí shì) meaning "especially"',
+        'The structure 据说 (jù shuō) meaning "it is said that..."'
+      ],
+      culturalNote: "Chinese cuisine is incredibly diverse, reflecting China's vast geography and history. The concept of 'Chinese food' abroad often represents only a small fraction of authentic Chinese cooking. Food in China is not just about sustenance but carries deep cultural significance, with certain dishes being essential for specific festivals and life events. Chinese dining emphasizes balance in flavors, textures, and nutritional properties, following principles like the balance of yin and yang. Regional cuisines developed based on local ingredients, climate, and cultural preferences, resulting in distinct cooking styles across the country.",
+      dialogue: [
+        { speaker: '外国朋友 (Wàiguó péngyou)', text: '中国有哪些主要的菜系？', translation: 'What are the main cuisine types in China?' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '中国有八大菜系，最有名的是川菜、粤菜、鲁菜和苏菜。', translation: 'China has eight major cuisine types. The most famous are Sichuan, Cantonese, Shandong, and Jiangsu cuisines.' },
+        { speaker: '外国朋友 (Wàiguó péngyou)', text: '它们有什么特点？', translation: 'What are their characteristics?' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '川菜以辣为主，很有特色。粤菜清淡鲜美，注重食材的原味。', translation: 'Sichuan cuisine is mainly spicy and very distinctive. Cantonese cuisine is light and fresh, emphasizing the original flavor of ingredients.' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '鲁菜口味咸香，擅长烹饪海鲜和汤类。苏菜精致美观，甜味较重。', translation: 'Shandong cuisine is salty and fragrant, specializing in seafood and soups. Jiangsu cuisine is delicate and beautiful, with stronger sweet flavors.' },
+        { speaker: '外国朋友 (Wàiguó péngyou)', text: '有什么著名的菜你推荐我尝试？', translation: 'What famous dishes do you recommend I try?' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '川菜中的麻婆豆腐和宫保鸡丁，粤菜中的点心和烧鹅都很有名。', translation: 'Mapo tofu and Kung Pao chicken from Sichuan cuisine, dim sum and roast goose from Cantonese cuisine are all very famous.' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '北京烤鸭也是必尝的美食，虽然它不属于八大菜系。', translation: 'Peking duck is also a must-try delicacy, although it doesn\'t belong to the eight major cuisine types.' },
+        { speaker: '外国朋友 (Wàiguó péngyou)', text: '听起来都很美味！我想尝试火锅，那是哪个菜系的？', translation: 'They all sound delicious! I want to try hot pot. Which cuisine type is that from?' },
+        { speaker: '中国朋友 (Zhōngguó péngyou)', text: '火锅最初来自四川，是川菜的代表。现在全国各地都有不同风格的火锅。', translation: 'Hot pot originally came from Sichuan and is representative of Sichuan cuisine. Now there are different styles of hot pot throughout the country.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-3-1',
+          type: 'multipleChoice',
+          question: 'According to the dialogue, which cuisine is known for being spicy?',
+          options: ['粤菜', '川菜', '鲁菜', '苏菜'],
+          correctAnswer: '川菜',
+          explanation: 'According to the dialogue, Sichuan cuisine (川菜) is mainly spicy and very distinctive.'
+        },
+        {
+          id: 'zh-ex6-3-2',
+          type: 'matching',
+          question: 'Match the Chinese cuisine types with their characteristics',
+          pairs: [
+            { left: '川菜', right: 'spicy' },
+            { left: '粤菜', right: 'light and fresh' },
+            { left: '鲁菜', right: 'salty and good with seafood' },
+            { left: '苏菜', right: 'delicate and sweet' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex6-3-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "Peking duck is a famous Beijing dish"',
+          sourceText: 'Peking duck is a famous Beijing dish',
+          targetLanguage: 'zh',
+          correctAnswer: '北京烤鸭是著名的北京菜',
+          hints: ['北京烤鸭 is "Peking duck"', '著名 means "famous"'],
+          explanation: '北京烤鸭是著名的北京菜 (běi jīng kǎo yā shì zhù míng de běi jīng cài) correctly identifies this famous dish from Beijing.'
+        },
+        {
+          id: 'zh-ex6-3-4',
+          type: 'speaking',
+          question: 'Practice saying: "I want to try Sichuan hot pot"',
+          correctAnswer: '我想尝试四川火锅',
+          explanation: 'This sentence expresses your desire to try a specific regional dish.'
+        },
+        {
+          id: 'zh-ex6-3-5',
+          type: 'writing',
+          question: 'Write a paragraph describing a Chinese cuisine type and its characteristics',
+          correctAnswer: '粤菜是中国八大菜系之一，源于广东省。粤菜的特点是清淡、鲜美，注重食材的原味。粤菜的烹饪方法多样，包括蒸、炒、煎等。著名的粤菜有点心、烧鹅和白切鸡。粤菜在国际上很受欢迎，尤其是在唐人街。',
+          explanation: 'Excellent! You\'ve provided a comprehensive description of Cantonese cuisine, including its origin, characteristics, cooking methods, and famous dishes.'
+        }
+      ]
+    },
+    {
+      id: 'zh-6-4',
+      title: '茶馆文化 Tea House Culture',
+      description: 'Explore Chinese tea culture and tea house etiquette',
+      duration: 32,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 270,
+      aiIntroduction: "太好了！Tea is much more than just a beverage in China—it's a cultural institution with thousands of years of history. Today we'll explore Chinese tea culture, tea house etiquette, and the language of tea appreciation. This knowledge will help you participate in an important aspect of Chinese social and cultural life!",
+      keyPoints: [
+        'Tea house vocabulary and settings',
+        'Types of Chinese tea and their characteristics',
+        'Tea ceremony basics and terminology',
+        'Tea house etiquette and customs',
+        'Cultural significance of tea in Chinese society'
+      ],
+      vocabulary: [
+        { word: '茶馆', translation: 'tea house', pronunciation: 'chá guǎn' },
+        { word: '茶', translation: 'tea', pronunciation: 'chá' },
+        { word: '茶叶', translation: 'tea leaves', pronunciation: 'chá yè' },
+        { word: '绿茶', translation: 'green tea', pronunciation: 'lǜ chá' },
+        { word: '红茶', translation: 'black tea', pronunciation: 'hóng chá' },
+        { word: '乌龙茶', translation: 'oolong tea', pronunciation: 'wū lóng chá' },
+        { word: '普洱茶', translation: 'pu\'er tea', pronunciation: 'pǔ ěr chá' },
+        { word: '花茶', translation: 'flower tea', pronunciation: 'huā chá' },
+        { word: '茉莉花茶', translation: 'jasmine tea', pronunciation: 'mò li huā chá' },
+        { word: '茶壶', translation: 'teapot', pronunciation: 'chá hú' },
+        { word: '茶杯', translation: 'teacup', pronunciation: 'chá bēi' },
+        { word: '茶艺', translation: 'tea ceremony', pronunciation: 'chá yì' },
+        { word: '泡茶', translation: 'to brew tea', pronunciation: 'pào chá' },
+        { word: '品茶', translation: 'to taste/appreciate tea', pronunciation: 'pǐn chá' },
+        { word: '功夫茶', translation: 'kung fu tea (traditional brewing method)', pronunciation: 'gōng fu chá' },
+        { word: '茶点', translation: 'tea snacks', pronunciation: 'chá diǎn' },
+        { word: '香', translation: 'fragrant', pronunciation: 'xiāng' },
+        { word: '苦', translation: 'bitter', pronunciation: 'kǔ' },
+        { word: '甘', translation: 'sweet aftertaste', pronunciation: 'gān' }
+      ],
+      grammarPoints: [
+        'Using 要 (yào) to order: 我要一壶龙井茶 (I want a pot of Longjing tea)',
+        'Measure words: 一杯 (yī bēi) for cup of tea, 一壶 (yī hú) for pot of tea',
+        'The structure 先...然后... (xiān...rán hòu...) for sequential actions',
+        'The structure 越...越... (yuè...yuè...) for "the more...the more..."',
+        'The structure 一边...一边... (yī biān...yī biān...) for simultaneous actions'
+      ],
+      culturalNote: "Tea culture in China dates back thousands of years and is deeply integrated into daily life and philosophy. Different regions have their preferred tea varieties, brewing methods, and tea house customs. In traditional tea houses, customers often spend hours chatting, playing games like mahjong, or simply enjoying the atmosphere. The Chinese tea ceremony emphasizes the harmony between humans and nature, with precise steps that highlight the tea's aroma, color, and taste. The saying '茶禅一味' (chá chán yī wèi) reflects how tea culture and Zen Buddhism are intertwined, both emphasizing mindfulness and appreciation of the moment.",
+      dialogue: [
+        { speaker: '顾客 (Gù kè)', text: '你好，请问有什么茶推荐？', translation: 'Hello, what tea would you recommend?' },
+        { speaker: '茶馆老板 (Chá guǎn lǎo bǎn)', text: '您好！我们有龙井、铁观音、普洱和茉莉花茶。您喜欢什么口味？', translation: 'Hello! We have Longjing, Tieguanyin, Pu\'er, and jasmine tea. What flavor do you prefer?' },
+        { speaker: '顾客 (Gù kè)', text: '我喜欢清淡一点的。', translation: 'I prefer something light.' },
+        { speaker: '茶馆老板 (Chá guǎn lǎo bǎn)', text: '那我推荐龙井，它是绿茶，清香爽口。', translation: 'Then I recommend Longjing. It\'s a green tea, fresh and refreshing.' },
+        { speaker: '顾客 (Gù kè)', text: '好，请给我一壶龙井茶。', translation: 'Good, please give me a pot of Longjing tea.' },
+        { speaker: '茶馆老板 (Chá guǎn lǎo bǎn)', text: '好的。您要点些茶点吗？我们有杏仁饼和绿豆糕。', translation: 'Okay. Would you like some tea snacks? We have almond cookies and mung bean cakes.' },
+        { speaker: '顾客 (Gù kè)', text: '来一份杏仁饼吧。请问怎么泡这种茶？', translation: 'I\'ll have some almond cookies. How do I brew this type of tea?' },
+        { speaker: '茶馆老板 (Chá guǎn lǎo bǎn)', text: '先用开水烫一下茶具，然后放茶叶，水温不要太高，大约80度。', translation: 'First rinse the tea set with hot water, then add tea leaves. The water temperature shouldn\'t be too high, about 80 degrees.' },
+        { speaker: '茶馆老板 (Chá guǎn lǎo bǎn)', text: '泡一分钟就可以喝了。第一泡茶叶只是唤醒，第二泡才是最好的。', translation: 'Steep for one minute and it\'s ready to drink. The first infusion just awakens the leaves; the second is the best.' },
+        { speaker: '顾客 (Gù kè)', text: '明白了，谢谢您的介绍！', translation: 'I understand. Thank you for the introduction!' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-4-1',
+          type: 'multipleChoice',
+          question: 'According to the dialogue, which tea is recommended for someone who prefers a light taste?',
+          options: ['普洱茶', '龙井', '铁观音', '茉莉花茶'],
+          correctAnswer: '龙井',
+          explanation: 'According to the dialogue, Longjing (龙井) is recommended as a green tea that is fresh and refreshing for someone who prefers a light taste.'
+        },
+        {
+          id: 'zh-ex6-4-2',
+          type: 'matching',
+          question: 'Match the Chinese tea terms with their English meanings',
+          pairs: [
+            { left: '绿茶', right: 'green tea' },
+            { left: '红茶', right: 'black tea' },
+            { left: '乌龙茶', right: 'oolong tea' },
+            { left: '茶艺', right: 'tea ceremony' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex6-4-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "I would like a pot of jasmine tea"',
+          sourceText: 'I would like a pot of jasmine tea',
+          targetLanguage: 'zh',
+          correctAnswer: '我要一壶茉莉花茶',
+          hints: ['Use 要 for "would like"', '壶 is the measure word for pots'],
+          explanation: '我要一壶茉莉花茶 (wǒ yào yī hú mò li huā chá) correctly uses the measure word 壶 for a pot of tea.'
+        },
+        {
+          id: 'zh-ex6-4-4',
+          type: 'ordering',
+          question: 'Put these tea brewing steps in the correct order',
+          items: ['放茶叶', '倒入热水', '烫茶具', '品茶'],
+          correctOrder: ['烫茶具', '放茶叶', '倒入热水', '品茶'],
+          correctAnswer: '烫茶具 放茶叶 倒入热水 品茶',
+          explanation: 'The correct order for brewing tea is: rinse tea set → add tea leaves → pour hot water → taste the tea.'
+        },
+        {
+          id: 'zh-ex6-4-5',
+          type: 'speaking',
+          question: 'Practice saying: "This tea is fragrant and has a sweet aftertaste"',
+          correctAnswer: '这个茶很香，有甘味',
+          explanation: 'This sentence uses appropriate tea tasting vocabulary to describe the tea\'s qualities.'
+        }
+      ]
+    },
+    {
+      id: 'zh-6-5',
+      title: '中国饮食礼仪 Chinese Dining Etiquette',
+      description: 'Master proper dining etiquette and customs in Chinese culture',
+      duration: 35,
+      type: 'lesson',
+      status: 'locked',
+      completionReward: 300,
+      aiIntroduction: "很棒！Understanding Chinese dining etiquette is essential for successful social interactions. Today we'll explore proper table manners, seating customs, and the social aspects of Chinese meals. These cultural insights will help you navigate dining situations with confidence and show respect for Chinese traditions!",
+      keyPoints: [
+        'Table manners and proper dining behavior',
+        'Seating arrangements and their significance',
+        'Serving and eating customs',
+        'Host and guest responsibilities',
+        'Social aspects of Chinese meals'
+      ],
+      vocabulary: [
+        { word: '礼仪', translation: 'etiquette', pronunciation: 'lǐ yí' },
+        { word: '座位', translation: 'seat', pronunciation: 'zuò wèi' },
+        { word: '主人', translation: 'host', pronunciation: 'zhǔ rén' },
+        { word: '客人', translation: 'guest', pronunciation: 'kè rén' },
+        { word: '敬酒', translation: 'to toast/propose a toast', pronunciation: 'jìng jiǔ' },
+        { word: '干杯', translation: 'cheers', pronunciation: 'gān bēi' },
+        { word: '随意', translation: 'casual/as you please', pronunciation: 'suí yì' },
+        { word: '公筷', translation: 'serving chopsticks', pronunciation: 'gōng kuài' },
+        { word: '轮流', translation: 'to take turns', pronunciation: 'lún liú' },
+        { word: '谦让', translation: 'to be modest/yield to others', pronunciation: 'qiān ràng' },
+        { word: '夹菜', translation: 'to pick up food with chopsticks', pronunciation: 'jiā cài' },
+        { word: '倒茶', translation: 'to pour tea', pronunciation: 'dào chá' },
+        { word: '添饭', translation: 'to add more rice', pronunciation: 'tiān fàn' },
+        { word: '剩菜', translation: 'leftover food', pronunciation: 'shèng cài' },
+        { word: '客气', translation: 'polite/courteous', pronunciation: 'kè qi' },
+        { word: '敬茶', translation: 'to serve tea respectfully', pronunciation: 'jìng chá' },
+        { word: '长辈', translation: 'elder/senior', pronunciation: 'zhǎng bèi' },
+        { word: '晚辈', translation: 'younger generation', pronunciation: 'wǎn bèi' }
+      ],
+      grammarPoints: [
+        'The structure 应该 (yīng gāi) for expressing what one should do',
+        'The structure 不应该 (bù yīng gāi) for expressing what one should not do',
+        'The structure 可以 (kě yǐ) for expressing what is permissible',
+        'The structure 不可以 (bù kě yǐ) for expressing what is not permissible',
+        'The structure 最好 (zuì hǎo) for giving recommendations'
+      ],
+      culturalNote: "Chinese dining etiquette reflects important cultural values like respect for elders, harmony, and group cohesion. The most honored seat is typically facing the entrance or facing east, often reserved for the eldest or most distinguished guest. Serving others before yourself is considered polite, and it's common to place choice morsels on others' plates as a sign of consideration. Making appreciative comments about the food shows respect to the host and chef. While emptying your plate shows appreciation for the food, leaving a small amount at the end of the meal indicates that the host provided more than enough food. Chopstick etiquette is particularly important - never stick chopsticks vertically in rice (resembles funeral incense) or tap them on bowls (resembles begging).",
+      dialogue: [
+        { speaker: '王先生 (Wáng xiānsheng)', text: '欢迎大家来我家吃饭！请坐，请坐。', translation: 'Welcome everyone to my home for dinner! Please sit, please sit.' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '李教授，您请坐这里，这是主位。', translation: 'Professor Li, please sit here. This is the seat of honor.' },
+        { speaker: '李教授 (Lǐ jiàoshòu)', text: '哪里，哪里，我不应该坐主位。', translation: 'No, no, I shouldn\'t sit in the seat of honor.' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '您是我们的贵客，请不要客气。', translation: 'You are our honored guest, please don\'t be modest.' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '菜马上就好。大家先喝点茶。', translation: 'The food will be ready soon. Everyone please have some tea first.' },
+        { speaker: '张小姐 (Zhāng xiǎojiě)', text: '王先生，在中国吃饭有什么特别的礼仪吗？', translation: 'Mr. Wang, are there any special dining etiquettes in China?' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '有几点需要注意：用公筷夹菜，不要把筷子插在饭里，吃饭时不要发出声音。', translation: 'There are several points to note: use serving chopsticks to take food, don\'t stick chopsticks vertically in rice, and don\'t make noise while eating.' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '最重要的是尊重长辈，让长辈先吃。也可以给别人夹菜，表示关心。', translation: 'Most importantly, respect elders and let them eat first. You can also serve food to others to show care.' },
+        { speaker: '张小姐 (Zhāng xiǎojiě)', text: '明白了。敬酒有什么规矩吗？', translation: 'I understand. Are there any rules for toasting?' },
+        { speaker: '王先生 (Wáng xiānsheng)', text: '敬长辈时，酒杯要低于长辈的杯子，表示尊敬。', translation: 'When toasting elders, your glass should be lower than theirs to show respect.' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-5-1',
+          type: 'multipleChoice',
+          question: 'According to Chinese dining etiquette, where should the most honored guest sit?',
+          options: ['靠近门的位置', '主位', '任何位置', '厨房旁边'],
+          correctAnswer: '主位',
+          explanation: 'According to the dialogue, the most honored guest should sit in the seat of honor (主位, zhǔ wèi).'
+        },
+        {
+          id: 'zh-ex6-5-2',
+          type: 'matching',
+          question: 'Match the Chinese etiquette terms with their English meanings',
+          pairs: [
+            { left: '敬酒', right: 'to toast' },
+            { left: '公筷', right: 'serving chopsticks' },
+            { left: '谦让', right: 'to be modest/yield to others' },
+            { left: '长辈', right: 'elder/senior' }
+          ],
+          correctAnswer: 'pairs'
+        },
+        {
+          id: 'zh-ex6-5-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "You should use serving chopsticks to take food"',
+          sourceText: 'You should use serving chopsticks to take food',
+          targetLanguage: 'zh',
+          correctAnswer: '你应该用公筷夹菜',
+          hints: ['Use 应该 for "should"', '公筷 means "serving chopsticks"'],
+          explanation: '你应该用公筷夹菜 (nǐ yīng gāi yòng gōng kuài jiā cài) correctly expresses a dining etiquette rule.'
+        },
+        {
+          id: 'zh-ex6-5-4',
+          type: 'fillBlank',
+          question: 'Complete: "敬长辈时，酒杯要_____长辈的杯子，表示尊敬。" (When toasting elders, your glass should be lower than theirs to show respect.)',
+          options: ['高于', '低于', '等于', '碰到'],
+          correctAnswer: '低于',
+          explanation: '低于 (dī yú) means "lower than" and is the correct term for describing the proper position of your glass when toasting elders.'
+        },
+        {
+          id: 'zh-ex6-5-5',
+          type: 'writing',
+          question: 'Write a paragraph describing at least three important Chinese dining etiquette rules',
+          correctAnswer: '在中国餐桌上有几个重要的礼仪规则。首先，应该尊重长辈，让他们先吃，先喝。其次，不应该把筷子插在饭里，因为这样像祭祀用的香。第三，可以给别人夹菜表示友好，但最好用公筷。最后，吃饭时不要发出声音，这被认为是不礼貌的。',
+          explanation: 'Excellent! You\'ve described several important Chinese dining etiquette rules clearly and accurately.'
+        }
+      ]
+    },
+    {
+      id: 'zh-6-6',
+      title: '实用对话：在餐馆 Practical Dialogue: At the Restaurant',
+      description: 'Put everything together in a comprehensive restaurant scenario',
+      duration: 40,
+      type: 'practice',
+      status: 'locked',
+      completionReward: 350,
+      aiIntroduction: "恭喜你！You've learned so much about Chinese dining culture! Now let's put everything together in a realistic restaurant scenario. This comprehensive practice will help you integrate all the vocabulary, grammar, and cultural knowledge from this chapter. You'll be ready to confidently navigate Chinese restaurants and enjoy authentic culinary experiences!",
+      keyPoints: [
+        'Integrating restaurant vocabulary in natural conversation',
+        'Applying ordering phrases and etiquette in context',
+        'Navigating a complete restaurant experience from entry to payment',
+        'Handling special requests and potential issues',
+        'Demonstrating cultural awareness in dining situations'
+      ],
+      vocabulary: [
+        { word: '预订', translation: 'to reserve', pronunciation: 'yù dìng' },
+        { word: '包间', translation: 'private room', pronunciation: 'bāo jiān' },
+        { word: '招牌菜', translation: 'signature dish', pronunciation: 'zhāo pái cài' },
+        { word: '套餐', translation: 'set meal', pronunciation: 'tào cān' },
+        { word: '推荐', translation: 'to recommend', pronunciation: 'tuī jiàn' },
+        { word: '口味', translation: 'taste/flavor', pronunciation: 'kǒu wèi' },
+        { word: '食物过敏', translation: 'food allergy', pronunciation: 'shí wù guò mǐn' },
+        { word: '忌口', translation: 'dietary restriction', pronunciation: 'jì kǒu' },
+        { word: '加菜', translation: 'to order additional dishes', pronunciation: 'jiā cài' },
+        { word: '上菜', translation: 'to serve dishes', pronunciation: 'shàng cài' },
+        { word: '慢用', translation: 'enjoy your meal', pronunciation: 'màn yòng' },
+        { word: '买单', translation: 'to ask for the bill', pronunciation: 'mǎi dān' },
+        { word: '付款', translation: 'to pay', pronunciation: 'fù kuǎn' },
+        { word: '小费', translation: 'tip', pronunciation: 'xiǎo fèi' },
+        { word: '刷卡', translation: 'to pay by card', pronunciation: 'shuā kǎ' },
+        { word: '微信支付', translation: 'WeChat Pay', pronunciation: 'wēi xìn zhī fù' },
+        { word: '支付宝', translation: 'Alipay', pronunciation: 'zhī fù bǎo' }
+      ],
+      grammarPoints: [
+        'Review of polite expressions using 请 (qǐng)',
+        'Review of using 要 (yào) for ordering',
+        'Review of measure words for food and drinks',
+        'The structure 能...吗？ (néng...ma?) for making requests',
+        'The structure 麻烦你 (má fan nǐ) for polite requests'
+      ],
+      culturalNote: "A complete Chinese restaurant experience involves several stages, each with its own etiquette. Reservations are recommended for popular restaurants, especially during holidays. In authentic Chinese restaurants, it's common to be proactive in calling for service rather than waiting for servers to check on you. Tipping is not traditionally expected in mainland China, though it's becoming more common in upscale establishments in major cities. Mobile payment methods like WeChat Pay and Alipay are now ubiquitous in China, even in small restaurants. When dining with Chinese hosts, they will typically insist on paying the bill as a matter of hospitality and 'face' (面子, miàn zi).",
+      dialogue: [
+        { speaker: '服务员 (Fú wù yuán)', text: '您好，欢迎光临！几位？', translation: 'Hello, welcome! How many people?' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '你好，我们预订了六点的位子，四个人，姓李。', translation: 'Hello, we reserved a table for four at 6 o\'clock, under the name Li.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '李先生，您好！您预订的包间已经准备好了，请跟我来。', translation: 'Hello, Mr. Li! Your reserved private room is ready. Please follow me.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '这是菜单，请慢慢看。我们的招牌菜是北京烤鸭和宫保鸡丁。', translation: 'Here\'s the menu, please take your time. Our signature dishes are Peking duck and Kung Pao chicken.' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '谢谢。我们要一只北京烤鸭，一份宫保鸡丁，一份鱼香肉丝和一份青菜。', translation: 'Thank you. We\'d like one Peking duck, one Kung Pao chicken, one Yu-Xiang shredded pork, and one green vegetable dish.' },
+        { speaker: '王女士 (Wáng nǚshì)', text: '服务员，我对海鲜过敏，鱼香肉丝里有海鲜吗？', translation: 'Waiter, I\'m allergic to seafood. Does the Yu-Xiang shredded pork contain seafood?' },
+        { speaker: '服务员 (Fú wù yuán)', text: '没有，这道菜只有猪肉和蔬菜。您还需要什么饮料吗？', translation: 'No, this dish only contains pork and vegetables. Would you like any drinks?' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '请给我们一壶茉莉花茶和四杯温水。', translation: 'Please give us a pot of jasmine tea and four cups of warm water.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的，请稍等。', translation: 'Okay, please wait a moment.' },
+        { speaker: '(一小时后 / One hour later)', text: '', translation: '' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '服务员，请买单。', translation: 'Waiter, please bring the bill.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的，一共是568元。您要刷卡还是微信支付？', translation: 'Okay, the total is 568 yuan. Would you like to pay by card or WeChat Pay?' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '微信支付。', translation: 'WeChat Pay.' },
+        { speaker: '服务员 (Fú wù yuán)', text: '好的，这是二维码，请扫一下。', translation: 'Okay, here\'s the QR code. Please scan it.' },
+        { speaker: '李先生 (Lǐ xiānsheng)', text: '已经付款了。谢谢！', translation: 'Payment completed. Thank you!' },
+        { speaker: '服务员 (Fú wù yuán)', text: '谢谢惠顾，欢迎下次再来！', translation: 'Thank you for your patronage. Welcome to come again!' }
+      ],
+      exercises: [
+        {
+          id: 'zh-ex6-6-1',
+          type: 'ordering',
+          question: 'Put these restaurant interactions in the correct sequence',
+          items: ['点菜', '预订', '付款', '上菜'],
+          correctOrder: ['预订', '点菜', '上菜', '付款'],
+          correctAnswer: '预订 点菜 上菜 付款',
+          explanation: 'The correct sequence of restaurant interactions is: making a reservation → ordering food → serving the dishes → paying the bill.'
+        },
+        {
+          id: 'zh-ex6-6-2',
+          type: 'multipleChoice',
+          question: 'How do you ask for the bill in a Chinese restaurant?',
+          options: ['账单在哪里？', '我要付钱', '请买单', '给我账单'],
+          correctAnswer: '请买单',
+          explanation: '请买单 (qǐng mǎi dān) is the standard way to ask for the bill in a Chinese restaurant.'
+        },
+        {
+          id: 'zh-ex6-6-3',
+          type: 'translation',
+          question: 'Translate to Chinese: "I\'m allergic to peanuts, does this dish contain peanuts?"',
+          sourceText: 'I\'m allergic to peanuts, does this dish contain peanuts?',
+          targetLanguage: 'zh',
+          correctAnswer: '我对花生过敏，这个菜里有花生吗？',
+          hints: ['Use 对...过敏 for "allergic to"', '花生 means "peanuts"'],
+          explanation: '我对花生过敏，这个菜里有花生吗？correctly expresses a food allergy concern in a restaurant setting.'
+        },
+        {
+          id: 'zh-ex6-6-4',
+          type: 'speaking',
+          question: 'Practice saying: "We would like a pot of tea and four glasses of water"',
+          correctAnswer: '我们要一壶茶和四杯水',
+          explanation: 'This sentence correctly uses measure words (壶 for pot and 杯 for glass) and the verb 要 for ordering.'
+        },
+        {
+          id: 'zh-ex6-6-5',
+          type: 'writing',
+          question: 'Write a complete dialogue between you and a server when ordering food in a restaurant',
+          correctAnswer: '服务员：您好，请问要点什么？\n我：你们有什么推荐的菜？\n服务员：我们的宫保鸡丁和水煮鱼很受欢迎。\n我：好，那我要一份宫保鸡丁，不要太辣，还有一碗米饭和一杯茶。\n服务员：好的，稍等片刻。\n我：请问，洗手间在哪里？\n服务员：在右边走到底。\n我：谢谢！',
+          explanation: 'Excellent! You\'ve created a natural dialogue that includes ordering, asking for recommendations, making special requests, and asking about facilities.'
+        }
+      ]
+    }
+  ]
+};
+
+export { chapterSix, type Chapter, type Exercise, type Lesson };

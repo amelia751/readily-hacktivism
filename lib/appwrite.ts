@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import { openAuthSessionAsync } from 'expo-web-browser';
 import { Account, Client, Databases, ID, OAuthProvider, Query, RealtimeResponseEvent, Storage } from 'react-native-appwrite';
+import uuid from 'react-native-uuid';
 
 export const config = {
   platform: 'com.learnreadily.readily',
@@ -20,6 +21,8 @@ export const APPWRITE_STORY_SENTENCE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_A
 export const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID!;
 export const APPWRITE_USAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_COLLECTION_ID!;
 export const APPWRITE_USAGE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_AUDIO_BUCKET_ID!;
+export const APPWRITE_TRANSLATE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_COLLECTION_ID!;
+export const APPWRITE_TRANSLATE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_AUDIO_BUCKET_ID!;
 
 const client = new Client();
 client
@@ -912,4 +915,229 @@ export async function refreshUserSession() {
     console.error('Session refresh failed:', error);
     throw new Error('User session is invalid. Please log in again.');
   }
+}
+
+// ===============================
+// TRANSLATE FUNCTIONS
+// ===============================
+
+export async function saveTranslateToAppwrite({
+  originalMessage,
+  translateMessage,
+  creator,
+  voice,
+  audioID,
+  allTokens,
+  clickableTokens,
+  staticTokens,
+  targetLanguage,
+  saved = false
+}: {
+  originalMessage: string;
+  translateMessage: string[];
+  creator: string;
+  voice: string;
+  audioID: string;
+  allTokens: string[];
+  clickableTokens: string[];
+  staticTokens: string[];
+  targetLanguage: string;
+  saved?: boolean;
+}) {
+  // Format tokens as arrays with language code prefixes (same as roleplay/chat)
+  const allTokensArray = [`${targetLanguage}:${JSON.stringify(allTokens)}`];
+  const clickableTokensArray = [`${targetLanguage}:${JSON.stringify(clickableTokens)}`];
+  const staticTokensArray = [`${targetLanguage}:${JSON.stringify(staticTokens)}`];
+  
+  // Format audioID as array with language code prefix (same as roleplay/chat)
+  const audioIDArray = audioID ? [`${targetLanguage}:${audioID}`] : [];
+
+  return await databases.createDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_TRANSLATE_COLLECTION_ID,
+    ID.unique(),
+    {
+      original_message: originalMessage,
+      translate_message: translateMessage,
+      creator,
+      voice,
+      audioID: audioIDArray,
+      all_tokens: allTokensArray,
+      clickable_tokens: clickableTokensArray,
+      static_tokens: staticTokensArray,
+      saved
+    }
+  );
+}
+
+// Helper function to find tokens by language code (same as roleplay/chat)
+function findByLanguage(array: string[], language: string): string {
+  if (!array || !Array.isArray(array)) return '';
+  const item = array.find(t => t.startsWith(`${language}:`));
+  return item ? item.substring(language.length + 1) : '';
+}
+
+export async function getTranslateEntries({ 
+  creator, 
+  limit = 10 
+}: { 
+  creator: string; 
+  limit?: number; 
+}) {
+  const docs = await databases.listDocuments(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_TRANSLATE_COLLECTION_ID,
+    [
+      Query.equal('creator', creator),
+      Query.orderDesc('$createdAt'),
+      Query.limit(limit)
+    ]
+  );
+  return docs.documents;
+}
+
+export async function updateTranslateSaved({
+  docId,
+  saved
+}: {
+  docId: string;
+  saved: boolean;
+}) {
+  return await databases.updateDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_TRANSLATE_COLLECTION_ID,
+    docId,
+    {
+      saved
+    }
+  );
+}
+
+// Helper function to generate TTS audio for translations
+export async function generateTranslateTTSAudio(
+  text: string,
+  language: string,
+  voiceLabel: string // Now accepts just the label like "Charon"
+): Promise<string> {
+  const audioID = uuid.v4() as string;
+  
+  try {
+    const GOOGLE_TTS_FUNCTION_URL = "https://readily-googletts.deno.dev";
+    const { GOOGLE_TTS_CHIRP_CODES } = require('@/constants/googleTTSChirpCodes');
+    const FileSystem = require('expo-file-system');
+    
+    const langConfig = GOOGLE_TTS_CHIRP_CODES[language as keyof typeof GOOGLE_TTS_CHIRP_CODES];
+    if (!langConfig) {
+      throw new Error(`No language config found for: ${language}`);
+    }
+
+    // Find voice by label name (like "Charon") and get the full voice name
+    const voice = langConfig.voices.find((v: any) => v.name === voiceLabel);
+    if (!voice) {
+      throw new Error(`No voice found for label: ${voiceLabel}`);
+    }
+
+    const response = await fetchWithJwt(GOOGLE_TTS_FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        langCode: langConfig.languageCode,
+        voiceName: voice.voice // Use the full voice name like "es-ES-Chirp3-HD-Charon"
+      })
+    });
+
+    const data = await response.json();
+    if (!data.audioContent) {
+      throw new Error('No audio content received from TTS API');
+    }
+
+    // Save audio to local cache first
+    if (!FileSystem.cacheDirectory) {
+      throw new Error('No cache directory available');
+    }
+
+    const localAudioFile = FileSystem.cacheDirectory + `${audioID}.mp3`;
+    await FileSystem.writeAsStringAsync(localAudioFile, data.audioContent, { 
+      encoding: FileSystem.EncodingType.Base64 
+    });
+
+    // Get file info for upload
+    const fileInfo = await FileSystem.getInfoAsync(localAudioFile, { size: true });
+    if (!fileInfo.exists) {
+      throw new Error('Local audio file does not exist after writing');
+    }
+
+    // Upload to Appwrite storage
+    await storage.createFile(
+      APPWRITE_TRANSLATE_AUDIO_BUCKET_ID,
+      audioID,
+      {
+        name: `${audioID}.mp3`,
+        type: 'audio/mpeg',
+        size: fileInfo.size || 0,
+        uri: localAudioFile,
+      } as any
+    );
+
+    console.log('Audio uploaded successfully to bucket:', APPWRITE_TRANSLATE_AUDIO_BUCKET_ID);
+    return audioID;
+  } catch (error) {
+    console.error('Failed to generate TTS audio:', error);
+    throw error;
+  }
+}
+
+export async function updateTranslateWithNewLanguage({
+  docId,
+  translateMessage,
+  allTokens,
+  clickableTokens,
+  staticTokens,
+  targetLanguage,
+  voice,
+  audioID
+}: {
+  docId: string;
+  translateMessage: string[];
+  allTokens: string[];
+  clickableTokens: string[];
+  staticTokens: string[];
+  targetLanguage: string;
+  voice: string;
+  audioID: string;
+}) {
+  // Get the current document
+  const doc = await databases.getDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_TRANSLATE_COLLECTION_ID,
+    docId
+  );
+
+  // Update arrays with new language data
+  const existingTranslateMessage = doc.translate_message || [];
+  const existingAllTokens = doc.all_tokens || [];
+  const existingClickableTokens = doc.clickable_tokens || [];
+  const existingStaticTokens = doc.static_tokens || [];
+  const existingAudioIDs = doc.audioID || [];
+
+  const updatedTranslateMessage = [...existingTranslateMessage, `${targetLanguage}:${translateMessage[0].split(':')[1]}`];
+  const updatedAllTokens = [...existingAllTokens, `${targetLanguage}:${JSON.stringify(allTokens)}`];
+  const updatedClickableTokens = [...existingClickableTokens, `${targetLanguage}:${JSON.stringify(clickableTokens)}`];
+  const updatedStaticTokens = [...existingStaticTokens, `${targetLanguage}:${JSON.stringify(staticTokens)}`];
+  const updatedAudioIDs = audioID ? [...existingAudioIDs, `${targetLanguage}:${audioID}`] : existingAudioIDs;
+
+  return await databases.updateDocument(
+    APPWRITE_RESOURCE_DATABASE_ID,
+    APPWRITE_TRANSLATE_COLLECTION_ID,
+    docId,
+    {
+      translate_message: updatedTranslateMessage,
+      all_tokens: updatedAllTokens,
+      clickable_tokens: updatedClickableTokens,
+      static_tokens: updatedStaticTokens,
+      voice,
+      audioID: updatedAudioIDs
+    }
+  );
 }

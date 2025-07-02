@@ -127,7 +127,7 @@ interface ChatRoom {
   participants: string[];
   just_created: boolean;
   last_read_message: string;
-  typing_users?: string[];
+  typing_users: string[];
 }
 
 interface Friend {
@@ -144,6 +144,7 @@ export default function ChatScreen() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [chatRoom, setChatRoom] = useState<ChatRoom | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -415,13 +416,6 @@ export default function ChatScreen() {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
     });
 
-    // Check if we already have this message to avoid duplicates
-    const existingMessage = messages.find(msg => msg.id === newMessage.$id);
-    if (existingMessage) {
-      console.log('Message already exists, skipping');
-      return;
-    }
-
     // Check if translation exists for current language
     const findByLanguage = (array: string[], language: string) => {
       const found = array.find(item => item.startsWith(`${language}:`));
@@ -489,8 +483,15 @@ export default function ChatScreen() {
       }
     }
 
-    // Add message to state
+    // Add message to state with proper deduplication
     setMessages(prev => {
+      // Check if message already exists in current state
+      const existingIndex = prev.findIndex(msg => msg.id === newMessage.$id);
+      if (existingIndex !== -1) {
+        console.log('Message already exists in state, skipping duplicate');
+        return prev;
+      }
+
       const updated = [...prev, chatMessage];
       // Mark the last message for read status display
       return updated.map((msg, index) => ({
@@ -569,11 +570,15 @@ export default function ChatScreen() {
   const handleRoomUpdate = (updatedRoom: any) => {
     console.log('Handling room update:', updatedRoom);
     
-    // Handle typing indicators
-    if (updatedRoom.typing_users) {
+    // Update local room state
+    setChatRoom(updatedRoom);
+    
+    // Handle typing indicators (only if typing_users attribute exists)
+    if (updatedRoom.hasOwnProperty('typing_users') && updatedRoom.typing_users) {
       const typingUsers = updatedRoom.typing_users || [];
       const friendTypingNow = typingUsers.some((userId: string) => userId !== currentUserId);
       setFriendTyping(friendTypingNow);
+      console.log(`👁️ Friend typing status: ${friendTypingNow}`);
     }
   };
 
@@ -643,16 +648,30 @@ export default function ChatScreen() {
         updatedTypingUsers = currentTypingUsers.filter((userId: string) => userId !== currentUserId);
       }
 
-      await databases.updateDocument(
-        APPWRITE_CHAT_DATABASE_ID,
-        APPWRITE_ROOM_COLLECTION_ID,
-        id as string,
-        { typing_users: updatedTypingUsers }
-      );
+      // Try to update typing_users, but don't fail if attribute doesn't exist
+      try {
+        await databases.updateDocument(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_ROOM_COLLECTION_ID,
+          id as string,
+          { typing_users: updatedTypingUsers }
+        );
 
-      setIsTyping(typing);
-    } catch (error) {
+        setIsTyping(typing);
+        console.log(`✅ Typing indicator updated: ${typing ? 'started' : 'stopped'} typing`);
+      } catch (updateError: any) {
+        // Check if it's a schema/attribute error
+        if (updateError.message?.includes('typing_users') || updateError.message?.includes('Unknown attribute')) {
+          console.log('⚠️ typing_users attribute not found in database schema. Skipping typing indicator.');
+          // Still update local state for UI feedback
+          setIsTyping(typing);
+          return;
+        }
+        throw updateError; // Re-throw if it's a different error
+      }
+    } catch (error: any) {
       console.error('Failed to update typing indicator:', error);
+      // Don't show this error to users since typing indicators are not critical
     }
   };
 
@@ -836,7 +855,16 @@ export default function ChatScreen() {
         }
       }
 
-      setMessages(formattedMessages);
+      // Deduplicate messages based on ID before setting state
+      const uniqueMessages = formattedMessages.filter((msg, index, arr) => 
+        arr.findIndex(m => m.id === msg.id) === index
+      );
+
+      if (formattedMessages.length !== uniqueMessages.length) {
+        console.log(`🔧 Deduplicated ${formattedMessages.length - uniqueMessages.length} duplicate messages from initial load`);
+      }
+
+      setMessages(uniqueMessages);
 
       // Process translations in background
       if (messagesToTranslate.length > 0 && language.trim()) {
@@ -909,15 +937,21 @@ export default function ChatScreen() {
   };
 
   const sendMessage = async () => {
-    if (!message.trim() || !chatRoom || !currentUserId || message.length > 250) return;
+    if (!message.trim() || !chatRoom || !currentUserId || message.length > 250 || sending) return;
 
     const messageToSend = message.trim();
-      setMessage('');
+    setMessage('');
+    setSending(true);
+    
+    // Clear typing indicator when sending message
+    if (isTyping) {
+      updateTypingIndicator(false);
+    }
 
     if (currentLearnLanguage) {
-          try {
+      try {
         // Generate translation and tokens
-            const result = await translateAndTokenize(messageToSend, currentLearnLanguage);
+        const result = await translateAndTokenize(messageToSend, currentLearnLanguage);
         
         const translation = result.translation;
         const allTokens = result.allTokens;
@@ -985,7 +1019,11 @@ export default function ChatScreen() {
         console.error('Failed to send message:', error);
         // Show error to user (could add error state/toast here)
         setMessage(messageToSend); // Restore the message
+      } finally {
+        setSending(false);
       }
+    } else {
+      setSending(false);
     }
   };
 
@@ -1093,9 +1131,9 @@ export default function ChatScreen() {
             </View>
           ) : (
             <>
-              {messages.map((msg) => (
+              {messages.map((msg, index) => (
           <ChatBubble
-            key={msg.id}
+            key={`${msg.id}-${index}`}
             message={msg}
                   onBookmarkPress={handleBookmarkPress}
           />
@@ -1160,12 +1198,16 @@ export default function ChatScreen() {
           onPress={sendMessage}
               className="bg-indigo-600 p-3 rounded-full"
               style={{ 
-                opacity: (message.trim() && message.length <= 250) ? 1 : 0.5,
+                opacity: (message.trim() && message.length <= 250 && !sending) ? 1 : 0.5,
                 marginTop: 0
               }}
-              disabled={!message.trim() || message.length > 250}
+              disabled={!message.trim() || message.length > 250 || sending}
         >
-              <Send size={20} color="white" strokeWidth={2} />
+              {sending ? (
+                <ActivityIndicator size={20} color="white" />
+              ) : (
+                <Send size={20} color="white" strokeWidth={2} />
+              )}
         </TouchableOpacity>
       </View>
         </View>

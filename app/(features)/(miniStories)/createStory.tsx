@@ -143,7 +143,7 @@ const CreateStory = () => {
   const currentInstruct = course?.current_instruct || '';
   const [level, setLevel] = useState(currentLevelIndex);
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  const [privacy, setPrivacy] = useState(false);
+  const [privacy, setPrivacy] = useState(true);
   const [privacyError, setPrivacyError] = useState(false);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -163,15 +163,9 @@ const CreateStory = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const canTogglePrivacy = role === 'premium';
-
   const handlePrivacyToggle = () => {
-    if (canTogglePrivacy) {
-      setPrivacy(p => !p);
-      setPrivacyError(false);
-    } else {
-      setPrivacyError(true);
-    }
+    setPrivacy(p => !p);
+    setPrivacyError(false);
   };
 
   const handleGenerateStory = async () => {
@@ -374,14 +368,14 @@ const CreateStory = () => {
               )}
               <Text className="text-lg font-bold mt-4 mb-1">Privacy</Text>
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-base font-medium text-gray-500">{privacy && canTogglePrivacy ? 'Private' : 'Public'}</Text>
+                <Text className="text-base font-medium text-gray-500">{privacy ? 'Private' : 'Public'}</Text>
                 <TouchableOpacity
-                  className={`flex-row items-center w-16 h-8 rounded-full ${privacy && canTogglePrivacy ? 'bg-white border border-black' : 'bg-black'}`}
+                  className={`flex-row items-center w-16 h-8 rounded-full ${privacy ? 'bg-white border border-black' : 'bg-black'}`}
                   activeOpacity={0.7}
                   onPress={handlePrivacyToggle}
                 >
                   <View
-                    className={`w-6 h-6 rounded-full ${privacy && canTogglePrivacy ? 'bg-black ml-auto' : 'bg-white'} ${privacy && canTogglePrivacy ? '' : 'mr-auto'}`}
+                    className={`w-6 h-6 rounded-full ${privacy ? 'bg-black ml-auto' : 'bg-white'} ${privacy ? '' : 'mr-auto'}`}
                     style={{ margin: 4 }}
                   />
                 </TouchableOpacity>

@@ -1,22 +1,39 @@
 import SecondaryHeader from '@/components/secondaryHeader';
+import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, fetchWithJwt } from '@/lib/appwrite';
+import { account, fetchWithJwt, generateTranslateTTSAudio, getTranslateEntries, saveTranslateToAppwrite, storage, updateTranslateSaved } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { SmartTokenizedText } from '@/utils/smartToken';
 import { useQuery } from '@tanstack/react-query';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import { ArrowUpDown, Copy, RotateCcw, Volume2 } from 'lucide-react-native';
+import { ArrowUpDown, Bookmark, Copy, RotateCcw, Volume2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
+const APPWRITE_TRANSLATE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_AUDIO_BUCKET_ID;
 
 // Helper function to strip code fences from LLM output
 function stripCodeFences(str: string) {
   return str.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+}
+
+// Helper function to pick a random voice label for a language (like "Charon", "Zephyr")
+function pickRandomVoiceLabel(language: string): string {
+  const config = GOOGLE_TTS_CHIRP_CODES[language as keyof typeof GOOGLE_TTS_CHIRP_CODES];
+  if (!config || !config.voices?.length) {
+    // Fallback to English if language not supported
+    const enConfig = GOOGLE_TTS_CHIRP_CODES['en'];
+    const randomIndex = Math.floor(Math.random() * enConfig.voices.length);
+    return enConfig.voices[randomIndex].name; // Return just the name/label
+  }
+  const randomIndex = Math.floor(Math.random() * config.voices.length);
+  return config.voices[randomIndex].name; // Return just the name/label
 }
 
 // Translation function for any language to target language with proper token categorization
@@ -102,6 +119,10 @@ interface Translation {
   allTokens?: string[];
   clickableTokens?: string[];
   staticTokens?: string[];
+  audioID?: string; // Parsed from database array for current language
+  voice?: string; // Voice label like "Charon", "Zephyr"
+  saved?: boolean;
+  docId?: string; // Appwrite document ID for database operations
 }
 
 export default function TranslateScreen() {
@@ -119,6 +140,13 @@ export default function TranslateScreen() {
     staticTokens: string[];
   } | null>(null);
   const [userId, setUserId] = useState<string>('');
+  
+  // Audio playback state
+  const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
+  const [audioUris, setAudioUris] = useState<{ [key: string]: string }>({});
+  const [audioLoading, setAudioLoading] = useState(false);
+  const player = useAudioPlayer();
+  const status = useAudioPlayerStatus(player);
   
   // Language switching state - start with current_instruct -> current_learn
   const [isSwapped, setIsSwapped] = useState(false);
@@ -152,6 +180,284 @@ export default function TranslateScreen() {
     loadUserId();
   }, []);
 
+  // Load recent translations when user is loaded OR when target language changes
+  useEffect(() => {
+    if (userId) {
+      loadRecentTranslations();
+    }
+  }, [userId, targetLanguage]); // Added targetLanguage dependency
+
+  // Clear text fields when language combination changes
+  useEffect(() => {
+    setSourceText('');
+    setTranslatedText('');
+    setCurrentTokens(null);
+    setPlayingAudioId(null);
+  }, [sourceLanguage, targetLanguage]);
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(audioUris).forEach(uri => {
+        if (uri.startsWith(FileSystem.cacheDirectory || '')) {
+          FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+        }
+      });
+    };
+  }, [audioUris]);
+
+  // Monitor audio status to reset playing state when audio finishes
+  useEffect(() => {
+    if (playingAudioId && status && status.isLoaded && !status.playing) {
+      // Audio has finished playing
+      const timer = setTimeout(() => {
+        setPlayingAudioId(null);
+      }, 100); // Small delay to ensure status is stable
+      
+      return () => clearTimeout(timer);
+    }
+  }, [status?.playing, status?.isLoaded, playingAudioId]);
+
+  const loadRecentTranslations = async () => {
+    if (!userId) return;
+
+    try {
+      const docs = await getTranslateEntries({ creator: userId, limit: 5 });
+      
+      // Helper function to find tokens by language code (same as roleplay/chat)
+      const findByLanguage = (array: string[], language: string): string => {
+        if (!array || !Array.isArray(array)) return '';
+        const item = array.find(t => t.startsWith(`${language}:`));
+        return item ? item.substring(language.length + 1) : '';
+      };
+
+      const translationsToProcess: any[] = []; // For background translation
+      const translations: Translation[] = docs.map(doc => {
+        // Parse the translate_message array to get translation for target language
+        const translateMessageArray = doc.translate_message || [];
+        const translatedText = findByLanguage(translateMessageArray, targetLanguage);
+
+        // Parse token arrays using the same pattern as roleplay/chat
+        const allTokensStr = findByLanguage(doc.all_tokens || [], targetLanguage);
+        const clickableTokensStr = findByLanguage(doc.clickable_tokens || [], targetLanguage);
+        const staticTokensStr = findByLanguage(doc.static_tokens || [], targetLanguage);
+        
+        // Parse audioID array to get audioID for target language
+        const audioIDArray = doc.audioID || [];
+        const audioIDStr = findByLanguage(audioIDArray, targetLanguage);
+
+        let allTokens: string[] = [];
+        let clickableTokens: string[] = [];
+        let staticTokens: string[] = [];
+
+        try {
+          if (allTokensStr) allTokens = JSON.parse(allTokensStr);
+          if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
+          if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
+        } catch (parseError) {
+          console.error('Failed to parse tokens:', parseError);
+        }
+
+        // Check if translation exists for current target language
+        const hasTranslation = !!translatedText;
+        
+        // If no translation exists, queue for background translation
+        if (!hasTranslation) {
+          translationsToProcess.push(doc);
+        }
+
+        return {
+          id: doc.$id,
+          sourceText: doc.original_message,
+          translatedText: hasTranslation ? translatedText : 'Translating...',
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+          timestamp: new Date(doc.$createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          allTokens,
+          clickableTokens,
+          staticTokens,
+          audioID: audioIDStr,
+          voice: doc.voice,
+          saved: doc.saved || false,
+          docId: doc.$id
+        };
+      });
+      
+      setRecentTranslations(translations);
+
+      // Process missing translations in background
+      if (translationsToProcess.length > 0) {
+        console.log(`Found ${translationsToProcess.length} translations to process for ${targetLanguage}`);
+        for (const doc of translationsToProcess) {
+          translateTranslationInBackground(doc, targetLanguage);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load recent translations:', error);
+    }
+  };
+
+  // Background translation function for when user switches languages
+  const translateTranslationInBackground = async (doc: any, newTargetLanguage: string) => {
+    try {
+      console.log(`Generating translation for ${newTargetLanguage} from source: ${doc.original_message}`);
+      
+      const result = await translateAndTokenize(doc.original_message, newTargetLanguage);
+      
+      // Generate random voice for new language
+      const randomVoice = pickRandomVoiceLabel(newTargetLanguage);
+      
+      // Generate TTS audio for the new translation
+      let audioID = '';
+      try {
+        audioID = await generateTranslateTTSAudio(result.translation, newTargetLanguage, randomVoice);
+        console.log('Generated TTS audio for background translation:', audioID);
+      } catch (audioError) {
+        console.error('TTS generation failed for background translation:', audioError);
+      }
+
+      // Update the document with new language translation
+      const { databases, APPWRITE_RESOURCE_DATABASE_ID, APPWRITE_TRANSLATE_COLLECTION_ID } = await import('@/lib/appwrite');
+      
+      // Get the current document to append the new language translation
+      const currentDoc = await databases.getDocument(
+        APPWRITE_RESOURCE_DATABASE_ID,
+        APPWRITE_TRANSLATE_COLLECTION_ID,
+        doc.$id
+      );
+
+      // Update arrays with new language data
+      const existingTranslateMessage = currentDoc.translate_message || [];
+      const existingAllTokens = currentDoc.all_tokens || [];
+      const existingClickableTokens = currentDoc.clickable_tokens || [];
+      const existingStaticTokens = currentDoc.static_tokens || [];
+      const existingAudioIDs = currentDoc.audioID || [];
+
+      const updatedTranslateMessage = [...existingTranslateMessage, `${newTargetLanguage}:${result.translation}`];
+      const updatedAllTokens = [...existingAllTokens, `${newTargetLanguage}:${JSON.stringify(result.allTokens)}`];
+      const updatedClickableTokens = [...existingClickableTokens, `${newTargetLanguage}:${JSON.stringify(result.clickableTokens)}`];
+      const updatedStaticTokens = [...existingStaticTokens, `${newTargetLanguage}:${JSON.stringify(result.staticTokens)}`];
+      const updatedAudioIDs = audioID ? [...existingAudioIDs, `${newTargetLanguage}:${audioID}`] : existingAudioIDs;
+
+      await databases.updateDocument(
+        APPWRITE_RESOURCE_DATABASE_ID,
+        APPWRITE_TRANSLATE_COLLECTION_ID,
+        doc.$id,
+        {
+          translate_message: updatedTranslateMessage,
+          all_tokens: updatedAllTokens,
+          clickable_tokens: updatedClickableTokens,
+          static_tokens: updatedStaticTokens,
+          voice: randomVoice,
+          audioID: updatedAudioIDs
+        }
+      );
+
+      console.log(`Background translation completed for ${newTargetLanguage}:`, result.translation);
+      
+      // Refresh the translations list to show the new translation
+      loadRecentTranslations();
+    } catch (error) {
+      console.error('Failed to translate in background:', error);
+    }
+  };
+
+  const handleBookmarkTranslation = async (translation: Translation) => {
+    if (!translation.docId) return;
+
+    try {
+      const newSavedState = !translation.saved;
+      await updateTranslateSaved({
+        docId: translation.docId,
+        saved: newSavedState
+      });
+
+      // Update local state
+      setRecentTranslations(prev => 
+        prev.map(t => 
+          t.id === translation.id 
+            ? { ...t, saved: newSavedState }
+            : t
+        )
+      );
+
+      console.log(`Translation ${newSavedState ? 'bookmarked' : 'unbookmarked'}`);
+    } catch (error) {
+      console.error('Failed to update bookmark status:', error);
+      Alert.alert('Error', 'Failed to update bookmark status');
+    }
+  };
+
+  const handlePlayAudio = async (text: string, language: string, audioID?: string) => {
+    try {
+      if (audioLoading) return; // Prevent multiple simultaneous audio requests
+      
+      // For source text (no audioID), we don't have stored audio yet
+      if (!audioID) {
+        console.log('No stored audio available for source text');
+        return;
+      }
+      
+      if (!APPWRITE_TRANSLATE_AUDIO_BUCKET_ID) {
+        console.log('Audio bucket not configured');
+        return;
+      }
+
+      // Check if this audio is currently playing (toggle behavior)
+      if (playingAudioId === audioID) {
+        setPlayingAudioId(null);
+        await player.pause();
+        return;
+      }
+
+      setAudioLoading(true);
+      setPlayingAudioId(audioID);
+
+      // Check if audio is already cached locally
+      let localAudioFile = audioUris[audioID];
+      
+      if (!localAudioFile) {
+        // Download audio from storage
+        localAudioFile = (FileSystem.cacheDirectory || '') + `${audioID}.mp3`;
+        
+        try {
+          await withRetry(async () => {
+            const fileUrl = storage.getFileView(APPWRITE_TRANSLATE_AUDIO_BUCKET_ID, audioID).toString();
+            const downloadResult = await FileSystem.downloadAsync(fileUrl, localAudioFile);
+            
+            if (downloadResult.status !== 200) {
+              throw new Error(`Download failed with status: ${downloadResult.status}`);
+            }
+            
+            setAudioUris(prev => ({ ...prev, [audioID]: localAudioFile }));
+          }, {
+            maxAttempts: 3,
+            delay: 1000,
+            backoff: true,
+            onRetry: (attempt: number, error: any) => {
+              console.log(`🔄 [AUDIO RETRY] Download attempt ${attempt} failed:`, error);
+            }
+          });
+        } catch (downloadError) {
+          console.error('Failed to download audio after retries:', downloadError);
+          setPlayingAudioId(null);
+          setAudioLoading(false);
+          return;
+        }
+      }
+
+      // Play audio
+      player.replace({ uri: localAudioFile });
+      await player.play();
+
+    } catch (error) {
+      console.error('Failed to play audio:', error);
+      setPlayingAudioId(null);
+    } finally {
+      setAudioLoading(false);
+    }
+  };
+
   const handleTranslate = async () => {
     if (!sourceText.trim()) {
       Alert.alert('Error', 'Please enter text to translate');
@@ -163,27 +469,91 @@ export default function TranslateScreen() {
       return;
     }
 
+    if (!userId) {
+      Alert.alert('Error', 'Please log in to use translation features');
+      return;
+    }
+
     setIsTranslating(true);
     
     try {
+      // Step 1: Translate and tokenize the text
       const { translation, allTokens, clickableTokens, staticTokens } = await translateAndTokenize(sourceText, targetLanguage);
       setTranslatedText(translation);
       setCurrentTokens({ allTokens, clickableTokens, staticTokens });
 
-      // Add to recent translations
-      const newTranslation: Translation = {
-        id: Date.now().toString(),
-        sourceText,
-        translatedText: translation,
-        sourceLanguage,
-        targetLanguage,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        allTokens,
-        clickableTokens,
-        staticTokens
-      };
+      // Step 2: Generate random voice for TTS
+      const randomVoice = pickRandomVoiceLabel(targetLanguage);
+      
+      // Step 3: Generate TTS audio for the translated text
+      let audioID = '';
+      try {
+        audioID = await generateTranslateTTSAudio(translation, targetLanguage, randomVoice);
+        console.log('Generated TTS audio:', audioID);
+      } catch (audioError) {
+        console.error('TTS generation failed:', audioError);
+        // Continue without audio if TTS fails
+      }
 
-      setRecentTranslations(prev => [newTranslation, ...prev.slice(0, 4)]); // Keep last 5
+      // Step 4: Prepare translation array in language:message format
+      const translateMessage = [`${targetLanguage}:${translation}`];
+
+      // Step 5: Save to database
+      try {
+        const savedDoc = await saveTranslateToAppwrite({
+          originalMessage: sourceText,
+          translateMessage,
+          creator: userId,
+          voice: randomVoice,
+          audioID,
+          allTokens,
+          clickableTokens,
+          staticTokens,
+          targetLanguage,
+          saved: false
+        });
+
+        console.log('Translation saved to database:', savedDoc.$id);
+
+        // Step 6: Add to recent translations with database info
+        const newTranslation: Translation = {
+          id: Date.now().toString(),
+          sourceText,
+          translatedText: translation,
+          sourceLanguage,
+          targetLanguage,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          allTokens,
+          clickableTokens,
+          staticTokens,
+          audioID,
+          voice: randomVoice,
+          saved: false,
+          docId: savedDoc.$id
+        };
+
+        setRecentTranslations(prev => [newTranslation, ...prev.slice(0, 4)]); // Keep last 5
+        
+      } catch (dbError) {
+        console.error('Failed to save to database:', dbError);
+        // Still show translation even if database save fails
+        const newTranslation: Translation = {
+          id: Date.now().toString(),
+          sourceText,
+          translatedText: translation,
+          sourceLanguage,
+          targetLanguage,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          allTokens,
+          clickableTokens,
+          staticTokens,
+          audioID,
+          voice: randomVoice,
+          saved: false
+        };
+
+        setRecentTranslations(prev => [newTranslation, ...prev.slice(0, 4)]);
+      }
       
     } catch (error) {
       console.error('Translation error:', error);
@@ -194,20 +564,16 @@ export default function TranslateScreen() {
   };
 
   const handleSwapLanguages = () => {
-    // Clear current translations when swapping
-    setSourceText('');
-    setTranslatedText('');
-    setCurrentTokens(null);
+    console.log('Before swap - sourceText:', sourceText, 'translatedText:', translatedText);
+    
+    // Just swap the languages - the useEffect will handle clearing the text fields
     setIsSwapped(!isSwapped);
+    
+    console.log('Language swapped - text fields will be cleared by useEffect');
   };
 
   const handleCopyText = (text: string) => {
     Alert.alert('Copied', 'Text copied to clipboard');
-  };
-
-  const handlePlayAudio = (text: string, language: string) => {
-    // TODO: Implement TTS
-    Alert.alert('Audio', `Playing audio for: ${text}`);
   };
 
   const handleClearText = () => {
@@ -218,6 +584,17 @@ export default function TranslateScreen() {
 
   const handleBackPress = () => {
     router.push('/(tabs)/');
+  };
+
+  // Helper function to check if a specific translation audio is playing
+  const isTranslationPlaying = (translationText: string, targetLang: string): boolean => {
+    if (!playingAudioId) return false;
+    const translation = recentTranslations.find(t => 
+      t.translatedText === translationText && 
+      t.targetLanguage === targetLang && 
+      t.audioID === playingAudioId
+    );
+    return !!translation;
   };
 
   return (
@@ -264,7 +641,7 @@ export default function TranslateScreen() {
         </View>
 
         {/* Source Text Input */}
-        <View className="bg-white rounded-2xl border border-slate-200 shadow-sm mb-4">
+        <View key={`source-${sourceLanguage}`} className="bg-white rounded-2xl border border-slate-200 shadow-sm mb-4">
           <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
             <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
               Enter text in {sourceLang?.label || sourceLanguage}
@@ -279,17 +656,27 @@ export default function TranslateScreen() {
                   <RotateCcw size={16} color="#6b7280" strokeWidth={2} />
                 </TouchableOpacity>
                 <TouchableOpacity 
-                    className="p-2 bg-slate-50 rounded-lg border border-slate-200"
-                  onPress={() => handlePlayAudio(sourceText, sourceLanguage)}
-                >
-                  <Volume2 size={16} color="#6b7280" strokeWidth={2} />
-                </TouchableOpacity>
+                    className="p-2 rounded-lg border"
+                    style={{
+                      backgroundColor: '#f9fafb',
+                      borderColor: '#e5e7eb',
+                    }}
+                    onPress={() => handlePlayAudio(sourceText, sourceLanguage)}
+                    disabled={audioLoading}
+                  >
+                    {audioLoading ? (
+                      <ActivityIndicator size={16} color="#6b7280" />
+                    ) : (
+                      <Volume2 size={16} color="#6b7280" strokeWidth={2} />
+                    )}
+                  </TouchableOpacity>
                 </>
               )}
             </View>
           </View>
           
           <TextInput
+            key={`input-${sourceLanguage}-${targetLanguage}`}
             className="px-4 py-3 text-base text-slate-800 font-inter-regular min-h-[120px] max-h-[200px]"
             placeholder={`Type text in ${sourceLang?.label || sourceLanguage}...`}
             placeholderTextColor="#9ca3af"
@@ -326,7 +713,7 @@ export default function TranslateScreen() {
         </View>
 
         {/* Translation Output */}
-        <View className="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4">
+        <View key={`output-${targetLanguage}`} className="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4">
           <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
             <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
               Translation in {targetLang?.label || targetLanguage}
@@ -341,10 +728,27 @@ export default function TranslateScreen() {
                     <Copy size={16} color="#6b7280" strokeWidth={2} />
                   </TouchableOpacity>
                   <TouchableOpacity 
-                    className="p-2 bg-slate-50 rounded-lg border border-slate-200"
-                    onPress={() => handlePlayAudio(translatedText, targetLanguage)}
+                    className="p-2 rounded-lg border"
+                    style={{
+                      backgroundColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#ede9fe' : '#f9fafb',
+                      borderColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#6366f1' : '#e5e7eb',
+                    }}
+                    onPress={() => {
+                      // Find the audioID for the current translation
+                      const currentTranslation = recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage);
+                      handlePlayAudio(translatedText, targetLanguage, currentTranslation?.audioID);
+                    }}
+                    disabled={audioLoading}
                   >
-                    <Volume2 size={16} color="#6b7280" strokeWidth={2} />
+                    {audioLoading && playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? (
+                      <ActivityIndicator size={16} color="#6b7280" />
+                    ) : (
+                      <Volume2 
+                        size={16} 
+                        color={playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? "#4f46e5" : "#6b7280"} 
+                        strokeWidth={2} 
+                      />
+                    )}
                   </TouchableOpacity>
                 </>
               )}
@@ -352,7 +756,7 @@ export default function TranslateScreen() {
           </View>
 
           <View className="px-4 py-3 min-h-[120px] justify-center">
-            {translatedText ? (
+            {translatedText && translatedText.trim().length > 0 ? (
               // If translating from instruction language to learning language, make it clickable
               targetLanguage === current_learn && userId ? (
                 <SmartTokenizedText
@@ -406,48 +810,66 @@ export default function TranslateScreen() {
               const recentTargetLang = allLanguages.find(l => l.code === translation.targetLanguage);
               
               return (
-              <TouchableOpacity
+              <View
                 key={translation.id}
-                  className="bg-slate-50 rounded-xl p-3 mb-2 border border-slate-200"
-                onPress={() => {
-                  setSourceText(translation.sourceText);
-                  setTranslatedText(translation.translatedText);
-                  if (translation.allTokens && translation.clickableTokens && translation.staticTokens) {
-                    setCurrentTokens({
-                      allTokens: translation.allTokens,
-                      clickableTokens: translation.clickableTokens,
-                      staticTokens: translation.staticTokens
-                    });
-                  } else {
-                    setCurrentTokens(null);
-                  }
-                }}
+                className="bg-white rounded-xl p-3 mb-2 border border-slate-200"
               >
-                  <View className="flex-row items-center justify-between mb-2">
-                    <View className="flex-row items-center gap-2">
-                      <Image 
-                        source={{ uri: recentSourceLang?.flag }} 
-                        style={{ width: 16, height: 16, borderRadius: 4 }}
-                        defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
-                      />
-                  <ArrowUpDown size={12} color="#9ca3af" strokeWidth={2} />
-                      <Image 
-                        source={{ uri: recentTargetLang?.flag }} 
-                        style={{ width: 16, height: 16, borderRadius: 4 }}
-                        defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
-                      />
-                    </View>
+                <View className="flex-row items-center justify-between mb-2">
+                  <View className="flex-row items-center gap-2">
+                    <Image 
+                      source={{ uri: recentSourceLang?.flag }} 
+                      style={{ width: 16, height: 16, borderRadius: 4 }}
+                      defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
+                    />
+                    <ArrowUpDown size={12} color="#9ca3af" strokeWidth={2} />
+                    <Image 
+                      source={{ uri: recentTargetLang?.flag }} 
+                      style={{ width: 16, height: 16, borderRadius: 4 }}
+                      defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
+                    />
+                  </View>
+                  <View className="flex-row items-center gap-2">
                     <Text className="text-xs text-gray-500 font-inter-regular">
                       {translation.timestamp}
                     </Text>
+                    {/* Bookmark button */}
+                    <TouchableOpacity
+                      className="p-1"
+                      onPress={() => handleBookmarkTranslation(translation)}
+                    >
+                      <Bookmark 
+                        size={14} 
+                        color={translation.saved ? "#facc15" : "#6b7280"} 
+                        strokeWidth={2}
+                        fill={translation.saved ? "#facc15" : "transparent"}
+                      />
+                    </TouchableOpacity>
+                  </View>
                 </View>
+                
+                <TouchableOpacity
+                  onPress={() => {
+                    setSourceText(translation.sourceText);
+                    setTranslatedText(translation.translatedText);
+                    if (translation.allTokens && translation.clickableTokens && translation.staticTokens) {
+                      setCurrentTokens({
+                        allTokens: translation.allTokens,
+                        clickableTokens: translation.clickableTokens,
+                        staticTokens: translation.staticTokens
+                      });
+                    } else {
+                      setCurrentTokens(null);
+                    }
+                  }}
+                >
                   <Text className="text-sm text-gray-800 font-inter-medium mb-1" numberOfLines={2}>
-                  {translation.sourceText}
-                </Text>
+                    {translation.sourceText}
+                  </Text>
                   <Text className="text-sm text-gray-600 font-inter-regular" numberOfLines={2}>
-                  {translation.translatedText}
-                </Text>
-              </TouchableOpacity>
+                    {translation.translatedText}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               );
             })}
           </View>

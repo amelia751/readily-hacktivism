@@ -3,7 +3,7 @@ import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, storage } from '@/lib/appwrite';
+import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, fetchWithJwt, storage } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
-const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SCENARIO_IMAGE_BUCKET_ID;
+const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = '685c72430037f398c21c';
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
@@ -207,6 +207,18 @@ const Roleplay = () => {
   const player = useAudioPlayer();
   const status = useAudioPlayerStatus(player);
   
+  // Monitor audio status to reset playing state when audio finishes
+  useEffect(() => {
+    if (status && status.isLoaded && !status.playing) {
+      // Audio has finished playing - reset loading state
+      const timer = setTimeout(() => {
+        setAudioLoading(false);
+      }, 100); // Small delay to ensure status is stable
+      
+      return () => clearTimeout(timer);
+    }
+  }, [status?.playing, status?.isLoaded]);
+  
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     type: 'info' | 'success' | 'warning' | 'error';
@@ -349,6 +361,7 @@ const Roleplay = () => {
     setSavedPhrasesLoading(true);
     try {
       const phrases: SavedPhrase[] = [];
+      const phrasesToTranslate: any[] = []; // For background translation
       
       // Fetch saved roleplay messages
       if (APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID) {
@@ -397,9 +410,13 @@ const Roleplay = () => {
           const instructTranslation = findByLanguage(existingTranslations, current_instruct);
           const learnTranslation = findByLanguage(existingTranslations, current_learn);
           
+          // Check if we have the required translations
+          const hasInstructTranslation = !!instructTranslation;
+          const hasLearnTranslation = !!learnTranslation;
+          
           // Determine which is the original and which is the translation
           let originalText = doc.message;
-          let translatedText = instructTranslation || doc.message;
+          let translatedText = instructTranslation || 'Translating...';
           
           // If we have both translations, determine the correct assignment
           if (instructTranslation && learnTranslation) {
@@ -408,7 +425,7 @@ const Roleplay = () => {
             if (doc.message === instructTranslation) {
               originalText = learnTranslation;
               translatedText = instructTranslation;
-            } else {
+          } else {
               // Otherwise, assume doc.message is in learning language
               originalText = doc.message;
               translatedText = instructTranslation;
@@ -417,6 +434,14 @@ const Roleplay = () => {
             // If we only have learn translation, use it as original
             originalText = learnTranslation;
             translatedText = doc.message;
+          } else if (!hasInstructTranslation) {
+            // If no instruction translation exists, queue for background translation
+            phrasesToTranslate.push({
+              doc,
+              source: 'roleplay',
+              scenarioName,
+              missingLanguage: current_instruct
+            });
           }
 
           phrases.push({
@@ -466,9 +491,12 @@ const Roleplay = () => {
           const instructTranslation = findByLanguage(existingTranslations, current_instruct);
           const learnTranslation = findByLanguage(existingTranslations, current_learn);
           
+          // Check if we have the required translations
+          const hasInstructTranslation = !!instructTranslation;
+          
           // Determine which is the original and which is the translation
           let originalText = doc.message;
-          let translatedText = instructTranslation || doc.message;
+          let translatedText = instructTranslation || 'Translating...';
           
           // If we have both translations, determine the correct assignment
           if (instructTranslation && learnTranslation) {
@@ -477,7 +505,7 @@ const Roleplay = () => {
             if (doc.message === instructTranslation) {
               originalText = learnTranslation;
               translatedText = instructTranslation;
-            } else {
+          } else {
               // Otherwise, assume doc.message is in learning language
               originalText = doc.message;
               translatedText = instructTranslation;
@@ -486,6 +514,14 @@ const Roleplay = () => {
             // If we only have learn translation, use it as original
             originalText = learnTranslation;
             translatedText = doc.message;
+          } else if (!hasInstructTranslation) {
+            // If no instruction translation exists, queue for background translation
+            phrasesToTranslate.push({
+              doc,
+              source: 'chat',
+              friendName,
+              missingLanguage: current_instruct
+            });
           }
 
           phrases.push({
@@ -503,11 +539,73 @@ const Roleplay = () => {
       // Sort by timestamp (most recent first)
       phrases.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
       setSavedPhrases(phrases);
+
+      // Process missing translations in background
+      if (phrasesToTranslate.length > 0) {
+        console.log(`Found ${phrasesToTranslate.length} saved phrases to translate for ${current_instruct}`);
+        translateSavedPhrasesInBackground(phrasesToTranslate);
+      }
     } catch (error) {
       console.error('Failed to load saved phrases:', error);
       setSavedPhrases([]);
     } finally {
       setSavedPhrasesLoading(false);
+    }
+  };
+
+  // Background translation function for saved phrases
+  const translateSavedPhrasesInBackground = async (phrasesToTranslate: any[]) => {
+    // Simple translation function
+    const translateText = async (text: string, targetLanguage: string): Promise<string> => {
+      return withRetry(async () => {
+        const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
+        const prompt = `Translate the following text to ${targetLanguage} language. Return only the translation, no explanations: "${text}"`;
+
+        const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        const data = await response.json();
+        const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+        return typeof output === 'string' ? output.trim() : 'Translation unavailable';
+      }, retryConfig.translation).catch(() => 'Translation failed');
+    };
+
+    for (const { doc, source, missingLanguage } of phrasesToTranslate) {
+      try {
+        console.log(`Generating translation for ${missingLanguage} from saved phrase: ${doc.message}`);
+        
+        // Translate the original message to the missing language
+        const translation = await translateText(doc.message, missingLanguage);
+        
+        // Update the database
+        const databaseId = source === 'roleplay' ? APPWRITE_RESOURCE_DATABASE_ID! : APPWRITE_CHAT_DATABASE_ID!;
+        const collectionId = source === 'roleplay' ? APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID! : APPWRITE_MESSAGE_COLLECTION_ID!;
+        
+        // Get the current document to append the new language translation
+        const currentDoc = await databases.getDocument(databaseId, collectionId, doc.$id);
+        
+        // Update arrays with new language data
+        const existingTranslations = currentDoc.translations || [];
+        const updatedTranslations = [...existingTranslations, `${missingLanguage}:${translation}`];
+        
+        await databases.updateDocument(databaseId, collectionId, doc.$id, {
+          translations: updatedTranslations
+        });
+        
+        console.log(`Background translation completed for ${missingLanguage}:`, translation);
+        
+        // Update the UI by reloading saved phrases (avoid infinite loop)
+        setTimeout(() => {
+          if (activeTab === 'saved') {
+            loadSavedPhrases();
+          }
+        }, 100);
+      } catch (error) {
+        console.error('Failed to translate saved phrase in background:', error);
+      }
     }
   };
 
@@ -659,6 +757,18 @@ const Roleplay = () => {
   // Get all available tags for the filter
   const availableTags = getAllTags(scenarios);
 
+  // Monitor audio status to reset playing state when audio finishes
+  useEffect(() => {
+    if (status && status.isLoaded && !status.playing) {
+      // Audio has finished playing - reset loading state
+      const timer = setTimeout(() => {
+        setAudioLoading(false);
+      }, 100); // Small delay to ensure status is stable
+      
+      return () => clearTimeout(timer);
+    }
+  }, [status?.playing, status?.isLoaded]);
+
   return (
     <GestureHandlerRootView className="flex-1">
     <View className="flex-1 bg-white">
@@ -687,7 +797,7 @@ const Roleplay = () => {
             onPress={() => setActiveTab('saved')}
           >
             <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>Saved Phrases</Text>
-          </TouchableOpacity>
+        </TouchableOpacity>
       </View>
         {/* Language toggle and search */}
         {activeTab !== 'saved' && (
@@ -862,30 +972,32 @@ const Roleplay = () => {
               style={{ minHeight: 100 }}
             >
               <Image
-                    source={(() => {
-                      if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-                        const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
-                        if (authenticatedUrl) {
-                          return { 
-                            uri: authenticatedUrl,
-                            cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-                          };
-                        }
-                      }
-                      return require('@/assets/images/interactive-chat.png');
-                    })()}
+                source={(() => {
+                  // Check if scenario has an image ID
+                  if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
+                    const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
+                    if (authenticatedUrl) {
+                      return { 
+                        uri: authenticatedUrl,
+                        cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+                      };
+                    }
+                  }
+                  // Fallback to default image
+                  return require('@/assets/images/interactive-chat.png');
+                })()}
                 style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
-                    resizeMode="cover"
-                    defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
-                    fadeDuration={Platform.OS === 'android' ? 300 : 0}
-                    onError={(error) => {
-                      console.log('Scenario image loading error:', error.nativeEvent.error);
-                    }}
-                    onLoadStart={() => {
-                      if (Platform.OS === 'android') {
-                        // Optional: Add loading state handling for Android
-                      }
-                    }}
+                resizeMode="cover"
+                defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
+                fadeDuration={Platform.OS === 'android' ? 300 : 0}
+                onError={(error) => {
+                  console.log('Scenario image loading error:', error.nativeEvent.error);
+                }}
+                onLoadStart={() => {
+                  if (Platform.OS === 'android') {
+                    // Optional: Add loading state handling for Android
+                  }
+                }}
               />
               <View className="flex-1 py-3 pr-2">
                     <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
@@ -979,7 +1091,7 @@ const Roleplay = () => {
           onCancel={alertConfig.onCancel}
           confirmText={alertConfig.confirmText}
           cancelText={alertConfig.cancelText}
-        />
+      />
     </View>
     </GestureHandlerRootView>
   );

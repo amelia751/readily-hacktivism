@@ -20,7 +20,7 @@ const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_
 const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID;
-const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SCENARIO_IMAGE_BUCKET_ID;
+const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = '685c72430037f398c21c';
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
@@ -332,18 +332,51 @@ export default function RolePlayChat() {
 
   // Watch for language changes and reload messages
   useEffect(() => {
-    if (courseLearnLanguage && chatID && courseLearnLanguage !== currentLearnLanguage && currentLearnLanguage) {
-      console.log('🌐 [LANGUAGE] Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
-      setCurrentLearnLanguage(courseLearnLanguage);
-      // Reload messages with new language
-      if (typeof chatID === 'string' && typeof courseLearnLanguage === 'string') {
-        loadMessages(chatID, courseLearnLanguage);
+    if (current_learn && chatID && messagesLoaded) {
+      console.log('🌐 [LANGUAGE] Language is now:', current_learn);
+      // Always reload messages when language changes to ensure proper translation context
+      if (typeof chatID === 'string') {
+        loadMessages(chatID, current_learn);
       }
     }
-  }, [courseLearnLanguage, chatID, currentLearnLanguage]);
+  }, [current_learn, chatID, messagesLoaded]);
 
+  // Monitor current_learn changes for background translation when already in chatID room
   useEffect(() => {
-    // Only start conversation if we have a scenario, messages are loaded, no messages exist, and we haven't started yet
+    if (current_learn && messages.length > 0 && messagesLoaded && scenario) {
+      console.log('🌐 [LANGUAGE] Checking for missing translations in language:', current_learn);
+      
+      // Find messages that need translation (have 'Translating...' as translation)
+      const messagesToTranslate = messages.filter(msg => {
+        return msg.translation === 'Translating...' || !msg.translation;
+      });
+
+      if (messagesToTranslate.length > 0) {
+        console.log(`🌐 [LANGUAGE] Found ${messagesToTranslate.length} messages needing translation for ${current_learn}`);
+        
+        // These messages already have "Translating..." set, so we can directly start translation
+        // We need to simulate the database structure for translateMessagesInBackground
+        const messagesToTranslateWithDB = messagesToTranslate.map(msg => ({
+          doc: {
+            $id: msg.id,
+            message: msg.text, // Use original text for translation
+            sender_role: msg.sender_role
+          },
+          existingTranslations: [], // Empty since we're adding new language
+          existingAllTokens: [],
+          existingClickableTokens: [],
+          existingStaticTokens: [],
+          existingAudioIDs: msg.audioID || []
+        }));
+
+        // Start background translation
+        translateMessagesInBackground(messagesToTranslateWithDB, current_learn);
+      }
+    }
+  }, [current_learn, messages.length, messagesLoaded, scenario]);
+
+  // Only start conversation if we have a scenario, messages are loaded, no messages exist, and we haven't started yet
+  useEffect(() => {
     if (scenario && messagesLoaded && messages.length === 0 && !conversationStarted) {
       console.log('🎬 [CONVERSATION] Starting new conversation - no existing messages found');
       startConversation();
@@ -455,7 +488,7 @@ export default function RolePlayChat() {
             // Handle successful events
             if (response.events.includes('databases.*.collections.*.documents.*.create')) {
               const newMessage = response.payload;
-              if (newMessage.scenarioID === chatID) {
+              if (newMessage.scenarioID === chatID && newMessage.userID === currentUserId) {
                 handleNewRealtimeMessage(newMessage);
               }
             }
@@ -609,6 +642,7 @@ export default function RolePlayChat() {
           APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
           [
             Query.equal('scenarioID', chatID as string),
+            Query.equal('userID', user.$id),
             Query.orderAsc('$createdAt')
           ]
         );
@@ -804,6 +838,34 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
 
         console.log('✅ [USER MSG] Message saved to database successfully');
 
+        // Add message to local state immediately as backup if realtime is slow
+        const messageObj: RoleplayMessage = {
+          id: docId,
+          text: instructTranslation,
+          translation: messageToSend,
+          tokens: allTokens,
+          clickableTokens,
+          staticTokens,
+          sender: 'me',
+          timestamp: new Date().toLocaleTimeString([], { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          }),
+          language: current_learn,
+          sender_role: 'user',
+          audioID: audioArray,
+          saved: false
+        };
+        
+        setMessages(prev => {
+          // Check if message already exists (avoid duplicates)
+          const exists = prev.some(msg => msg.id === messageObj.id);
+          if (exists) return prev;
+          
+          console.log('🔄 [USER MSG] Adding message to local state as backup');
+          return [...prev, messageObj];
+        });
+
         // Generate AI response
         setTimeout(() => {
           console.log('🤖 [USER MSG] Triggering AI response generation...');
@@ -869,6 +931,40 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
         }, retryConfig.database);
         
         console.log('✅ [AI MSG] AI message saved to database successfully');
+        
+        // Add backup mechanism to dismiss loading screen if realtime doesn't work
+        if (loadingRoleplay) {
+          console.log('🔄 [AI MSG] Dismissing loading screen as backup mechanism');
+          setLoadingRoleplay(false);
+        }
+        
+        // Add message to local state immediately as backup if realtime is slow
+        const messageObj: RoleplayMessage = {
+          id: docId,
+          text: instructTranslation,
+          translation: aiMessage,
+          tokens: allTokens,
+          clickableTokens,
+          staticTokens,
+          sender: 'other',
+          timestamp: new Date().toLocaleTimeString([], { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          }),
+          language: current_learn,
+          sender_role: 'bot',
+          audioID: audioArray,
+          saved: false
+        };
+        
+        setMessages(prev => {
+          // Check if message already exists (avoid duplicates)
+          const exists = prev.some(msg => msg.id === messageObj.id);
+          if (exists) return prev;
+          
+          console.log('🔄 [AI MSG] Adding message to local state as backup');
+          return [...prev, messageObj];
+        });
       }
     } catch (error) {
       console.error('💥 [AI MSG] Failed to send AI message:', error);
@@ -1153,7 +1249,8 @@ Your response:`;
         APPWRITE_RESOURCE_DATABASE_ID!,
         APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
         [
-          Query.equal('scenario_id', scenarioId),
+          Query.equal('scenarioID', scenarioId),
+          Query.equal('userID', currentUserId!),
           Query.orderAsc('$createdAt')
         ]
       );
@@ -1249,21 +1346,9 @@ Your response:`;
       try {
         console.log(`Generating translation for ${language} from message: ${doc.message}`);
         
-        // Determine source and target languages for translation
-        const isUserMessage = doc.sender_role === 'user';
-        let sourceLanguage, targetLanguage;
-        
-        if (isUserMessage) {
-          // User messages: stored in instruction language, translate to learning language
-          sourceLanguage = current_instruct;
-          targetLanguage = language;
-        } else {
-          // Bot messages: stored in learning language, translate to learning language (tokenize)
-          sourceLanguage = language;
-          targetLanguage = language;
-        }
-
-        const result = await translateAndTokenize(doc.message, sourceLanguage, targetLanguage);
+        // Simplified approach: translate the original message to the target language
+        // This is similar to how translate.tsx handles it
+        const result = await translateAndTokenize(doc.message, 'auto', language);
         
         const translation = result.translation;
         const allTokens = result.allTokens;
@@ -1272,8 +1357,11 @@ Your response:`;
 
         // Generate audio for this language if not exists
         let audioID = null;
+        const isUserMessage = doc.sender_role === 'user';
         const voiceName = isUserMessage ? scenario.your_voice : scenario.bot_voice;
-        const textForAudio = isUserMessage ? translation : doc.message; // Use translation for user, original for bot
+        
+        // Use the translation for TTS (the text in the target language)
+        const textForAudio = translation;
         
         try {
           audioID = await generateTTSAudio(textForAudio, voiceName, language);
@@ -1384,7 +1472,8 @@ Your response:`;
         </TouchableOpacity>
           <Image 
             source={(() => {
-              if (scenario?.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+              // Check if scenario has an image ID
+              if (scenario?.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
                 const authenticatedUrl = getAuthenticatedScenarioImageUrl(scenario.scenario_image);
                 if (authenticatedUrl) {
                   return { 
@@ -1393,6 +1482,7 @@ Your response:`;
                   };
                 }
               }
+              // Fallback to default image
               return require('@/assets/images/interactive-chat.png');
             })()}
             className="w-10 h-10 rounded-full mr-3"
@@ -1450,7 +1540,8 @@ Your response:`;
             <View className="flex-row items-start">
               <Image 
                 source={(() => {
-                  if (scenario?.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+                  // Check if scenario has an image ID
+                  if (scenario?.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
                     const authenticatedUrl = getAuthenticatedScenarioImageUrl(scenario.scenario_image);
                     if (authenticatedUrl) {
                       return { 
@@ -1459,6 +1550,7 @@ Your response:`;
                       };
                     }
                   }
+                  // Fallback to default image
                   return require('@/assets/images/interactive-chat.png');
                 })()}
                 className="w-8 h-8 rounded-full mr-3 mt-1"
