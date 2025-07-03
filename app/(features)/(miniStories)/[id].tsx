@@ -1,6 +1,8 @@
 import { LEVELS } from '@/constants/levels';
 import { databases, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
+import { storyCache } from '@/lib/redis';
+import { useStorySettingsStore } from '@/store/useStorySettingsStore';
 import { SmartToken } from '@/utils/smartToken';
 import { generateStoryAudio, retrieveStoryAudio } from '@/utils/storyAudio';
 import { processSentence } from '@/utils/storySentence';
@@ -20,8 +22,6 @@ const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_COLL
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
-
-const TOKENS_PER_PAGE = 100;
 
 // Helper function to get authenticated image URL
 const getAuthenticatedImageUrl = (imageID: string) => {
@@ -85,6 +85,40 @@ const ReadStory = () => {
   const current_instruct = course.current_instruct || '';
   const current_learn = course.current_learn || '';
 
+  // Story Settings Store - replaces individual state variables
+  const {
+    // Settings values
+    fontFamily,
+    fontSize,
+    lineSpacing,
+    showTranslation,
+    highlightNewWords,
+    highlightLearningWords,
+    autoPlayAudio,
+    audioPlaybackSpeed,
+    nightMode,
+    pageTransition,
+    tokensPerPage,
+    autoAdvancePage,
+    trackReadingTime,
+    // Actions
+    setFontFamily,
+    increaseFontSize,
+    decreaseFontSize,
+    setLineSpacing,
+    toggleTranslation,
+    setHighlightNewWords,
+    setHighlightLearningWords,
+    setAutoPlayAudio,
+    setAudioPlaybackSpeed,
+    toggleNightMode,
+    setPageTransition,
+    setTokensPerPage,
+    setAutoAdvancePage,
+    resetToDefaults,
+    getOptimalSettings,
+  } = useStorySettingsStore();
+
   // Add user ID state for token tracking
   const [userId, setUserId] = useState<string>('');
   const [recentTokenClicks, setRecentTokenClicks] = useState<CalculatedTokenData[]>([]);
@@ -97,22 +131,14 @@ const ReadStory = () => {
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [audioLabel, setAudioLabel] = useState<string | null>(null);
   const [audioName, setAudioName] = useState<string | null>(null);
-  const [showTranslation, setShowTranslation] = useState(false);
   const [page, setPage] = useState(0);
   const [showAudioPlayer, setShowAudioPlayer] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState('00:00');
   const [totalTime] = useState('02:30');
-  const [highlightSettings, setHighlightSettings] = useState<HighlightSettings>({
-    newWords: true,
-    learningWords: true,
-  });
-  const [fontFamily, setFontFamily] = useState('System');
-  const [fontSize, setFontSize] = useState(18);
-  const [lineSpacing, setLineSpacing] = useState(1.5);
   const [settingsActive, setSettingsActive] = useState(false);
-  const [settingsView, setSettingsView] = useState<'main' | 'font'>('main');
+  const [settingsView, setSettingsView] = useState<'main' | 'font' | 'reading' | 'audio' | 'display'>('main');
   
   // Separate audio states for story audio button
   const [storyAudioUri, setStoryAudioUri] = useState<string | null>(null);
@@ -124,6 +150,10 @@ const ReadStory = () => {
   const [translatedName, setTranslatedName] = useState<string | null>(null);
   const [translatedDescription, setTranslatedDescription] = useState<string | null>(null);
   const [headerTranslationCache, setHeaderTranslationCache] = useState<Map<string, string>>(new Map());
+
+  // Reading progress tracking
+  const [readingStartTime, setReadingStartTime] = useState<number | null>(null);
+  const [totalReadingTime, setTotalReadingTime] = useState(0);
 
   // Helper function to determine font size based on language
   const getStoryFontSizes = (language: string) => {
@@ -373,38 +403,183 @@ const ReadStory = () => {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    (async () => {
+    
+    // Enhanced story loading with multi-tier Redis caching
+    const loadStoryWithEnhancedCaching = async () => {
       setLoading(true);
       setError(null);
+      
       try {
-        // 1. Fetch story
+        // Step 1: Check for complete cached story with sentences (fastest path)
+        console.log('🔍 [REDIS] Checking complete story cache for:', id);
+        const cachedStoryWithSentences = await storyCache.getStoryWithSentences(id as string);
+        
+        if (cachedStoryWithSentences && !cancelled) {
+          console.log('🚀 [REDIS] Complete story loaded from cache!');
+          await loadFromCompleteCache(cachedStoryWithSentences);
+          return;
+        }
+
+        // Step 2: Check for story metadata cache (faster partial load)
+        console.log('🔍 [REDIS] Checking story metadata cache for:', id);
+        const cachedMetadata = await storyCache.getStoryMetadata(id as string);
+        
+        if (cachedMetadata && !cancelled) {
+          console.log('📦 [REDIS] Story metadata loaded from cache, processing sentences...');
+          await loadFromMetadataCache(cachedMetadata);
+          return;
+        }
+
+        // Step 3: Cache miss - full database load
+        console.log('💾 [DB] Cache miss - loading story from database:', id);
+        await loadFromDatabase();
+        
+      } catch (err: any) {
+        console.error('Error loading story:', err);
+        setError(err?.message || 'Failed to load story.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Helper function to load from complete cache
+    const loadFromCompleteCache = async (cachedStory: any) => {
+      try {
+        setStory(cachedStory);
+        setSentences(cachedStory.processedSentences || []);
+        
+        // Set image URL if available
+        if (cachedStory.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+          setImageUrl(getAuthenticatedImageUrl(cachedStory.imageID));
+        }
+        
+        // Set audio info if available
+        if (cachedStory.audioID && cachedStory.voice && cachedStory.language) {
+          try {
+            const { audioUri } = await retrieveStoryAudio(cachedStory.audioID);
+            setAudioUri(audioUri);
+            setAudioLabel(cachedStory.voice);
+            setAudioName(cachedStory.voice);
+          } catch (err) {
+            console.error('Failed to retrieve cached story audio:', err);
+          }
+        }
+        
+        console.log('✅ [REDIS] Story loaded successfully from complete cache');
+      } catch (error) {
+        console.error('Error loading from complete cache:', error);
+        throw error;
+      }
+    };
+
+    // Helper function to load from metadata cache
+    const loadFromMetadataCache = async (metadata: any) => {
+      try {
+        // Set basic story info from metadata
+        setStory(metadata);
+        
+        // Set image URL if available
+        if (metadata.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+          setImageUrl(getAuthenticatedImageUrl(metadata.imageID));
+        }
+
+        // Process sentences in background (not cached)
+        console.log('⚙️ [PROCESSING] Processing sentences from metadata cache...');
+        
+        const allSentences = metadata.sentences || [];
+        const processedSentences = await Promise.all(
+          allSentences.map(async (sentence: string, i: number) => {
+            if (!sentence.trim()) return { type: 'linebreak', key: `lb-${i}` };
+            try {
+              const processed = await processSentence({
+                sentence,
+                language: metadata.language,
+              });
+              return { type: 'sentence', ...processed, key: `s-${i}` };
+            } catch (err: any) {
+              return { type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` };
+            }
+          })
+        );
+        
+        setSentences(processedSentences);
+
+        // Handle audio
+        if (metadata.audioID && metadata.voice && metadata.language) {
+          try {
+            const { audioUri } = await retrieveStoryAudio(metadata.audioID);
+            setAudioUri(audioUri);
+            setAudioLabel(metadata.voice);
+            setAudioName(metadata.voice);
+          } catch (err) {
+            console.error('Failed to retrieve audio for cached metadata:', err);
+          }
+        }
+
+        // Cache the complete story with processed sentences
+        const completeStoryData = {
+          ...metadata,
+          processedSentences,
+        };
+        
+        // Cache complete story in background
+        storyCache.setStoryWithSentences(id as string, completeStoryData).catch(error => {
+          console.error('Failed to cache complete story after metadata load:', error);
+        });
+        
+        console.log('✅ [REDIS] Story loaded from metadata cache and sentences processed');
+      } catch (error) {
+        console.error('Error loading from metadata cache:', error);
+        throw error;
+      }
+    };
+
+    // Helper function to load from database
+    const loadFromDatabase = async () => {
+      try {
         const storyDoc = await databases.getDocument(
           APPWRITE_RESOURCE_DATABASE_ID!,
           APPWRITE_STORY_COLLECTION_ID!,
           id as string
         );
+        
         if (cancelled) return;
+        
         let updatedFields: any = {};
-        // 2. Query all sentences from DB if stored separately (simulate here as storyDoc.sentences)
         let allSentences = storyDoc.sentences || [];
-        // 3. Check for missing name/description and generate if needed
-        if (!storyDoc.name && storyDoc.description) {
-          // Optionally, generate a name from description (implement if you have a utility)
-          // const generatedName = await generateStoryName(storyDoc.description, storyDoc.language);
-          // updatedFields.name = generatedName;
-        }
-        if (!storyDoc.description && storyDoc.story) {
-          // Optionally, generate a description from story (implement if you have a utility)
-          // const generatedDesc = await generateStoryDescription(storyDoc.story, storyDoc.language);
-          // updatedFields.description = generatedDesc;
-        }
-        // 4. Check for sentences/tokens
+        
+        // Cache story metadata immediately for faster future loads
+        const metadataToCache = {
+          $id: storyDoc.$id,
+          name: storyDoc.name,
+          description: storyDoc.description,
+          language: storyDoc.language,
+          level: storyDoc.level,
+          imageID: storyDoc.imageID,
+          audioID: storyDoc.audioID,
+          voice: storyDoc.voice,
+          sentences: allSentences,
+          creator: storyDoc.creator,
+          private: storyDoc.private,
+          $createdAt: storyDoc.$createdAt,
+          $updatedAt: storyDoc.$updatedAt,
+        };
+        
+        // Cache metadata in background (don't wait)
+        storyCache.setStoryMetadata(id as string, metadataToCache).catch(error => {
+          console.error('Failed to cache story metadata:', error);
+        });
+        
+        // Process sentences/tokens
         let processedSentences = allSentences;
         let needsSentenceProcessing = false;
+        
         if (!processedSentences.length || processedSentences.some((s: any) => !s.tokens)) {
           needsSentenceProcessing = true;
+          console.log('⚙️ [PROCESSING] Processing sentences for tokens...');
+          
           processedSentences = await Promise.all(
-            (allSentences).map(async (sentence: string, i: number) => {
+            allSentences.map(async (sentence: string, i: number) => {
               if (!sentence.trim()) return { type: 'linebreak', key: `lb-${i}` };
               try {
                 const processed = await processSentence({
@@ -417,25 +592,26 @@ const ReadStory = () => {
               }
             })
           );
-          // Save processed sentences to DB immediately
           updatedFields.sentences = allSentences;
         }
+        
         setSentences(processedSentences);
-        // 5. Check for image
+        
+        // Handle image
         let imgUrl = null;
         if (storyDoc.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
           imgUrl = getAuthenticatedImageUrl(storyDoc.imageID);
         }
         setImageUrl(imgUrl);
-        // 6. Check for audio
+        
+        // Handle audio
         let audioUriVal = null, audioLabelVal = null, audioNameVal = null;
         if (storyDoc.audioID && storyDoc.voice && storyDoc.language) {
-          // Retrieve existing audio from storage
           try {
             const { audioUri } = await retrieveStoryAudio(storyDoc.audioID);
             audioUriVal = audioUri;
             audioLabelVal = storyDoc.voice;
-            audioNameVal = storyDoc.voice; // Use voice as name if no separate name field
+            audioNameVal = storyDoc.voice;
           } catch (err) {
             console.error('Failed to retrieve existing audio:', err);
           }
@@ -447,12 +623,16 @@ const ReadStory = () => {
             audioNameVal = audio.voiceName;
             updatedFields.audioID = audio.audioID;
             updatedFields.voice = audio.voiceLabel;
-          } catch (err) {}
+          } catch (err) {
+            console.error('Failed to generate story audio:', err);
+          }
         }
+        
         setAudioUri(audioUriVal);
         setAudioLabel(audioLabelVal);
         setAudioName(audioNameVal);
-        // 7. Save all updated fields to DB at once if any
+        
+        // Save updated fields to database if any
         if (Object.keys(updatedFields).length > 0) {
           await databases.updateDocument(
             APPWRITE_RESOURCE_DATABASE_ID!,
@@ -461,19 +641,41 @@ const ReadStory = () => {
             updatedFields
           );
         }
-        setStory({ ...storyDoc, ...updatedFields });
-      } catch (err: any) {
-        setError(err?.message || 'Failed to load story.');
-      } finally {
-        setLoading(false);
+        
+        const finalStoryData = { ...storyDoc, ...updatedFields };
+        setStory(finalStoryData);
+        
+        // Cache the complete story data with processed sentences
+        const completeStoryDataToCache = {
+          ...finalStoryData,
+          processedSentences,
+        };
+        
+        // Cache both metadata and complete story in background
+        Promise.all([
+          storyCache.setStoryMetadata(id as string, {
+            ...finalStoryData,
+            processedSentences: undefined // Don't cache sentences in metadata
+          }),
+          storyCache.setStoryWithSentences(id as string, completeStoryDataToCache)
+        ]).catch(error => {
+          console.error('Failed to cache story data to Redis:', error);
+        });
+        
+        console.log('✅ [DB] Story loaded from database and cached to Redis');
+      } catch (error) {
+        console.error('Error loading from database:', error);
+        throw error;
       }
-    })();
+    };
+    
+    loadStoryWithEnhancedCaching();
     return () => { cancelled = true; };
   }, [id]);
 
   // Pagination logic
   const flatTokens = flattenTokens(sentences);
-  const totalPages = Math.max(1, Math.ceil(flatTokens.filter(t => t.type === 'sentence').length / TOKENS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(flatTokens.filter(t => t.type === 'sentence').length / tokensPerPage));
   
   // Calculate dynamic progress based on current page and total pages
   const currentProgress = totalPages > 0 ? ((page + 1) / totalPages) * 100 : 0;
@@ -482,7 +684,7 @@ const ReadStory = () => {
   let count = 0;
   for (let i = 0; i < flatTokens.length; i++) {
     if (flatTokens[i].type === 'sentence') {
-      if (count >= page * TOKENS_PER_PAGE && count < (page + 1) * TOKENS_PER_PAGE) {
+      if (count >= page * tokensPerPage && count < (page + 1) * tokensPerPage) {
         pageTokens.push(flatTokens[i]);
       }
       count++;
@@ -490,11 +692,8 @@ const ReadStory = () => {
       // Always include linebreaks
       pageTokens.push(flatTokens[i]);
     }
-    if (count >= (page + 1) * TOKENS_PER_PAGE) break;
+    if (count >= (page + 1) * tokensPerPage) break;
   }
-
-  // Calculate tokens per page based on font size and line spacing
-  const tokensPerPage = Math.max(20, Math.floor(400 / (fontSize * lineSpacing)) * 5);
 
   // Group page tokens by sentences for translation display
   const groupTokensBySentences = (tokens: any[]) => {
@@ -580,22 +779,22 @@ const ReadStory = () => {
               {/* Size row */}
               <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }}>
                 <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Size</Text>
-                <TouchableOpacity onPress={() => setFontSize(fs => Math.max(12, fs - 1))} style={{ paddingHorizontal: 8 }}>
+                <TouchableOpacity onPress={decreaseFontSize} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>-</Text>
                 </TouchableOpacity>
                 <Text style={{ fontSize: 16, color: '#222', marginHorizontal: 4 }}>{fontSize}pt</Text>
-                <TouchableOpacity onPress={() => setFontSize(fs => Math.min(36, fs + 1))} style={{ paddingHorizontal: 8 }}>
+                <TouchableOpacity onPress={increaseFontSize} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>+</Text>
                 </TouchableOpacity>
               </View>
               {/* Line Spacing row */}
               <View style={{ flexDirection: 'row', alignItems: 'center', height: 48 }}>
                 <Text style={{ flex: 1, fontSize: 16, color: '#222', fontWeight: '500' }}>Line Spacing</Text>
-                <TouchableOpacity onPress={() => setLineSpacing(ls => Math.max(1, parseFloat((ls - 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
+                <TouchableOpacity onPress={() => setLineSpacing(Math.max(1.0, parseFloat((lineSpacing - 0.1).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>-</Text>
                 </TouchableOpacity>
-                <Text style={{ fontSize: 16, color: '#222', marginHorizontal: 4 }}>{lineSpacing}</Text>
-                <TouchableOpacity onPress={() => setLineSpacing(ls => Math.min(2, parseFloat((ls + 0.5).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
+                <Text style={{ fontSize: 16, color: '#222', marginHorizontal: 4 }}>{lineSpacing.toFixed(1)}</Text>
+                <TouchableOpacity onPress={() => setLineSpacing(Math.min(3.0, parseFloat((lineSpacing + 0.1).toFixed(1))))} style={{ paddingHorizontal: 8 }}>
                   <Text style={{ fontSize: 20, color: '#9ca3af' }}>+</Text>
                 </TouchableOpacity>
               </View>
@@ -728,7 +927,7 @@ const ReadStory = () => {
         <View className="flex-row items-center gap-3">
           <Text className="text-sm text-gray-900 font-medium">Translation</Text>
           <TouchableOpacity
-            onPress={() => setShowTranslation(!showTranslation)}
+            onPress={toggleTranslation}
             style={{
               width: 44,
               height: 24,

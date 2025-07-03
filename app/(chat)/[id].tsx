@@ -145,6 +145,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [batchTranslating, setBatchTranslating] = useState(false);
   const [chatRoom, setChatRoom] = useState<ChatRoom | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -879,60 +880,76 @@ export default function ChatScreen() {
   };
 
   const translateMessagesInBackground = async (messagesToTranslate: any[], language: string) => {
-    for (const { doc, existingTranslations, existingAllTokens, existingClickableTokens, existingStaticTokens } of messagesToTranslate) {
-      try {
-        console.log(`Generating translation for ${language} from message: ${doc.message}`);
-        const result = await translateAndTokenize(doc.message, language);
-        
-        const translation = result.translation;
-        const allTokens = result.allTokens;
-        const clickableTokens = result.clickableTokens;
-        const staticTokens = result.staticTokens;
-
-        // Update the specific message in the UI
-        setMessages(prev => prev.map(msg => 
-          msg.id === doc.$id 
-            ? { 
-                ...msg, 
-                translation, 
-                tokens: allTokens,
-                clickableTokens,
-                staticTokens
-              } 
-            : msg
-        ));
-
-        // Update the database
-        const updatedTranslations = [...existingTranslations, `${language}:${translation}`];
-        const updatedAllTokens = [...existingAllTokens, `${language}:${JSON.stringify(allTokens)}`];
-        const updatedClickableTokens = [...existingClickableTokens, `${language}:${JSON.stringify(clickableTokens)}`];
-        const updatedStaticTokens = [...existingStaticTokens, `${language}:${JSON.stringify(staticTokens)}`];
-
-        await withRetry(async () => {
-        await databases.updateDocument(
-          APPWRITE_CHAT_DATABASE_ID,
-          APPWRITE_MESSAGE_COLLECTION_ID,
-          doc.$id,
-          {
-            translations: updatedTranslations,
-            all_tokens: updatedAllTokens,
-            clickable_tokens: updatedClickableTokens,
-            static_tokens: updatedStaticTokens
-          }
-        );
-        }, retryConfig.database);
-        
-        console.log(`Successfully added translation for ${language}:`, translation);
-      } catch (error) {
-        console.error('Failed to generate translation:', error);
-        
-        // Update the message with error state
-        setMessages(prev => prev.map(msg => 
-          msg.id === doc.$id 
-            ? { ...msg, translation: 'Translation failed' } 
-            : msg
-        ));
-      }
+    try {
+      setBatchTranslating(true);
+      console.log(`🚀 [BATCH CHAT] Starting batch translation for ${messagesToTranslate.length} messages`);
+      
+      // Import the batch translation utility
+      const { batchTranslateMessages } = await import('@/utils/batchTranslation');
+      
+      // Step 1: Get translations first
+      const translationRequests = messagesToTranslate.map(({ doc }) => ({
+        messageId: doc.$id,
+        text: doc.message,
+        fromLanguage: 'auto',
+        toLanguage: language
+      }));
+      
+      const translationResults = await batchTranslateMessages(translationRequests);
+      console.log(`✅ [BATCH CHAT] Got translation results:`, translationResults.length);
+      
+      // Step 2: Update UI immediately with translations (don't wait for database)
+      setMessages(prev => prev.map(msg => {
+        const result = translationResults.find(r => r.messageId === msg.id);
+        if (result) {
+          return {
+            ...msg,
+            translation: result.translation,
+            tokens: result.allTokens,
+            clickableTokens: result.clickableTokens,
+            staticTokens: result.staticTokens
+          };
+        }
+        return msg;
+      }));
+      
+      console.log(`✅ [BATCH CHAT] Updated UI with translations`);
+      
+      // Step 3: Update database in background
+      const { batchUpdateChatMessages } = await import('@/utils/batchTranslation');
+      const dbUpdates = messagesToTranslate.map((item, idx) => {
+        const result = translationResults[idx];
+        return {
+          messageId: item.doc.$id,
+          databaseId: APPWRITE_CHAT_DATABASE_ID,
+          collectionId: APPWRITE_MESSAGE_COLLECTION_ID,
+          existingTranslations: item.existingTranslations,
+          existingAllTokens: item.existingAllTokens,
+          existingClickableTokens: item.existingClickableTokens,
+          existingStaticTokens: item.existingStaticTokens,
+          language,
+          translation: result.translation,
+          allTokens: result.allTokens,
+          clickableTokens: result.clickableTokens,
+          staticTokens: result.staticTokens
+        };
+      });
+      
+      await batchUpdateChatMessages(dbUpdates);
+      console.log(`✅ [BATCH CHAT] Updated database successfully`);
+      
+    } catch (error) {
+      console.error('❌ [BATCH CHAT] Batch translation failed:', error);
+      
+      // Fallback: update UI to show translation failed for all messages
+      const messageIds = messagesToTranslate.map(({ doc }) => doc.$id);
+      setMessages(prev => prev.map(msg => 
+        messageIds.includes(msg.id)
+          ? { ...msg, translation: 'Translation failed' } 
+          : msg
+      ));
+    } finally {
+      setBatchTranslating(false);
     }
   };
 

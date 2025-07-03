@@ -5,6 +5,7 @@ import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, storage } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
+import { storyCache } from '@/lib/redis';
 import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -111,6 +112,28 @@ const MiniStories = () => {
     return text.replace(/[.!?。！？]*$/, '');
   };
 
+  // Cache invalidation function - call this when stories are created/updated
+  const invalidateStoriesCache = async (languageCode?: string) => {
+    try {
+      const language = languageCode || current_learn;
+      console.log('🔄 [REDIS] Invalidating stories cache for language:', language);
+      
+      if (storyCache.clearStoriesListCache) {
+        await storyCache.clearStoriesListCache(language);
+        console.log('✅ [REDIS] Stories cache cleared for language:', language);
+      }
+      
+      // Force reload of current tab data
+      if (activeTab === 'your' && userId) {
+        setYourLoading(false); // Reset loading state to trigger reload
+      } else if (activeTab === 'explore') {
+        setExploreLoading(false); // Reset loading state to trigger reload
+      }
+    } catch (error) {
+      console.error('Failed to invalidate stories cache:', error);
+    }
+  };
+
   // Fetch current user ID on mount
   useEffect(() => {
     (async () => {
@@ -121,16 +144,39 @@ const MiniStories = () => {
     })();
   }, []);
 
-  // Fetch user's stories when tab is 'your' and userId is available
+  // Enhanced fetch user's stories with Redis caching
   const [yourLoading, setYourLoading] = useState(false);
   useEffect(() => {
     if (activeTab === 'your' && userId && APPWRITE_STORY_COLLECTION_ID && !yourLoading && current_learn) {
       setYourLoading(true);
-      (async () => {
+      
+      const loadUserStoriesWithCaching = async () => {
         try {
+          // Check Redis cache first for stories by language
+          console.log('🔍 [REDIS] Checking cache for user stories in language:', current_learn);
+          const cachedStoriesByLanguage = await storyCache.getStoriesByLanguage(current_learn);
+          
+          if (cachedStoriesByLanguage) {
+            // Filter cached stories for current user and level
+            const filteredUserStories = cachedStoriesByLanguage.filter((story: any) => {
+              const isUserStory = story.creator === userId;
+              const isLevelMatch = selectedLevel === -1 || story.level === selectedLevel;
+              return isUserStory && isLevelMatch;
+            });
+            
+            if (filteredUserStories.length > 0 || cachedStoriesByLanguage.length === 0) {
+              console.log('🚀 [REDIS] User stories loaded from language cache:', filteredUserStories.length);
+              setYourStories(filteredUserStories);
+              setYourLoading(false);
+              return;
+            }
+          }
+
+          // Cache miss - fetch from database
+          console.log('💾 [DB] Loading user stories from database');
           const queries = [
             Query.equal('creator', userId),
-            Query.equal('language', current_learn), // Filter by user's learning language
+            Query.equal('language', current_learn),
             Query.orderDesc('$createdAt'),
           ];
           
@@ -144,25 +190,66 @@ const MiniStories = () => {
             APPWRITE_STORY_COLLECTION_ID,
             queries
           );
-          setYourStories(res.documents || []);
+          
+          const stories = res.documents || [];
+          setYourStories(stories);
+          
+          // Cache stories by language in background
+          // This will help with both explore and user stories caching
+          storyCache.setStoriesByLanguage(current_learn, stories).catch((error: any) => {
+            console.error('Failed to cache stories by language:', error);
+          });
+          
+          console.log('✅ [DB] User stories loaded and cached:', stories.length);
         } catch (err) {
+          console.error('Failed to load user stories:', err);
           setYourStories([]);
         } finally {
           setYourLoading(false);
         }
-      })();
+      };
+      
+      loadUserStoriesWithCaching();
     }
   }, [activeTab, userId, selectedLevel, current_learn]);
 
-  // Fetch public stories for explore tab with pagination and level filter
+  // Enhanced fetch public stories for explore tab with Redis caching
   useEffect(() => {
     if (activeTab === 'explore' && APPWRITE_STORY_COLLECTION_ID && !exploreLoading && current_learn) {
       setExploreLoading(true);
-      (async () => {
+      
+      const loadExploreStoriesWithCaching = async () => {
         try {
+          // Check Redis cache first for stories by language
+          console.log('🔍 [REDIS] Checking cache for explore stories in language:', current_learn);
+          const cachedStoriesByLanguage = await storyCache.getStoriesByLanguage(current_learn);
+          
+          if (cachedStoriesByLanguage) {
+            // Filter cached stories for public stories and level
+            const filteredExploreStories = cachedStoriesByLanguage.filter((story: any) => {
+              const isPublicStory = story.private === false;
+              const isLevelMatch = selectedLevel === -1 || story.level === selectedLevel;
+              return isPublicStory && isLevelMatch;
+            });
+            
+            // Apply pagination to cached results
+            const startIndex = explorePage * 10;
+            const paginatedStories = filteredExploreStories.slice(startIndex, startIndex + 10);
+            
+            if (filteredExploreStories.length > 0 || cachedStoriesByLanguage.length === 0) {
+              console.log('🚀 [REDIS] Explore stories loaded from language cache:', paginatedStories.length);
+              setExploreStories(paginatedStories);
+              setExploreTotal(filteredExploreStories.length);
+              setExploreLoading(false);
+              return;
+            }
+          }
+
+          // Cache miss - fetch from database
+          console.log('💾 [DB] Loading explore stories from database');
           const queries = [
             Query.equal('private', false),
-            Query.equal('language', current_learn), // Filter by user's learning language
+            Query.equal('language', current_learn),
             Query.orderDesc('$createdAt'),
             Query.limit(10),
             Query.offset(explorePage * 10),
@@ -178,15 +265,29 @@ const MiniStories = () => {
             APPWRITE_STORY_COLLECTION_ID,
             queries
           );
-          setExploreStories(res.documents || []);
+          
+          const stories = res.documents || [];
+          setExploreStories(stories);
           setExploreTotal(res.total || 0);
+          
+          // Cache stories by language in background if this is the first page
+          if (explorePage === 0 && stories.length > 0) {
+            storyCache.setStoriesByLanguage(current_learn, stories).catch((error: any) => {
+              console.error('Failed to cache explore stories by language:', error);
+            });
+          }
+          
+          console.log('✅ [DB] Explore stories loaded and cached:', stories.length);
         } catch (err) {
+          console.error('Failed to load explore stories:', err);
           setExploreStories([]);
           setExploreTotal(0);
         } finally {
           setExploreLoading(false);
         }
-      })();
+      };
+      
+      loadExploreStoriesWithCaching();
     }
   }, [activeTab, explorePage, selectedLevel, current_learn]);
 

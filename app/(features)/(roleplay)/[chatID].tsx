@@ -277,6 +277,7 @@ export default function RolePlayChat() {
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [loadingRoleplay, setLoadingRoleplay] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
+  const [batchTranslating, setBatchTranslating] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -1340,86 +1341,103 @@ Your response:`;
   };
 
   const translateMessagesInBackground = async (messagesToTranslate: any[], language: string) => {
-    if (!scenario) return;
+    if (!scenario || messagesToTranslate.length === 0) return;
 
-    for (const { doc, existingTranslations, existingAllTokens, existingClickableTokens, existingStaticTokens, existingAudioIDs } of messagesToTranslate) {
-      try {
-        console.log(`Generating translation for ${language} from message: ${doc.message}`);
-        
-        // Simplified approach: translate the original message to the target language
-        // This is similar to how translate.tsx handles it
-        const result = await translateAndTokenize(doc.message, 'auto', language);
-        
-        const translation = result.translation;
-        const allTokens = result.allTokens;
-        const clickableTokens = result.clickableTokens;
-        const staticTokens = result.staticTokens;
-
-        // Generate audio for this language if not exists
-        let audioID = null;
+    try {
+      setBatchTranslating(true);
+      console.log(`🚀 [BATCH ROLEPLAY] Starting batch translation for ${messagesToTranslate.length} messages`);
+      
+      // Import the batch translation utilities
+      const { batchTranslateMessages, batchGenerateAudio, batchUpdateChatMessages } = await import('@/utils/batchTranslation');
+      
+      // Step 1: Get translations first
+      const translationRequests = messagesToTranslate.map(({ doc }) => ({
+        messageId: doc.$id,
+        text: doc.message,
+        fromLanguage: 'auto',
+        toLanguage: language
+      }));
+      
+      const translationResults = await batchTranslateMessages(translationRequests);
+      console.log(`✅ [BATCH ROLEPLAY] Got translation results:`, translationResults.length);
+      
+      // Step 2: Generate audio for translations
+      const audioRequests = translationResults.map((result, idx) => {
+        const doc = messagesToTranslate[idx].doc;
         const isUserMessage = doc.sender_role === 'user';
         const voiceName = isUserMessage ? scenario.your_voice : scenario.bot_voice;
+
+        return {
+          messageId: result.messageId,
+          text: result.translation,
+          language,
+          voiceName,
+          bucketId: APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID!
+        };
+      });
+
+      const audioResults = await batchGenerateAudio(audioRequests);
+      console.log(`✅ [BATCH ROLEPLAY] Generated audio for ${audioResults.length} messages`);
+      
+      // Step 3: Update UI immediately with translations and audio (don't wait for database)
+      setMessages(prev => prev.map(msg => {
+        const translationResult = translationResults.find(r => r.messageId === msg.id);
+        const audioResult = audioResults.find(r => r.messageId === msg.id);
         
-        // Use the translation for TTS (the text in the target language)
-        const textForAudio = translation;
-        
-        try {
-          audioID = await generateTTSAudio(textForAudio, voiceName, language);
-          console.log(`Generated TTS audio for ${language}:`, audioID);
-        } catch (audioError) {
-          console.error('Failed to generate audio:', audioError);
+        if (translationResult) {
+          const audioArray = audioResult?.audioID ? [`${language}:${audioResult.audioID}`] : [];
+          return {
+            ...msg,
+            translation: translationResult.translation,
+            tokens: translationResult.allTokens,
+            clickableTokens: translationResult.clickableTokens,
+            staticTokens: translationResult.staticTokens,
+            audioID: audioArray.length > 0 ? audioArray : msg.audioID
+          };
         }
+        return msg;
+      }));
+      
+      console.log(`✅ [BATCH ROLEPLAY] Updated UI with translations and audio`);
+      
+      // Step 4: Update database in background
+      const dbUpdates = messagesToTranslate.map((item, idx) => {
+        const translationResult = translationResults[idx];
+        const audioResult = audioResults[idx];
 
-        // Update the specific message in the UI
-        const audioArray = audioID ? [`${language}:${audioID}`] : [];
-        setMessages(prev => prev.map(msg => 
-          msg.id === doc.$id 
-            ? { 
-                ...msg, 
-                translation, 
-                tokens: allTokens,
-                clickableTokens,
-                staticTokens,
-                audioID: audioArray
-              } 
-            : msg
-        ));
+        return {
+          messageId: item.doc.$id,
+          databaseId: APPWRITE_RESOURCE_DATABASE_ID!,
+          collectionId: APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
+          existingTranslations: item.existingTranslations,
+          existingAllTokens: item.existingAllTokens,
+          existingClickableTokens: item.existingClickableTokens,
+          existingStaticTokens: item.existingStaticTokens,
+          existingAudioIDs: item.existingAudioIDs,
+          language,
+          translation: translationResult.translation,
+          allTokens: translationResult.allTokens,
+          clickableTokens: translationResult.clickableTokens,
+          staticTokens: translationResult.staticTokens,
+          audioID: audioResult.audioID
+        };
+      });
 
-        // Update the database
-        const updatedTranslations = [...existingTranslations, `${language}:${translation}`];
-        const updatedAllTokens = [...existingAllTokens, `${language}:${JSON.stringify(allTokens)}`];
-        const updatedClickableTokens = [...existingClickableTokens, `${language}:${JSON.stringify(clickableTokens)}`];
-        const updatedStaticTokens = [...existingStaticTokens, `${language}:${JSON.stringify(staticTokens)}`];
-        const updatedAudioIDs = audioID ? [...existingAudioIDs, `${language}:${audioID}`] : existingAudioIDs;
-
-        await withRetry(async () => {
-          if (APPWRITE_RESOURCE_DATABASE_ID && APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID) {
-            await databases.updateDocument(
-              APPWRITE_RESOURCE_DATABASE_ID,
-              APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
-              doc.$id,
-              {
-                translations: updatedTranslations,
-                all_tokens: updatedAllTokens,
-                clickable_tokens: updatedClickableTokens,
-                static_tokens: updatedStaticTokens,
-                audioID: updatedAudioIDs
-              }
-            );
-          }
-        }, retryConfig.database);
-        
-        console.log(`Successfully added translation and audio for ${language}:`, translation);
-      } catch (error) {
-        console.error('Failed to generate translation:', error);
-        
-        // Update the message with error state
-        setMessages(prev => prev.map(msg => 
-          msg.id === doc.$id 
-            ? { ...msg, translation: 'Translation failed' } 
-            : msg
-        ));
-      }
+      await batchUpdateChatMessages(dbUpdates);
+      console.log(`✅ [BATCH ROLEPLAY] Updated database successfully`);
+      
+    } catch (error) {
+      console.error('❌ [BATCH ROLEPLAY] Batch translation failed:', error);
+      
+      // Fallback: update UI to show translation failed for all messages
+      const messageIds = messagesToTranslate.map(({ doc }) => doc.$id);
+      setMessages(prev => prev.map(msg => 
+        messageIds.includes(msg.id)
+          ? { ...msg, translation: 'Translation failed' } 
+          : msg
+      ));
+    } finally {
+      setBatchTranslating(false);
     }
   };
 
