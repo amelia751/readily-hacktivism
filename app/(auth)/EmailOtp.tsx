@@ -1,8 +1,8 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { ensureUserProfile, getCurrentUser, startEmailOtp, updateUserName, verifyEmailOtp } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Keyboard, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
-
+import { Image, Keyboard, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 
 export default function EmailOtpScreen() {
  const [step, setStep] = useState<'email' | 'otp' | 'name'>('email');
@@ -15,6 +15,16 @@ export default function EmailOtpScreen() {
  const [loading, setLoading] = useState(false);
  const [phrase, setPhrase] = useState<string | undefined>(undefined);
  const router = useRouter();
+ const [showAlert, setShowAlert] = useState(false);
+ const [alertConfig, setAlertConfig] = useState<{
+   title: string;
+   text: string;
+   type: 'info' | 'success' | 'warning' | 'error';
+ }>({
+   title: '',
+   text: '',
+   type: 'info'
+ });
 
  // Step 1: Send OTP
  const handleSendOtp = async () => {
@@ -26,7 +36,12 @@ export default function EmailOtpScreen() {
      setPhrase(result.phrase);
      setStep('otp');
    } catch (error) {
-     Alert.alert('Error', 'Failed to send verification code.');
+     setAlertConfig({
+       title: 'Verification Failed',
+       text: 'Failed to send verification code.',
+       type: 'error'
+     });
+     setShowAlert(true);
    } finally {
      setLoading(false);
    }
@@ -46,7 +61,12 @@ export default function EmailOtpScreen() {
        setStep('name');
      }
    } catch (error) {
-     Alert.alert('Error', 'Invalid verification code.');
+     setAlertConfig({
+       title: 'Invalid Code',
+       text: 'Invalid verification code.',
+       type: 'error'
+     });
+     setShowAlert(true);
    } finally {
      setLoading(false);
    }
@@ -66,10 +86,20 @@ export default function EmailOtpScreen() {
          return;
        }
      }
-     Alert.alert('Success', 'Account created!');
+     setAlertConfig({
+       title: 'Success',
+       text: 'Account created!',
+       type: 'success'
+     });
+     setShowAlert(true);
      router.replace('/'); // Go to home or main screen
    } catch (error) {
-     Alert.alert('Error', 'Failed to save name.');
+     setAlertConfig({
+       title: 'Error',
+       text: 'Failed to save name.',
+       type: 'error'
+     });
+     setShowAlert(true);
    } finally {
      setLoading(false);
    }
@@ -207,6 +237,13 @@ export default function EmailOtpScreen() {
        By continuing, you confirm that you understand and agree to our{' '}
        <Text className="text-indigo-500 underline">terms and conditions</Text>.
      </Text>
+     <CustomAlert
+       visible={showAlert}
+       onClose={() => setShowAlert(false)}
+       title={alertConfig.title}
+       text={alertConfig.text}
+       type={alertConfig.type}
+     />
    </KeyboardAvoidingView>
  );
 }

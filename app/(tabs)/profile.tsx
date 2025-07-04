@@ -1,3 +1,4 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { avatarMap } from '@/constants/preloadedAvatars';
 import useRevenueCat from '@/hooks/useRevenueCat';
 import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
@@ -14,6 +15,16 @@ export default function ProfileScreen() {
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   const invalidateUserCaches = useInvalidateUserCaches();
   const { isPremiumMember, customerInfo, isLoaded, cancelSubscriptionSandbox } = useRevenueCat();
@@ -131,10 +142,22 @@ export default function ProfileScreen() {
       
       // Navigate to sign in screen
       router.replace('/(auth)/signIn');
+      setAlertConfig({
+        title: 'Success',
+        text: 'Successfully signed out',
+        type: 'success'
+      });
+      setShowAlert(true);
     } catch (err) {
       console.error('Sign out error:', err);
       // Optionally show error
       setSigningOut(false);
+      setAlertConfig({
+        title: 'Error',
+        text: 'Failed to sign out',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -245,6 +268,14 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
       {/* Friends and Note sections removed as requested */}
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </SafeAreaView>
   );
 }

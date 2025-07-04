@@ -1,7 +1,7 @@
+import SmartDictionary, { SmartDictionaryRef } from '@/components/smartDictionary';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import SmartDictionary, { SmartDictionaryRef } from '../components/smartDictionary';
 import {
   CalculatedTokenData,
   getTokenData,

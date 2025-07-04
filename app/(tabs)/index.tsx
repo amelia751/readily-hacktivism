@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Dimensions, Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
@@ -71,33 +71,9 @@ export default function HomeScreen() {
  }
 
 
- const openBoltWebsite = () => {
-   Linking.openURL('https://bolt.new/');
- };
-
-
  return (
    <SafeAreaView className="flex-1 bg-white">
 
-     {/* Bolt Badge */}
-     {/* <TouchableOpacity
-       className="absolute top-16 right-4 z-50"
-       onPress={openBoltWebsite}
-       style={{
-         shadowColor: '#000',
-         shadowOffset: { width: 0, height: 2 },
-         shadowOpacity: 0.1,
-         shadowRadius: 4,
-         elevation: 5,
-       }}
-     >
-       <Image
-         source={require('../../assets/icons/bolt-black.png')}
-         style={{ width: 40, height: 40 }}
-         resizeMode="contain"
-       />
-     </TouchableOpacity> */}
-     
      <PrimaryHeader />
      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
        {/* Daily Lesson Card */}

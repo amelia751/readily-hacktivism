@@ -1,8 +1,10 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
+import { databases } from '@/lib/appwrite';
 import { useAddCourse, useUser, useUserCourses } from '@/lib/queries';
 import { t } from 'i18next';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Modal, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Modal, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const LEVELS = [
   "A1: I'm new to the language.",
@@ -26,6 +28,18 @@ export default function AddCourseModal({
   const [learnLang, setLearnLang] = useState('');
   const [level, setLevel] = useState('');
   const [availableLanguages, setAvailableLanguages] = useState(LEARN_LANGUAGES);
+  const [courseName, setCourseName] = useState('');
+  const [courseDescription, setCourseDescription] = useState('');
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   // React Query hooks
   const { data: user, isLoading: userLoading } = useUser();
@@ -71,6 +85,45 @@ export default function AddCourseModal({
       onClose();
     } catch (err: any) {
       Alert.alert('Error', err.message || 'Failed to save course');
+    }
+  };
+
+  const handleSave = async () => {
+    if (!courseName.trim() || !courseDescription.trim()) {
+      setAlertConfig({
+        title: 'Missing Information',
+        text: 'Please fill in all required fields.',
+        type: 'error'
+      });
+      setShowAlert(true);
+      return;
+    }
+
+    try {
+      await databases.createDocument(
+        process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!,
+        'courses',
+        'unique()',
+        {
+          name: courseName,
+          description: courseDescription,
+          userId: user?.id,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }
+      );
+
+      setCourseName('');
+      setCourseDescription('');
+      onCourseAdded?.();
+      onClose();
+    } catch (err: any) {
+      setAlertConfig({
+        title: 'Error',
+        text: err.message || 'Failed to save course',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -165,5 +218,66 @@ export default function AddCourseModal({
     );
   }
 
-  return null;
+  return (
+    <>
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={visible}
+        onRequestClose={onClose}
+      >
+        <View className="flex-1 justify-center items-center bg-black/50">
+          <View className="bg-white p-6 rounded-2xl w-11/12 max-w-md">
+            <Text className="text-2xl font-bold mb-4 text-gray-900">Add New Course</Text>
+            
+            <View className="mb-4">
+              <Text className="text-sm font-medium text-gray-700 mb-1">Course Name</Text>
+              <TextInput
+                className="border border-gray-300 rounded-lg px-4 py-2"
+                value={courseName}
+                onChangeText={setCourseName}
+                placeholder="Enter course name"
+              />
+            </View>
+            
+            <View className="mb-6">
+              <Text className="text-sm font-medium text-gray-700 mb-1">Description</Text>
+              <TextInput
+                className="border border-gray-300 rounded-lg px-4 py-2"
+                value={courseDescription}
+                onChangeText={setCourseDescription}
+                placeholder="Enter course description"
+                multiline
+                numberOfLines={3}
+              />
+            </View>
+            
+            <View className="flex-row justify-end gap-3">
+              <TouchableOpacity
+                onPress={onClose}
+                className="px-4 py-2 rounded-lg bg-gray-100"
+              >
+                <Text className="text-gray-700 font-medium">Cancel</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                onPress={handleSave}
+                className="px-4 py-2 rounded-lg bg-indigo-600"
+              >
+                <Text className="text-white font-medium">Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
+    </>
+  );
 }

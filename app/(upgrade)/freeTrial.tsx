@@ -1,15 +1,26 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import useRevenueCat from '@/hooks/useRevenueCat';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from 'react-native';
 
 export default function FreeTrial() {
   const router = useRouter();
   const [step, setStep] = useState(0); // 0: plan select, 1: info/confirmation
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual'); // Default to annual
   const [loading, setLoading] = useState(false);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
   
   const { 
     currentOffering, 
@@ -28,11 +39,13 @@ export default function FreeTrial() {
   // If user is already premium, redirect them
   React.useEffect(() => {
     if (isPremiumMember && isLoaded) {
-      Alert.alert(
-        'Already Premium',
-        'You already have an active subscription!',
-        [{ text: 'Continue', onPress: () => router.push('/') }]
-      );
+      setAlertConfig({
+        title: 'Already Premium',
+        text: 'You already have an active subscription!',
+        type: 'info'
+      });
+      setShowAlert(true);
+      router.push('/');
     }
   }, [isPremiumMember, isLoaded]);
 
@@ -93,20 +106,35 @@ export default function FreeTrial() {
 
   const handleStartTrial = async () => {
     if (!isLoaded || !currentOffering) {
-      Alert.alert('Error', 'Please wait for offers to load');
+      setAlertConfig({
+        title: 'Error',
+        text: 'Please wait for offers to load',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
     const pricingInfo = getPricingInfo();
     if (!pricingInfo) {
-      Alert.alert('Error', 'Subscription plans are not available');
+      setAlertConfig({
+        title: 'Error',
+        text: 'Subscription plans are not available',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
     const packageToPurchase = pricingInfo[selectedPlan].package;
     
     if (!packageToPurchase) {
-      Alert.alert('Error', 'Selected plan is not available');
+      setAlertConfig({
+        title: 'Error',
+        text: 'Selected plan is not available',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
@@ -115,35 +143,39 @@ export default function FreeTrial() {
     try {
       const purchaserInfo = await purchasePackage(packageToPurchase);
       
-      // Check if the purchase was successful
       if (purchaserInfo.customerInfo.entitlements.active["Premium Subscription"]) {
-        Alert.alert(
-          'Trial Started!', 
-          'Your 7-day free trial is now active. Enjoy unlimited access to all features!',
-          [{ text: 'Get Started', onPress: () => router.push('/') }]
-        );
+        setAlertConfig({
+          title: 'Trial Started!',
+          text: 'Your 7-day free trial is now active. Enjoy unlimited access to all features!',
+          type: 'success'
+        });
+        setShowAlert(true);
+        router.push('/');
       } else {
-        Alert.alert('Error', 'Trial started but subscription not activated. Please contact support.');
+        setAlertConfig({
+          title: 'Error',
+          text: 'Trial started but subscription not activated. Please contact support.',
+          type: 'error'
+        });
+        setShowAlert(true);
       }
     } catch (error: any) {
-      // Handle user cancellation gracefully
       if (error.userCancelled) {
         console.log('👤 User cancelled trial');
         return;
       }
       
-      // Handle specific error types
       let errorMessage = 'Unable to start trial. Please try again.';
       
       if (error.code) {
         switch (error.code) {
-          case 2: // User cancelled
+          case 2:
             console.log('👤 User cancelled trial (error code 2)');
             return;
-          case 6: // Product not available
+          case 6:
             errorMessage = 'This trial is not available in your region.';
             break;
-          case 7: // Purchase not allowed
+          case 7:
             errorMessage = 'Purchases are not allowed on this device.';
             break;
           default:
@@ -151,7 +183,12 @@ export default function FreeTrial() {
         }
       }
       
-      Alert.alert('Trial Failed', errorMessage);
+      setAlertConfig({
+        title: 'Trial Failed',
+        text: errorMessage,
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setLoading(false);
     }
@@ -164,19 +201,28 @@ export default function FreeTrial() {
       const purchaserInfo = await restorePurchases();
       
       if (Object.keys(purchaserInfo.entitlements.active).length > 0) {
-        Alert.alert(
-          'Success', 
-          'Your purchases have been restored!',
-          [{ text: 'Continue', onPress: () => router.push('/') }]
-        );
+        setAlertConfig({
+          title: 'Success',
+          text: 'Your purchases have been restored!',
+          type: 'success'
+        });
+        setShowAlert(true);
+        router.push('/');
       } else {
-        Alert.alert('No Subscriptions', 'No active subscriptions found to restore.');
+        setAlertConfig({
+          title: 'No Subscriptions',
+          text: 'No active subscriptions found to restore.',
+          type: 'warning'
+        });
+        setShowAlert(true);
       }
     } catch (error: any) {
-      Alert.alert(
-        'Restore Failed',
-        error.message || 'Unable to restore purchases. Please try again.'
-      );
+      setAlertConfig({
+        title: 'Restore Failed',
+        text: error.message || 'Unable to restore purchases. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setLoading(false);
     }
@@ -402,6 +448,14 @@ export default function FreeTrial() {
           </View>
         )}
       </View>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </View>
   );
 } 

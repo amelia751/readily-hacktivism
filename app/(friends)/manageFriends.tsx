@@ -1,3 +1,4 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { avatarMap } from '@/constants/preloadedAvatars';
 import { account, databases, ID, Query } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
@@ -53,6 +54,10 @@ interface FriendDocument {
   status?: 'online' | 'offline';
 }
 
+interface FriendError extends Error {
+  message: string;
+}
+
 export default function FriendsScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'friends' | 'pending' | 'requests'>('friends');
@@ -68,6 +73,16 @@ export default function FriendsScreen() {
   const [currentUserDoc, setCurrentUserDoc] = useState<FriendDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
@@ -75,8 +90,6 @@ export default function FriendsScreen() {
   useEffect(() => {
     initializeFriendsSystem();
   }, []);
-
-
 
   useEffect(() => {
     Animated.parallel([
@@ -102,8 +115,8 @@ export default function FriendsScreen() {
       if (!APPWRITE_USER_DATABASE_ID || !APPWRITE_FRIEND_COLLECTION_ID || !APPWRITE_PROFILE_COLLECTION_ID) {
         const missingVars = [];
         if (!APPWRITE_USER_DATABASE_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID');
-            if (!APPWRITE_FRIEND_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID');
-    if (!APPWRITE_PROFILE_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID');
+        if (!APPWRITE_FRIEND_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID');
+        if (!APPWRITE_PROFILE_COLLECTION_ID) missingVars.push('EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID');
         
         throw new Error(`Missing environment variables: ${missingVars.join(', ')}`);
       }
@@ -247,78 +260,134 @@ export default function FriendsScreen() {
     }
   };
 
+  const checkIfFriends = async (userId: string, targetId: string): Promise<boolean> => {
+    const userDoc = await databases.getDocument(
+      APPWRITE_USER_DATABASE_ID!,
+      APPWRITE_FRIEND_COLLECTION_ID!,
+      userId
+    );
+    return userDoc.friends?.includes(targetId) || false;
+  };
+
+  const checkIfRequestSent = async (userId: string, targetId: string): Promise<boolean> => {
+    const userDoc = await databases.getDocument(
+      APPWRITE_USER_DATABASE_ID!,
+      APPWRITE_FRIEND_COLLECTION_ID!,
+      userId
+    );
+    return userDoc.request?.includes(targetId) || false;
+  };
+
+  const checkIfRequestPending = async (userId: string, targetId: string): Promise<boolean> => {
+    const userDoc = await databases.getDocument(
+      APPWRITE_USER_DATABASE_ID!,
+      APPWRITE_FRIEND_COLLECTION_ID!,
+      userId
+    );
+    return userDoc.pending?.includes(targetId) || false;
+  };
+
+  const refreshFriends = async () => {
+    if (currentUserDoc) {
+      await loadFriendsData(currentUserDoc);
+    }
+  };
+
   const sendFriendRequest = async (username: string) => {
+    if (!username.trim()) {
+      setAlertConfig({
+        title: 'Invalid Username',
+        text: 'Please enter a valid username',
+        type: 'warning'
+      });
+      setShowAlert(true);
+      return;
+    }
+
     try {
-      if (!currentUser || !currentUserDoc) {
-        Alert.alert('Error', 'User not logged in');
+      const user = await account.get();
+      if (!user) {
+        setAlertConfig({
+          title: 'Authentication Required',
+          text: 'Please log in to manage friends',
+          type: 'error'
+        });
+        setShowAlert(true);
         return;
       }
 
-      // Find the target user
       const targetUser = await findUserByUsername(username);
       if (!targetUser) {
-        Alert.alert('User Not Found', `No user found with username "${username}"`);
+        setAlertConfig({
+          title: 'User Not Found',
+          text: `No user found with username "${username}"`,
+          type: 'error'
+        });
+        setShowAlert(true);
         return;
       }
 
-      if (targetUser.id === currentUser.$id) {
-        Alert.alert('Error', "You can't send a friend request to yourself");
+      if (targetUser.$id === user.$id) {
+        setAlertConfig({
+          title: 'Invalid Request',
+          text: "You can't send a friend request to yourself",
+          type: 'warning'
+        });
+        setShowAlert(true);
         return;
       }
 
-      // Check if already friends
-      if (currentUserDoc.friends.includes(targetUser.id)) {
-        Alert.alert('Already Friends', `You are already friends with @${targetUser.username}`);
+      const areFriends = await checkIfFriends(user.$id, targetUser.$id);
+      if (areFriends) {
+        setAlertConfig({
+          title: 'Already Friends',
+          text: `You are already friends with @${targetUser.username}`,
+          type: 'info'
+        });
+        setShowAlert(true);
         return;
       }
 
-      // Check if request already sent
-      if (currentUserDoc.request.includes(targetUser.id)) {
-        Alert.alert('Request Already Sent', `You have already sent a friend request to @${targetUser.username}`);
+      const requestSent = await checkIfRequestSent(user.$id, targetUser.$id);
+      if (requestSent) {
+        setAlertConfig({
+          title: 'Request Already Sent',
+          text: `You have already sent a friend request to @${targetUser.username}`,
+          type: 'info'
+        });
+        setShowAlert(true);
         return;
       }
 
-      // Check if there's a pending request from them
-      if (currentUserDoc.pending.includes(targetUser.id)) {
-        Alert.alert('Pending Request', `@${targetUser.username} has already sent you a friend request. Check your pending requests.`);
+      const pendingRequest = await checkIfRequestPending(user.$id, targetUser.$id);
+      if (pendingRequest) {
+        setAlertConfig({
+          title: 'Pending Request',
+          text: `@${targetUser.username} has already sent you a friend request. Check your pending requests.`,
+          type: 'info'
+        });
+        setShowAlert(true);
         return;
       }
 
-      // Update current user's request array
-      const updatedCurrentUserRequests = [...currentUserDoc.request, targetUser.id];
-      await databases.updateDocument(
-        APPWRITE_USER_DATABASE_ID!,
-        APPWRITE_FRIEND_COLLECTION_ID!,
-        currentUser.$id,
-        { request: updatedCurrentUserRequests }
-      );
-
-      // Update target user's pending array
-      const updatedTargetUserPending = [...targetUser.pending, currentUser.$id];
-      await databases.updateDocument(
-        APPWRITE_USER_DATABASE_ID!,
-        APPWRITE_FRIEND_COLLECTION_ID!,
-        targetUser.id,
-        { pending: updatedTargetUserPending }
-      );
-
-      // Update local state
-      setCurrentUserDoc(prev => prev ? { ...prev, request: updatedCurrentUserRequests } : null);
-      setSentRequests(prev => [...prev, {
-        id: targetUser.id,
-        username: targetUser.username,
-        name: targetUser.name,
-        avatar: targetUser.avatar,
-        sentAt: 'just now',
-        type: 'outgoing'
-      }]);
-
-      Alert.alert('Success', `Friend request sent to @${targetUser.username}`);
+      await sendFriendRequest(username);
+      setAlertConfig({
+        title: 'Request Sent',
+        text: `Friend request sent to @${targetUser.username}`,
+        type: 'success'
+      });
+      setShowAlert(true);
       setAddFriendInput('');
       setShowAddFriendModal(false);
-
-    } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to send friend request');
+      refreshFriends();
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send friend request';
+      setAlertConfig({
+        title: 'Request Failed',
+        text: errorMessage,
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -418,10 +487,20 @@ export default function FriendsScreen() {
         // Don't fail the friend request acceptance if room creation fails
       }
 
-      Alert.alert('Success', `You are now friends with @${senderDoc.username}`);
+      setAlertConfig({
+        title: 'Request Accepted',
+        text: `You are now friends with @${senderDoc.username}`,
+        type: 'success'
+      });
+      setShowAlert(true);
 
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to accept friend request');
+      setAlertConfig({
+        title: 'Accept Failed',
+        text: error.message || 'Failed to accept friend request',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -458,7 +537,12 @@ export default function FriendsScreen() {
       setPendingRequests(prev => prev.filter(req => req.id !== senderId));
 
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to reject friend request');
+      setAlertConfig({
+        title: 'Reject Failed',
+        text: error.message || 'Failed to reject friend request',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -495,7 +579,12 @@ export default function FriendsScreen() {
       setSentRequests(prev => prev.filter(req => req.id !== receiverId));
 
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to cancel friend request');
+      setAlertConfig({
+        title: 'Cancel Failed',
+        text: error.message || 'Failed to cancel friend request',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -534,7 +623,12 @@ export default function FriendsScreen() {
       setSelectedFriend(null);
 
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to remove friend');
+      setAlertConfig({
+        title: 'Remove Failed',
+        text: error.message || 'Failed to remove friend',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -919,6 +1013,14 @@ export default function FriendsScreen() {
 
       {renderUnfriendModal()}
       {renderAddFriendModal()}
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </SafeAreaView>
   );
 }

@@ -1,6 +1,5 @@
-import LottieView from 'lottie-react-native';
-import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Text, View } from 'react-native';
 
 type LoadingStage = 
   | 'preparing'
@@ -9,37 +8,37 @@ type LoadingStage =
   | 'finalizing'
   | 'complete';
 
-const LOADING_STAGES = {
+const LOADING_STAGES: {
+  [key in LoadingStage]: {
+    title: string;
+    description: string;
+  };
+} = {
   preparing: {
-    title: 'Preparing Your Story',
-    description: 'Setting up the creative environment...',
-    duration: 3000,
+    title: 'Preparing Story',
+    description: 'Getting everything ready...',
   },
   generating: {
-    title: 'Generating Content',
-    description: 'Crafting your unique story...',
-    duration: 5000,
+    title: 'Generating Story',
+    description: 'Creating a unique story for you...',
   },
   processing: {
     title: 'Processing Content',
-    description: 'Breaking down sentences and adding translations...',
-    duration: 8000,
+    description: 'Making sure everything is perfect...',
   },
   finalizing: {
-    title: 'Adding Audio',
-    description: 'Creating voice narration for your story...',
-    duration: 5000,
+    title: 'Almost Done',
+    description: 'Adding final touches...',
   },
   complete: {
     title: 'Story Ready!',
-    description: 'Your personalized story is ready to explore.',
-    duration: 1000,
+    description: 'Your story is ready to read.',
   },
 };
 
 interface LoadingScreenProps {
-  currentStage: LoadingStage;
-  onStageComplete?: (stage: LoadingStage) => void;
+  currentStage?: LoadingStage;
+  onStageComplete?: () => void;
   autoProgress?: boolean;
 }
 
@@ -49,6 +48,7 @@ export default function LoadingScreen({
   autoProgress = true 
 }: LoadingScreenProps) {
   const [stage, setStage] = useState<LoadingStage>(currentStage);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
   
   // Stage progression logic
   const stages: LoadingStage[] = ['preparing', 'generating', 'processing', 'finalizing', 'complete'];
@@ -61,46 +61,56 @@ export default function LoadingScreen({
     const stageConfig = LOADING_STAGES[stage];
     let stageTimeout: ReturnType<typeof setTimeout>;
 
-    // Move to next stage
-    stageTimeout = setTimeout(() => {
-      const nextIndex = currentStageIndex + 1;
-      if (nextIndex < stages.length) {
-        setStage(stages[nextIndex]);
-      }
-      
-      if (onStageComplete) {
-        onStageComplete(stage);
-      }
-    }, stageConfig.duration);
+    if (stage !== 'complete') {
+      stageTimeout = setTimeout(() => {
+        // Fade out current stage
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }).start(() => {
+          // Move to next stage
+          const nextStage = stages[currentStageIndex + 1];
+          setStage(nextStage);
+          
+          // Notify parent of stage completion
+          if (onStageComplete) {
+            onStageComplete();
+          }
+
+          // Fade in new stage
+          Animated.timing(fadeAnim, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }).start();
+        });
+      }, 2000); // Each stage lasts 2 seconds
+    }
 
     return () => {
-      clearTimeout(stageTimeout);
+      if (stageTimeout) clearTimeout(stageTimeout);
     };
-  }, [stage, autoProgress, currentStageIndex, onStageComplete]);
+  }, [stage, autoProgress]);
 
   const stageConfig = LOADING_STAGES[stage];
 
   return (
     <View className="flex-1 bg-white justify-center items-center px-8">
-      {/* Main Loading Animation */}
+      {/* Loading Indicator */}
       <View className="mb-8">
-        <LottieView
-          source={require('@/assets/lottie/shopping-fun.json')}
-          autoPlay
-          loop
-          style={{ width: 200, height: 200 }}
-        />
+        <ActivityIndicator size="large" color="#4f46e5" />
       </View>
 
       {/* Stage Information */}
-      <View className="items-center">
+      <Animated.View className="items-center" style={{ opacity: fadeAnim }}>
         <Text className="text-2xl font-bold text-gray-800 mb-2 text-center">
           {stageConfig.title}
         </Text>
         <Text className="text-base text-gray-600 text-center max-w-xs">
           {stageConfig.description}
         </Text>
-      </View>
+      </Animated.View>
     </View>
   );
 }

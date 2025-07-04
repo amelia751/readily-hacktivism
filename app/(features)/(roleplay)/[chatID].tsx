@@ -4,8 +4,9 @@ import { CourseToggle } from '@/components/courseToggle';
 import LoadingRoleplay from '@/components/loading/loadingRoleplay';
 import WordModal from '@/components/WordModal';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
-import { account, client, databases, fetchWithJwt, Query, RealtimeResponseEvent, restoreConsoleLogging, storage, suppressAppwriteErrors } from '@/lib/appwrite';
+import { account, client, databases, fetchWithJwt, getDictionaryEntries, Query, RealtimeResponseEvent, restoreConsoleLogging, storage, suppressAppwriteErrors } from '@/lib/appwrite';
 import { useCourse } from '@/lib/queries';
+import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
@@ -93,9 +94,18 @@ async function translateAndTokenize(message: string, fromLanguage: string, toLan
   return withRetry(async () => {
     const prompt = `You are a multilingual expert language assistant. 
 
+CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${toLanguage} language. Do NOT translate to any other language, even if the message is short or unclear. If the target language is Chinese (zh-CN), translate ONLY to Chinese. If the target language is English (en), translate ONLY to English. Never deviate from the specified target language.
+
 Given the following message in ${fromLanguage}, please perform these 4 tasks:
 
-1. TRANSLATE the message into ${toLanguage} language (natural, conversational, appropriate for roleplay chat)
+1. TRANSLATE the message into ${toLanguage} language ONLY (natural, conversational, appropriate for roleplay chat)
+   - IMPORTANT: If ${toLanguage} is "zh-CN" or contains "Chinese", translate ONLY to Chinese
+   - IMPORTANT: If ${toLanguage} is "en" or contains "English", translate ONLY to English  
+   - IMPORTANT: If ${toLanguage} is "es" or contains "Spanish", translate ONLY to Spanish
+   - IMPORTANT: If ${toLanguage} is "fr" or contains "French", translate ONLY to French
+   - IMPORTANT: If ${toLanguage} is "ja" or contains "Japanese", translate ONLY to Japanese
+   - IMPORTANT: If ${toLanguage} is "ko" or contains "Korean", translate ONLY to Korean
+   - Never translate to a different language than specified
 
 2. TOKENIZE the TRANSLATED sentence into the most natural language learning units:
    - For Chinese (zh-CN): Split into characters and meaningful units like ["我", "每天", "吃", "一个", "苹果", "！"]
@@ -125,7 +135,8 @@ Return ONLY a JSON object in this exact format:
 
 Original message: "${message}"
 From language: ${fromLanguage}
-To language: ${toLanguage}`;
+To language: ${toLanguage}
+REMINDER: Translate ONLY to ${toLanguage}, no other language allowed.`;
 
     const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
@@ -284,9 +295,17 @@ export default function RolePlayChat() {
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
   
-  // Audio playback state
+  // 🚀 OPTIMIZATION 1: Message Pagination State
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
+  const [oldestMessageId, setOldestMessageId] = useState<string | null>(null);
+  const INITIAL_MESSAGE_LOAD = 25;
+  const MESSAGE_BATCH_SIZE = 20;
+  
+  // 🚀 OPTIMIZATION 3: Audio On-Demand Loading State
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [audioUris, setAudioUris] = useState<{ [key: string]: string }>({});
+  const [audioLoading, setAudioLoading] = useState<{ [key: string]: boolean }>({});
   const player = useAudioPlayer();
   const status = useAudioPlayerStatus(player);
   
@@ -614,6 +633,7 @@ export default function RolePlayChat() {
     return translation ? translation.substring(languageCode.length + 1) : '';
   };
 
+  // 🚀 OPTIMIZATION 2: Parallel Scenario + Message Loading with Pagination
   const loadScenarioAndMessages = async () => {
     try {
       setLoading(true);
@@ -627,84 +647,56 @@ export default function RolePlayChat() {
       const user = await account.get();
       setCurrentUserId(user.$id);
 
-      // Load scenario
-      const scenarioResponse = await databases.getDocument(
-        APPWRITE_RESOURCE_DATABASE_ID,
-        APPWRITE_ROLEPLAY_COLLECTION_ID,
-        chatID as string
-      );
-
-      setScenario(scenarioResponse as unknown as RoleplayScenario);
-
-      // Load existing messages
-      if (APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID) {
-        const messagesResponse = await databases.listDocuments(
+      // 🚀 PARALLEL LOADING: Load scenario and initial messages simultaneously
+      const [scenarioResponse, messagesResponse] = await Promise.all([
+        // Load scenario
+        databases.getDocument(
+          APPWRITE_RESOURCE_DATABASE_ID,
+          APPWRITE_ROLEPLAY_COLLECTION_ID,
+          chatID as string
+        ),
+        // Load initial batch of messages (latest first, then reverse)
+        APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID ? databases.listDocuments(
           APPWRITE_RESOURCE_DATABASE_ID,
           APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
           [
             Query.equal('scenarioID', chatID as string),
             Query.equal('userID', user.$id),
-            Query.orderAsc('$createdAt')
+            Query.orderDesc('$createdAt'), // Latest first for pagination
+            Query.limit(INITIAL_MESSAGE_LOAD)
           ]
-        );
+        ) : { documents: [] }
+      ]);
 
-        const loadedMessages: RoleplayMessage[] = messagesResponse.documents.map(doc => {
-          const findByLanguage = (array: string[], language: string) => {
-            if (!array || !Array.isArray(array)) return '';
-            const item = array.find(t => t.startsWith(`${language}:`));
-            return item ? item.substring(language.length + 1) : '';
-          };
+      console.log('✅ [PARALLEL LOAD] Scenario and messages loaded simultaneously');
+      setScenario(scenarioResponse as unknown as RoleplayScenario);
 
-          const translation = findByLanguage(doc.translations, current_learn) || doc.message;
-          const allTokensStr = findByLanguage(doc.all_tokens, current_learn);
-          const clickableTokensStr = findByLanguage(doc.clickable_tokens, current_learn);
-          const staticTokensStr = findByLanguage(doc.static_tokens, current_learn);
-
-          let allTokens: string[] = [];
-          let clickableTokens: string[] = [];
-          let staticTokens: string[] = [];
-
-          try {
-            allTokens = allTokensStr ? JSON.parse(allTokensStr) : [];
-            clickableTokens = clickableTokensStr ? JSON.parse(clickableTokensStr) : [];
-            staticTokens = staticTokensStr ? JSON.parse(staticTokensStr) : [];
-          } catch (parseError) {
-            console.error('Failed to parse tokens:', parseError);
-          }
-
-          return {
-            id: doc.$id,
-            text: doc.message,
-            translation,
-            tokens: allTokens,
-            clickableTokens,
-            staticTokens,
-            sender: doc.sender_role === 'user' ? 'me' : 'other',
-            timestamp: new Date(doc.$createdAt).toLocaleTimeString([], { 
-              hour: '2-digit', 
-              minute: '2-digit' 
-            }),
-            language: current_learn,
-            sender_role: doc.sender_role,
-            audioID: doc.audioID || [],
-            saved: doc.saved || false
-          };
-        });
-
+      // Process messages for display
+      if (messagesResponse.documents.length > 0) {
+        const loadedMessages = processMessagesForDisplay(messagesResponse.documents.reverse(), user.$id); // Reverse to chronological order
         setMessages(loadedMessages);
         setConversationStarted(loadedMessages.length > 0);
-        setMessagesLoaded(true);
         
-        console.log('📥 [LOAD] Loaded messages:', {
+        // Set pagination state
+        setOldestMessageId(messagesResponse.documents[messagesResponse.documents.length - 1].$id);
+        setHasMoreMessages(messagesResponse.documents.length === INITIAL_MESSAGE_LOAD);
+        
+        console.log('📥 [PAGINATION] Loaded initial messages:', {
           messagesCount: loadedMessages.length,
-          conversationStarted: loadedMessages.length > 0,
-          scenarioId: chatID
+          hasMore: messagesResponse.documents.length === INITIAL_MESSAGE_LOAD,
+          oldestId: messagesResponse.documents[messagesResponse.documents.length - 1].$id
         });
-        
-        // If no messages exist, we'll show loading screen when AI starts conversation
-        if (loadedMessages.length === 0) {
-          setLoadingRoleplay(true);
-        }
+      } else {
+        setMessages([]);
+        setConversationStarted(false);
+        setHasMoreMessages(false);
+      }
+      
+      setMessagesLoaded(true);
+      
+      // If no messages exist, we'll show loading screen when AI starts conversation
+      if (messagesResponse.documents.length === 0) {
+        setLoadingRoleplay(true);
       }
     } catch (error) {
       console.error('Failed to load scenario and messages:', error);
@@ -712,6 +704,174 @@ export default function RolePlayChat() {
       setLoading(false);
     }
   };
+
+  // 🚀 OPTIMIZATION 1: Load More Messages (Pagination)
+  const loadMoreMessages = async () => {
+    if (!hasMoreMessages || loadingOlderMessages || !oldestMessageId || !currentUserId) return;
+    
+    setLoadingOlderMessages(true);
+    try {
+      console.log('📥 [PAGINATION] Loading more messages before:', oldestMessageId);
+      
+      const olderMessagesResponse = await databases.listDocuments(
+        APPWRITE_RESOURCE_DATABASE_ID!,
+        APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
+        [
+          Query.equal('scenarioID', chatID as string),
+          Query.equal('userID', currentUserId),
+          Query.orderDesc('$createdAt'),
+          Query.cursorBefore(oldestMessageId), // Load messages before the oldest we have
+          Query.limit(MESSAGE_BATCH_SIZE)
+        ]
+      );
+
+      if (olderMessagesResponse.documents.length > 0) {
+        const olderMessages = processMessagesForDisplay(olderMessagesResponse.documents.reverse(), currentUserId);
+        
+        // Prepend older messages to the beginning
+        setMessages(prev => [...olderMessages, ...prev]);
+        
+        // Update pagination state
+        setOldestMessageId(olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id);
+        setHasMoreMessages(olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE);
+        
+        console.log('📥 [PAGINATION] Loaded older messages:', {
+          count: olderMessages.length,
+          hasMore: olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE,
+          newOldestId: olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id
+        });
+      } else {
+        setHasMoreMessages(false);
+        console.log('📥 [PAGINATION] No more messages to load');
+      }
+    } catch (error) {
+      console.error('Failed to load more messages:', error);
+    } finally {
+      setLoadingOlderMessages(false);
+    }
+  };
+
+  // Helper function to process messages for display
+  const processMessagesForDisplay = (documents: any[], userId: string): RoleplayMessage[] => {
+    return documents.map(doc => {
+      const findByLanguage = (array: string[], language: string) => {
+        if (!array || !Array.isArray(array)) return '';
+        const item = array.find(t => t.startsWith(`${language}:`));
+        return item ? item.substring(language.length + 1) : '';
+      };
+
+      const translation = findByLanguage(doc.translations, current_learn) || doc.message;
+      const allTokensStr = findByLanguage(doc.all_tokens, current_learn);
+      const clickableTokensStr = findByLanguage(doc.clickable_tokens, current_learn);
+      const staticTokensStr = findByLanguage(doc.static_tokens, current_learn);
+
+      let allTokens: string[] = [];
+      let clickableTokens: string[] = [];
+      let staticTokens: string[] = [];
+
+      try {
+        allTokens = allTokensStr ? JSON.parse(allTokensStr) : [];
+        clickableTokens = clickableTokensStr ? JSON.parse(clickableTokensStr) : [];
+        staticTokens = staticTokensStr ? JSON.parse(staticTokensStr) : [];
+      } catch (parseError) {
+        console.error('Failed to parse tokens:', parseError);
+      }
+
+      return {
+        id: doc.$id,
+        text: doc.message,
+        translation,
+        tokens: allTokens,
+        clickableTokens,
+        staticTokens,
+        sender: doc.sender_role === 'user' ? 'me' : 'other',
+        timestamp: new Date(doc.$createdAt).toLocaleTimeString([], { 
+          hour: '2-digit', 
+          minute: '2-digit' 
+        }),
+        language: current_learn,
+        sender_role: doc.sender_role,
+        audioID: doc.audioID || [],
+        saved: doc.saved || false
+      };
+    });
+  };
+
+  // 🚀 OPTIMIZATION 3: On-Demand Audio Loading with Caching
+  const playAudio = async (messageId: string, audioIDs: string[]) => {
+    try {
+      // Check if audio is already cached
+      if (audioUris[messageId]) {
+        console.log('🎵 [AUDIO CACHE] Playing cached audio for message:', messageId);
+        setPlayingAudioId(messageId);
+        await player.replace(audioUris[messageId]);
+        await player.play();
+        return;
+      }
+
+      // Check if we have audio ID for current language
+      const audioIDForLanguage = audioIDs.find(id => id.startsWith(`${current_learn}:`));
+      if (!audioIDForLanguage) {
+        console.log('🎵 [AUDIO] No audio available for current language:', current_learn);
+        return;
+      }
+
+      const audioID = audioIDForLanguage.substring(current_learn.length + 1);
+      
+      // Set loading state
+      setAudioLoading(prev => ({ ...prev, [messageId]: true }));
+      console.log('🎵 [AUDIO] Loading audio for message:', messageId, 'audioID:', audioID);
+
+      // Load audio using Appwrite storage
+      if (!APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID) {
+        console.error('🎵 [AUDIO] Missing audio bucket ID');
+        return;
+      }
+
+      const localAudioFile = (FileSystem.cacheDirectory || '') + `${audioID}.mp3`;
+      
+      try {
+        await withRetry(async () => {
+          const fileUrl = storage.getFileView(APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID, audioID).toString();
+          const downloadResult = await FileSystem.downloadAsync(fileUrl, localAudioFile);
+          
+          if (downloadResult.status !== 200) {
+            throw new Error(`Download failed with status: ${downloadResult.status}`);
+          }
+        }, {
+          maxAttempts: 3,
+          delay: 1000,
+          backoff: true,
+          onRetry: (attempt: number, error: any) => {
+            console.log(`🔄 [AUDIO RETRY] Download attempt ${attempt} failed:`, error);
+          }
+        });
+
+        // Cache the audio URI
+        setAudioUris(prev => ({ ...prev, [messageId]: localAudioFile }));
+        
+        // Play the audio
+        setPlayingAudioId(messageId);
+        await player.replace({ uri: localAudioFile });
+        await player.play();
+        
+        console.log('🎵 [AUDIO] Successfully loaded and playing audio for message:', messageId);
+      } catch (downloadError) {
+        console.error('🎵 [AUDIO] Failed to download audio after retries:', downloadError);
+      }
+    } catch (error) {
+      console.error('🎵 [AUDIO] Failed to play audio for message:', messageId, error);
+    } finally {
+      setAudioLoading(prev => ({ ...prev, [messageId]: false }));
+    }
+  };
+
+  // Audio player status monitoring
+  useEffect(() => {
+    if (status?.isLoaded === false && playingAudioId) {
+      setPlayingAudioId(null);
+    }
+  }, [status?.isLoaded, playingAudioId]);
 
   const startConversation = async () => {
     if (!scenario || conversationStarted || !currentUserId) {
@@ -1039,71 +1199,6 @@ Your response:`;
     }
   };
 
-  const playAudio = async (messageId: string, audioIds: string[]) => {
-    try {
-      if (playingAudioId === messageId) {
-        // Stop current audio
-        setPlayingAudioId(null);
-        return;
-      }
-
-      const audioId = audioIds.find(id => id.startsWith(`${current_learn}:`))?.substring(current_learn.length + 1);
-      if (!audioId || !APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID) return;
-
-      setPlayingAudioId(messageId);
-
-      // Check if audio is already cached locally
-      let localAudioFile = audioUris[audioId];
-      
-      if (!localAudioFile) {
-        // Download audio from storage
-        localAudioFile = (FileSystem.cacheDirectory || '') + `${audioId}.mp3`;
-        
-        try {
-          await withRetry(async () => {
-            const fileUrl = storage.getFileView(APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID, audioId).toString();
-            const downloadResult = await FileSystem.downloadAsync(fileUrl, localAudioFile);
-            
-            if (downloadResult.status !== 200) {
-              throw new Error(`Download failed with status: ${downloadResult.status}`);
-            }
-            
-            setAudioUris(prev => ({ ...prev, [audioId]: localAudioFile }));
-          }, {
-            maxAttempts: 3,
-            delay: 1000,
-            backoff: true,
-            onRetry: (attempt: number, error: any) => {
-              console.log(`🔄 [AUDIO RETRY] Download attempt ${attempt} failed:`, error);
-            }
-          });
-        } catch (downloadError) {
-          console.error('Failed to download audio after retries:', downloadError);
-          setPlayingAudioId(null);
-          return;
-        }
-      }
-
-      // Play audio
-      player.replace({ uri: localAudioFile });
-      player.play();
-
-      // Stop playing state when audio ends
-      const checkStatus = () => {
-        if (status.isLoaded && !status.playing && status.currentTime === 0) {
-          setPlayingAudioId(null);
-        }
-      };
-
-      const interval = setInterval(checkStatus, 500);
-      setTimeout(() => clearInterval(interval), 30000); // Clear after 30 seconds max
-
-    } catch (error) {
-      console.error('Failed to play audio:', error);
-      setPlayingAudioId(null);
-    }
-  };
-
   const handleWordPress = (word: string) => {
     // Mock word definitions - in a real app, this would fetch from a dictionary API
     const definitions: { [key: string]: { definition: string; pronunciation: string } } = {
@@ -1329,6 +1424,57 @@ Your response:`;
       setConversationStarted(formattedMessages.length > 0);
       setMessagesLoaded(true);
 
+      // Prefetch dictionary entries for all clickable tokens
+      const tokensToPrefetch = new Set<string>();
+      formattedMessages.forEach(message => {
+        if (message.clickableTokens) {
+          message.clickableTokens.forEach(token => {
+            if (token && token.trim()) tokensToPrefetch.add(token.trim());
+          });
+        }
+      });
+
+      if (tokensToPrefetch.size > 0) {
+        console.log(`🚀 [ROLEPLAY PREFETCH] Starting dictionary prefetch for ${tokensToPrefetch.size} tokens`);
+        console.log('📝 [ROLEPLAY PREFETCH] Tokens:', Array.from(tokensToPrefetch));
+        
+        const startTime = Date.now();
+        const defs: any[] = [];
+        let successCount = 0;
+        let failureCount = 0;
+        
+        await Promise.all(Array.from(tokensToPrefetch).map(async (token) => {
+          try {
+            const entries = await getDictionaryEntries({ language, term: token });
+            if (entries && entries.length > 0) {
+              defs.push({ language, term: token, definition: entries[0] });
+              successCount++;
+              console.log(`✅ [ROLEPLAY PREFETCH] Fetched "${token}"`);
+            } else {
+              failureCount++;
+              console.log(`⚠️ [ROLEPLAY PREFETCH] No definition found for "${token}"`);
+            }
+          } catch (error) {
+            failureCount++;
+            console.error(`❌ [ROLEPLAY PREFETCH] Failed to fetch "${token}":`, error);
+          }
+        }));
+
+        const duration = Date.now() - startTime;
+        
+        if (defs.length > 0) {
+          useDictionaryStore.getState().setDefinitions(defs);
+          console.log(`
+🎯 [ROLEPLAY PREFETCH] Summary:
+- Total tokens: ${tokensToPrefetch.size}
+- Successful: ${successCount}
+- Failed: ${failureCount}
+- Cache rate: ${Math.round((successCount / tokensToPrefetch.size) * 100)}%
+- Duration: ${duration}ms
+- Avg time per token: ${Math.round(duration / tokensToPrefetch.size)}ms`);
+        }
+      }
+
       // Process translations in background
       if (messagesToTranslate.length > 0 && language.trim()) {
         translateMessagesInBackground(messagesToTranslate, language);
@@ -1537,19 +1683,40 @@ Your response:`;
         ref={scrollViewRef}
         className="flex-1 px-4 py-2"
         showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled"
       >
+        {/* 🚀 OPTIMIZATION 1: Load More Messages Button */}
+        {hasMoreMessages && (
+          <View className="mb-4">
+            <TouchableOpacity
+              onPress={loadMoreMessages}
+              disabled={loadingOlderMessages}
+              className="bg-gray-100 border border-gray-200 rounded-lg py-3 px-4 items-center"
+              activeOpacity={0.7}
+            >
+              {loadingOlderMessages ? (
+                <View className="flex-row items-center">
+                  <ActivityIndicator size="small" color="#6b7280" className="mr-2" />
+                  <Text className="text-gray-600 font-medium">Loading older messages...</Text>
+                </View>
+              ) : (
+                <Text className="text-gray-700 font-medium">Load {MESSAGE_BATCH_SIZE} more messages</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+
         {messages.map((msg) => (
-            <View key={msg.id} className="mb-4">
-          <ChatBubble
-            message={msg}
-            onWordPress={handleWordPress}
-                onAudioPress={playAudio}
-                isPlayingAudio={playingAudioId === msg.id}
-                isRoleplayChat={true}
-                onBookmarkPress={handleBookmarkPress}
-          />
-            </View>
+          <View key={msg.id} className="mb-4">
+            <ChatBubble
+              message={msg}
+              onWordPress={handleWordPress}
+              onAudioPress={() => playAudio(msg.id, msg.audioID || [])}
+              isPlayingAudio={playingAudioId === msg.id}
+              isRoleplayChat={true}
+              onBookmarkPress={handleBookmarkPress}
+            />
+          </View>
         ))}
         
         {/* AI Loading Bubble */}
@@ -1575,12 +1742,13 @@ Your response:`;
                 resizeMode="cover"
                 defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
               />
-              <View className="bg-white rounded-lg px-4 py-3 max-w-[75%] border border-gray-100">
+              <View className="bg-gray-100 rounded-lg px-4 py-3 max-w-[75%] flex-1">
                 <View className="flex-row items-center space-x-1">
-                  <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse mr-1" />
-                  <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse mr-1" style={{ animationDelay: '0.2s' }} />
+                  <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" />
+                  <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
                   <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
                 </View>
+                <Text className="text-gray-500 text-xs mt-1">AI is thinking...</Text>
               </View>
             </View>
           </View>

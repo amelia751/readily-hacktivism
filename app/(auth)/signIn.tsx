@@ -1,52 +1,61 @@
-import { ensureUserProfile, getCurrentUser, loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
+import CustomAlert from '@/components/ui/CustomAlert';
+import { loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
-import { Alert, Image, KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-
+import { useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const SignIn = () => {
  const router = useRouter();
-
- const openBoltWebsite = () => {
-   Linking.openURL('https://bolt.new/');
- };
+ const [showAlert, setShowAlert] = useState(false);
+ const [alertConfig, setAlertConfig] = useState<{
+   title: string;
+   text: string;
+   type: 'info' | 'success' | 'warning' | 'error';
+ }>({
+   title: '',
+   text: '',
+   type: 'info'
+ });
 
  const handleGoogleSignIn = async () => {
-   const success = await loginWithGoogle();
-   if (success) {
-     const user = await getCurrentUser();
-     if (user) {
-       const statusProfile = await ensureUserProfile(user.$id);
-       if (statusProfile === 'new') {
-         router.replace('/(onboarding)/getStarted');
-         return;
-       }
-     }
-     Alert.alert('Success', 'Logged in with Google!');
-     router.replace('/');
-   } else {
-     Alert.alert('Error', 'Google login failed.');
+   try {
+     await loginWithGoogle();
+     setAlertConfig({
+       title: 'Success',
+       text: 'Logged in with Google!',
+       type: 'success'
+     });
+     setShowAlert(true);
+     router.replace('/(tabs)');
+   } catch (error) {
+     setAlertConfig({
+       title: 'Login Failed',
+       text: 'Google login failed.',
+       type: 'error'
+     });
+     setShowAlert(true);
    }
  };
-
 
  const handleFacebookSignIn = async () => {
-   const success = await loginWithFacebook();
-   if (success) {
-     const user = await getCurrentUser();
-     if (user) {
-       const statusProfile = await ensureUserProfile(user.$id);
-       if (statusProfile === 'new') {
-         router.replace('/(onboarding)/getStarted');
-         return;
-       }
-     }
-     Alert.alert('Success', 'Logged in with Facebook!');
-     router.replace('/');
-   } else {
-     Alert.alert('Error', 'Facebook login failed.');
+   try {
+     await loginWithFacebook();
+     setAlertConfig({
+       title: 'Success',
+       text: 'Logged in with Facebook!',
+       type: 'success'
+     });
+     setShowAlert(true);
+     router.replace('/(tabs)');
+   } catch (error) {
+     setAlertConfig({
+       title: 'Login Failed',
+       text: 'Facebook login failed.',
+       type: 'error'
+     });
+     setShowAlert(true);
    }
  };
-
 
  return (
    <KeyboardAvoidingView
@@ -54,24 +63,7 @@ const SignIn = () => {
      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
      keyboardVerticalOffset={60}
    >
-     {/* Bolt Badge */}
-     <TouchableOpacity
-       className="absolute top-16 right-4 z-50"
-       onPress={openBoltWebsite}
-       style={{
-         shadowColor: '#000',
-         shadowOffset: { width: 0, height: 2 },
-         shadowOpacity: 0.1,
-         shadowRadius: 4,
-         elevation: 5,
-       }}
-     >
-       <Image
-         source={require('@/assets/icons/bolt-black.png')}
-         style={{ width: 40, height: 40 }}
-         resizeMode="contain"
-       />
-     </TouchableOpacity>
+     {/* Remove Bolt Badge */}
 
      <ScrollView
        contentContainerStyle={{
@@ -131,9 +123,16 @@ const SignIn = () => {
          </Text>
        </View>
      </ScrollView>
+
+     <CustomAlert
+       visible={showAlert}
+       onClose={() => setShowAlert(false)}
+       title={alertConfig.title}
+       text={alertConfig.text}
+       type={alertConfig.type}
+     />
    </KeyboardAvoidingView>
  );
 };
-
 
 export default SignIn;

@@ -1,5 +1,6 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { databases, Query } from '@/lib/appwrite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +11,27 @@ export default function SentenceTransform() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState('');
   const [results, setResults] = useState<{ updated: number; errors: number; total: number } | null>(null);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
+
+  useEffect(() => {
+    if (!APPWRITE_RESOURCE_DATABASE_ID || !APPWRITE_STORY_SENTENCE_COLLECTION_ID) {
+      setAlertConfig({
+        title: 'Configuration Error',
+        text: 'Missing environment variables for database access',
+        type: 'error'
+      });
+      setShowAlert(true);
+    }
+  }, []);
 
   const transformSentences = async () => {
     if (!APPWRITE_RESOURCE_DATABASE_ID || !APPWRITE_STORY_SENTENCE_COLLECTION_ID) {
@@ -176,6 +198,14 @@ export default function SentenceTransform() {
           </Text>
         </View>
       </ScrollView>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </SafeAreaView>
   );
 } 

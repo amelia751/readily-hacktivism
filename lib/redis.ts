@@ -161,6 +161,95 @@ export const dictionaryCache = {
 };
 
 
+// Token caching utilities with batch operations
+export const tokenCache = {
+ // Batch get multiple token data
+ async batchGet(userId: string, languageCode: string, tokenTexts: string[]): Promise<Map<string, any>> {
+   if (tokenTexts.length === 0) return new Map();
+   
+   const keys = tokenTexts.map(token => `token:${userId}:${languageCode}:${token}`);
+   const values = await redis.mget(keys);
+   
+   const result = new Map<string, any>();
+   tokenTexts.forEach((token, index) => {
+     const value = values[index];
+     if (value) {
+       try {
+         result.set(token, JSON.parse(value));
+       } catch (error) {
+         console.error(`Failed to parse cached token data for ${token}:`, error);
+       }
+     }
+   });
+   
+   console.log(`📦 [REDIS BATCH] Retrieved ${result.size}/${tokenTexts.length} tokens from cache`);
+   return result;
+ },
+
+
+ // Batch set multiple token data
+ async batchSet(userId: string, languageCode: string, tokenDataMap: Map<string, any>, expirationSeconds: number = 7 * 24 * 60 * 60): Promise<void> {
+   if (tokenDataMap.size === 0) return;
+   
+   const keyValuePairs: Record<string, string> = {};
+   tokenDataMap.forEach((data, token) => {
+     const key = `token:${userId}:${languageCode}:${token}`;
+     keyValuePairs[key] = JSON.stringify(data);
+   });
+   
+   await redis.mset(keyValuePairs);
+   
+   // Set expiration for each key (Redis MSET doesn't support expiration)
+   if (expirationSeconds > 0) {
+     const expirePromises = Object.keys(keyValuePairs).map(key => 
+       redis.request(['EXPIRE', key, expirationSeconds.toString()])
+     );
+     await Promise.all(expirePromises);
+   }
+   
+   console.log(`📦 [REDIS BATCH] Cached ${tokenDataMap.size} tokens`);
+ },
+
+
+ // Get single token (for compatibility)
+ async get(userId: string, languageCode: string, tokenText: string): Promise<any | null> {
+   const key = `token:${userId}:${languageCode}:${tokenText}`;
+   const cached = await redis.get(key);
+   
+   if (cached) {
+     try {
+       return JSON.parse(cached);
+     } catch (error) {
+       console.error(`Failed to parse cached token data for ${tokenText}:`, error);
+       await redis.del(key);
+     }
+   }
+   
+   return null;
+ },
+
+
+ // Set single token (for compatibility)
+ async set(userId: string, languageCode: string, tokenText: string, data: any, expirationSeconds: number = 7 * 24 * 60 * 60): Promise<void> {
+   const key = `token:${userId}:${languageCode}:${tokenText}`;
+   const value = JSON.stringify(data);
+   await redis.set(key, value, expirationSeconds);
+ },
+
+
+ // Clear multiple tokens
+ async batchDelete(userId: string, languageCode: string, tokenTexts: string[]): Promise<void> {
+   if (tokenTexts.length === 0) return;
+   
+   const keys = tokenTexts.map(token => `token:${userId}:${languageCode}:${token}`);
+   const deletePromises = keys.map(key => redis.del(key));
+   await Promise.all(deletePromises);
+   
+   console.log(`🗑️ [REDIS BATCH] Deleted ${tokenTexts.length} tokens from cache`);
+ }
+};
+
+
 // Smart dictionary caching utilities
 export const smartDictionaryCache = {
  // Get cached smart dictionary definition

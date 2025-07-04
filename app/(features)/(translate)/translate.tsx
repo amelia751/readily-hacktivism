@@ -1,4 +1,5 @@
 import SecondaryHeader from '@/components/secondaryHeader';
+import CustomAlert from '@/components/ui/CustomAlert';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
@@ -8,11 +9,13 @@ import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { SmartTokenizedText } from '@/utils/smartToken';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import { ArrowUpDown, Bookmark, Copy, RotateCcw, Volume2 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ArrowUpDown, Bookmark, Copy, RotateCcw, Trash2, Volume2 } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
@@ -124,6 +127,168 @@ interface Translation {
   saved?: boolean;
   docId?: string; // Appwrite document ID for database operations
 }
+
+// Separate component for saved phrase items to handle state properly
+const SavedPhraseItem = ({ 
+  item, 
+  onDelete, 
+  onAudioPress, 
+  audioStatus, 
+  audioLoading, 
+  playingAudioId 
+}: { 
+  item: Translation; 
+  onDelete: (phrase: Translation) => void; 
+  onAudioPress: (text: string, language: string, audioId?: string) => void;
+  audioStatus: any;
+  audioLoading: boolean;
+  playingAudioId: string | null;
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isRevealed, setIsRevealed] = useState(false);
+  
+  // Get language info for flags
+  const allLanguages = [...NATIVE_LANGUAGES, ...LEARN_LANGUAGES];
+  const sourceLang = allLanguages.find(l => l.code === item.sourceLanguage);
+  const targetLang = allLanguages.find(l => l.code === item.targetLanguage);
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    { useNativeDriver: true }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationX } = event.nativeEvent;
+      
+      if (translationX < -80) {
+        // Swipe left to reveal delete button
+        setIsRevealed(true);
+        Animated.spring(translateX, {
+          toValue: -80,
+          useNativeDriver: true,
+        }).start();
+      } else if (translationX > 20 && isRevealed) {
+        // Swipe right to hide delete button
+        setIsRevealed(false);
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        // Snap back to current state
+        Animated.spring(translateX, {
+          toValue: isRevealed ? -80 : 0,
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+  };
+
+  const isPlaying = playingAudioId === item.audioID;
+
+  return (
+    <View style={{ position: 'relative', marginHorizontal: 16, marginVertical: 4 }}>
+      {/* Delete button background */}
+      {isRevealed && (
+        <View className="absolute right-1 top-0 bottom-0 w-20 bg-red-500 rounded-xl justify-center items-center z-10 ml-0.5">
+          <TouchableOpacity
+            onPress={() => onDelete(item)}
+            className="w-full h-full justify-center items-center"
+            style={{ height: '100%' }}
+          >
+            <Trash2 size={24} color="white" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Main content */}
+      <PanGestureHandler
+        onGestureEvent={onGestureEvent}
+        onHandlerStateChange={onHandlerStateChange}
+      >
+        <Animated.View 
+          style={{ 
+            transform: [{ translateX }], 
+            backgroundColor: 'white',
+            borderRadius: 12,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.1,
+            shadowRadius: 2,
+            elevation: 2,
+            zIndex: 2,
+            minHeight: 80
+          }}
+        >
+          <View style={{ padding: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: '#111827', marginBottom: 4 }}>
+                  {item.sourceText}
+                </Text>
+                <Text style={{ fontSize: 14, fontFamily: 'Inter-Regular', color: '#6b7280', fontStyle: 'italic' }}>
+                  {item.translatedText}
+                </Text>
+              </View>
+              {/* Voice button */}
+              <TouchableOpacity
+                onPress={() => onAudioPress(item.translatedText, item.targetLanguage, item.audioID)}
+                style={{
+                  padding: 8,
+                  backgroundColor: isPlaying ? '#ede9fe' : '#f9fafb',
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: isPlaying ? '#6366f1' : '#e5e7eb',
+                }}
+                disabled={audioLoading}
+                accessible={true}
+                accessibilityLabel="Play pronunciation"
+              >
+                {audioLoading && isPlaying ? (
+                  <ActivityIndicator size="small" color="#6b7280" />
+                ) : (
+                  <Volume2 
+                    size={20} 
+                    color={isPlaying ? "#4f46e5" : "#6b7280"} 
+                    strokeWidth={2} 
+                  />
+                )}
+              </TouchableOpacity>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              {/* Language flags */}
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Image 
+                  source={{ uri: sourceLang?.flag }} 
+                  style={{ width: 20, height: 20, borderRadius: 10, marginRight: 4 }}
+                />
+                <ArrowUpDown size={12} color="#6b7280" strokeWidth={2} style={{ marginRight: 8 }} />
+                <Image 
+                  source={{ uri: targetLang?.flag }} 
+                  style={{ width: 20, height: 20, borderRadius: 10, marginRight: 4 }}
+                />
+              </View>
+              {/* Copy button */}
+              <TouchableOpacity
+                onPress={() => Clipboard.setStringAsync(item.translatedText)}
+                style={{
+                  padding: 4,
+                  backgroundColor: '#f9fafb',
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: '#e5e7eb',
+                }}
+              >
+                <Copy size={14} color="#6b7280" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Animated.View>
+      </PanGestureHandler>
+    </View>
+  );
+};
 
 export default function TranslateScreen() {
   const router = useRouter();
@@ -362,6 +527,19 @@ export default function TranslateScreen() {
     }
   };
 
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    onConfirm?: () => void;
+    onCancel?: () => void;
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
+
   const handleBookmarkTranslation = async (translation: Translation) => {
     if (!translation.docId) return;
 
@@ -384,7 +562,12 @@ export default function TranslateScreen() {
       console.log(`Translation ${newSavedState ? 'bookmarked' : 'unbookmarked'}`);
     } catch (error) {
       console.error('Failed to update bookmark status:', error);
-      Alert.alert('Error', 'Failed to update bookmark status');
+      setAlertConfig({
+        title: 'Bookmark Failed',
+        text: 'Failed to update bookmark status',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -460,17 +643,32 @@ export default function TranslateScreen() {
 
   const handleTranslate = async () => {
     if (!sourceText.trim()) {
-      Alert.alert('Error', 'Please enter text to translate');
+      setAlertConfig({
+        title: 'Missing Text',
+        text: 'Please enter text to translate',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
 
     if (sourceText.length > 500) {
-      Alert.alert('Error', 'Text is too long. Please keep it under 500 characters.');
+      setAlertConfig({
+        title: 'Text Too Long',
+        text: 'Text is too long. Please keep it under 500 characters.',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
 
     if (!userId) {
-      Alert.alert('Error', 'Please log in to use translation features');
+      setAlertConfig({
+        title: 'Login Required',
+        text: 'Please log in to use translation features',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
 
@@ -557,7 +755,12 @@ export default function TranslateScreen() {
       
     } catch (error) {
       console.error('Translation error:', error);
-      Alert.alert('Error', 'Failed to translate text. Please try again.');
+      setAlertConfig({
+        title: 'Translation Failed',
+        text: 'Failed to translate text. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setIsTranslating(false);
     }
@@ -572,8 +775,14 @@ export default function TranslateScreen() {
     console.log('Language swapped - text fields will be cleared by useEffect');
   };
 
-  const handleCopyText = (text: string) => {
-    Alert.alert('Copied', 'Text copied to clipboard');
+  const handleCopyText = async (text: string) => {
+    await Clipboard.setStringAsync(text);
+    setAlertConfig({
+      title: 'Success',
+      text: 'Text copied to clipboard',
+      type: 'success'
+    });
+    setShowAlert(true);
   };
 
   const handleClearText = () => {
@@ -597,6 +806,198 @@ export default function TranslateScreen() {
     return !!translation;
   };
 
+  // Add tab state and animations
+  const [activeTab, setActiveTab] = useState<'translate' | 'saved'>('translate');
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
+  const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
+
+  // Measure tab layout
+  const onTabLayout = (event: LayoutChangeEvent, tab: 'translate' | 'saved') => {
+    const { width, x } = event.nativeEvent.layout;
+    setTabWidths(prev => ({ ...prev, [tab]: width }));
+    setTabPositions(prev => ({ ...prev, [tab]: x }));
+  };
+
+  // Handle tab change with animation
+  const handleTabChange = (newTab: 'translate' | 'saved') => {
+    // Animate the tab indicator
+    Animated.spring(tabIndicatorAnim, {
+      toValue: tabPositions[newTab] || 0,
+      tension: 50,
+      friction: 8,
+      useNativeDriver: true,
+    }).start();
+
+    // Start fade out
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: newTab === 'translate' ? -20 : 20,
+        duration: 150,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveTab(newTab);
+      // Reset slide position for entrance animation
+      slideAnim.setValue(newTab === 'translate' ? 20 : -20);
+      // Start fade in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
+
+  const [savedTranslations, setSavedTranslations] = useState<Translation[]>([]);
+  const [savedTranslationsLoading, setSavedTranslationsLoading] = useState(false);
+
+  // Load saved translations when tab changes
+  useEffect(() => {
+    if (activeTab === 'saved' && userId) {
+      loadSavedTranslations();
+    }
+  }, [activeTab, userId, sourceLanguage, targetLanguage]);
+
+  const loadSavedTranslations = async () => {
+    if (!userId) return;
+    
+    setSavedTranslationsLoading(true);
+    try {
+      const docs = await getTranslateEntries({ creator: userId, limit: 100 });
+      
+      // Filter saved translations after fetching
+      const savedDocs = docs.filter(doc => doc.saved);
+      
+      // Helper function to find tokens by language code
+      const findByLanguage = (array: string[], language: string): string => {
+        if (!array || !Array.isArray(array)) return '';
+        const item = array.find(t => t.startsWith(`${language}:`));
+        return item ? item.substring(language.length + 1) : '';
+      };
+
+      const translationsToProcess: any[] = [];
+      const translations: Translation[] = savedDocs.map(doc => {
+        // Parse the translate_message array to get translation for target language
+        const translateMessageArray = doc.translate_message || [];
+        const translatedText = findByLanguage(translateMessageArray, targetLanguage);
+
+        // Parse token arrays
+        const allTokensStr = findByLanguage(doc.all_tokens || [], targetLanguage);
+        const clickableTokensStr = findByLanguage(doc.clickable_tokens || [], targetLanguage);
+        const staticTokensStr = findByLanguage(doc.static_tokens || [], targetLanguage);
+        
+        // Parse audioID array to get audioID for target language
+        const audioIDArray = doc.audioID || [];
+        const audioIDStr = findByLanguage(audioIDArray, targetLanguage);
+
+        let allTokens: string[] = [];
+        let clickableTokens: string[] = [];
+        let staticTokens: string[] = [];
+
+        try {
+          if (allTokensStr) allTokens = JSON.parse(allTokensStr);
+          if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
+          if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
+        } catch (parseError) {
+          console.error('Failed to parse tokens:', parseError);
+        }
+
+        // Check if translation exists for current target language
+        const hasTranslation = !!translatedText;
+        
+        // If no translation exists, queue for background translation
+        if (!hasTranslation) {
+          translationsToProcess.push(doc);
+        }
+
+        return {
+          id: doc.$id,
+          sourceText: doc.original_message,
+          translatedText: hasTranslation ? translatedText : 'Translating...',
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+          timestamp: new Date(doc.$createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          allTokens,
+          clickableTokens,
+          staticTokens,
+          audioID: audioIDStr,
+          voice: doc.voice,
+          saved: doc.saved || false,
+          docId: doc.$id
+        };
+      });
+      
+      setSavedTranslations(translations);
+
+      // Process missing translations in background
+      if (translationsToProcess.length > 0) {
+        console.log(`Found ${translationsToProcess.length} saved translations to process for ${targetLanguage}`);
+        for (const doc of translationsToProcess) {
+          translateTranslationInBackground(doc, targetLanguage);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load saved translations:', error);
+      setSavedTranslations([]);
+    } finally {
+      setSavedTranslationsLoading(false);
+    }
+  };
+
+  const handleDeleteSavedTranslation = async (translation: Translation) => {
+    try {
+      if (!translation.docId) return;
+
+      await updateTranslateSaved({ docId: translation.docId, saved: false });
+      setSavedTranslations(prev => prev.filter(t => t.docId !== translation.docId));
+      console.log(`Removed saved translation: ${translation.docId}`);
+    } catch (error) {
+      console.error('Failed to delete saved translation:', error);
+    }
+  };
+
+  const showDeleteConfirmation = (translation: Translation) => {
+    setAlertConfig({
+      title: 'Delete Saved Translation',
+      text: 'Are you sure you want to delete this saved translation? This action cannot be undone.',
+      type: 'warning',
+      onConfirm: () => {
+        handleDeleteSavedTranslation(translation);
+        setShowAlert(false);
+      },
+      onCancel: () => setShowAlert(false)
+    });
+    setShowAlert(true);
+  };
+
+  const renderSavedTranslation = ({ item }: { item: Translation }) => {
+    return (
+      <SavedPhraseItem 
+        item={item} 
+        onDelete={showDeleteConfirmation}
+        onAudioPress={handlePlayAudio}
+        audioStatus={status}
+        audioLoading={audioLoading}
+        playingAudioId={playingAudioId}
+      />
+    );
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['bottom']}>
       <SecondaryHeader
@@ -605,276 +1006,354 @@ export default function TranslateScreen() {
         onBackPress={handleBackPress}
       />
 
-      <ScrollView className="flex-1 px-5 pt-5" showsVerticalScrollIndicator={false}>
-        {/* Language Info Section */}
-        <View className="bg-white rounded-2xl p-4 mb-4 border border-slate-200 shadow-sm">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 items-center gap-2">
-              <Image 
-                source={{ uri: sourceLang?.flag }} 
-                style={{ width: 32, height: 32, borderRadius: 16 }}
-                defaultSource={{ uri: 'https://via.placeholder.com/32x32.png?text=🌐' }}
-              />
-              <Text className="text-sm font-semibold text-gray-700 font-inter-semibold text-center">
-                {sourceLang?.label || sourceLanguage}
-              </Text>
-        </View>
+      {/* Tabs */}
+      <View className="flex-row border-b border-gray-200 bg-white relative">
+        <TouchableOpacity
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('translate')}
+          onLayout={(e) => onTabLayout(e, 'translate')}
+        >
+          <Text className={`text-base font-semibold ${activeTab === 'translate' ? 'text-indigo-600' : 'text-gray-400'}`}>
+            Translate
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('saved')}
+          onLayout={(e) => onTabLayout(e, 'saved')}
+        >
+          <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>
+            Saved Phrases
+          </Text>
+        </TouchableOpacity>
+        
+        {/* Animated tab indicator */}
+        <Animated.View 
+          className="absolute bottom-0 h-0.5 bg-indigo-600"
+          style={{
+            transform: [{ translateX: tabIndicatorAnim }],
+            width: tabWidths[activeTab] || 0,
+          }}
+        />
+      </View>
 
-            <TouchableOpacity
-              className="w-11 h-11 bg-slate-50 rounded-full items-center justify-center border border-slate-200 mx-4"
-              onPress={handleSwapLanguages}
-            >
-              <ArrowUpDown size={20} color="#6b7280" strokeWidth={2} />
-            </TouchableOpacity>
+      {/* Content based on active tab */}
+      <Animated.View 
+        style={{ 
+          flex: 1,
+          opacity: fadeAnim,
+          transform: [{ translateX: slideAnim }]
+        }}
+      >
+        {activeTab === 'translate' ? (
+          <ScrollView className="flex-1 px-5 pt-5" showsVerticalScrollIndicator={false}>
+            {/* Language Info Section */}
+            <View className="bg-white rounded-2xl p-4 mb-4 border border-slate-200 shadow-sm">
+              <View className="flex-row items-center justify-between">
+                <View className="flex-1 items-center gap-2">
+                  <Image 
+                    source={{ uri: sourceLang?.flag }} 
+                    style={{ width: 32, height: 32, borderRadius: 16 }}
+                    defaultSource={{ uri: 'https://via.placeholder.com/32x32.png?text=🌐' }}
+                  />
+                  <Text className="text-sm font-semibold text-gray-700 font-inter-semibold text-center">
+                    {sourceLang?.label || sourceLanguage}
+                  </Text>
+                </View>
 
-            <View className="flex-1 items-center gap-2">
-              <Image 
-                source={{ uri: targetLang?.flag }} 
-                style={{ width: 32, height: 32, borderRadius: 16 }}
-                defaultSource={{ uri: 'https://via.placeholder.com/32x32.png?text=🌐' }}
-              />
-              <Text className="text-sm font-semibold text-gray-700 font-inter-semibold text-center">
-                {targetLang?.label || targetLanguage}
-            </Text>
-              </View>
-          </View>
-        </View>
-
-        {/* Source Text Input */}
-        <View key={`source-${sourceLanguage}`} className="bg-white rounded-2xl border border-slate-200 shadow-sm mb-4">
-          <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
-            <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
-              Enter text in {sourceLang?.label || sourceLanguage}
-            </Text>
-            <View className="flex-row gap-2">
-              {sourceText.length > 0 && (
-                <>
-                  <TouchableOpacity 
-                    className="p-2 bg-slate-50 rounded-lg border border-slate-200" 
-                    onPress={handleClearText}
-                  >
-                  <RotateCcw size={16} color="#6b7280" strokeWidth={2} />
+                <TouchableOpacity
+                  className="w-11 h-11 bg-slate-50 rounded-full items-center justify-center border border-slate-200 mx-4"
+                  onPress={handleSwapLanguages}
+                >
+                  <ArrowUpDown size={20} color="#6b7280" strokeWidth={2} />
                 </TouchableOpacity>
-                <TouchableOpacity 
-                    className="p-2 rounded-lg border"
-                    style={{
-                      backgroundColor: '#f9fafb',
-                      borderColor: '#e5e7eb',
-                    }}
-                    onPress={() => handlePlayAudio(sourceText, sourceLanguage)}
-                    disabled={audioLoading}
-                  >
-                    {audioLoading ? (
-                      <ActivityIndicator size={16} color="#6b7280" />
-                    ) : (
-                      <Volume2 size={16} color="#6b7280" strokeWidth={2} />
-                    )}
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
-          </View>
-          
-          <TextInput
-            key={`input-${sourceLanguage}-${targetLanguage}`}
-            className="px-4 py-3 text-base text-slate-800 font-inter-regular min-h-[120px] max-h-[200px]"
-            placeholder={`Type text in ${sourceLang?.label || sourceLanguage}...`}
-            placeholderTextColor="#9ca3af"
-            value={sourceText}
-            onChangeText={setSourceText}
-            multiline
-            textAlignVertical="top"
-            maxLength={500}
-          />
-          
-          <View className="flex-row items-center justify-between px-4 pb-4">
-            <Text className={`text-xs font-inter-regular ${
-              sourceText.length > 500 ? 'text-red-500' : 'text-gray-400'
-            }`}>
-              {sourceText.length}/500
-            </Text>
-            <TouchableOpacity
-              className={`flex-row items-center gap-2 px-5 py-2.5 rounded-xl ${
-                (!sourceText.trim() || isTranslating || sourceText.length > 500) 
-                  ? 'bg-gray-400' 
-                  : 'bg-indigo-600'
-              }`}
-              onPress={handleTranslate}
-              disabled={!sourceText.trim() || isTranslating || sourceText.length > 500}
-            >
-              {isTranslating ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : null}
-              <Text className="text-white text-sm font-semibold font-inter-semibold">
-                {isTranslating ? 'Translating...' : 'Translate'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* Translation Output */}
-        <View key={`output-${targetLanguage}`} className="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4">
-          <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
-            <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
-              Translation in {targetLang?.label || targetLanguage}
-            </Text>
-            <View className="flex-row gap-2">
-              {translatedText.length > 0 && (
-                <>
-                  <TouchableOpacity 
-                    className="p-2 bg-slate-50 rounded-lg border border-slate-200"
-                    onPress={() => handleCopyText(translatedText)}
-                  >
-                    <Copy size={16} color="#6b7280" strokeWidth={2} />
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    className="p-2 rounded-lg border"
-                    style={{
-                      backgroundColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#ede9fe' : '#f9fafb',
-                      borderColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#6366f1' : '#e5e7eb',
-                    }}
-                    onPress={() => {
-                      // Find the audioID for the current translation
-                      const currentTranslation = recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage);
-                      handlePlayAudio(translatedText, targetLanguage, currentTranslation?.audioID);
-                    }}
-                    disabled={audioLoading}
-                  >
-                    {audioLoading && playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? (
-                      <ActivityIndicator size={16} color="#6b7280" />
-                    ) : (
-                      <Volume2 
-                        size={16} 
-                        color={playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? "#4f46e5" : "#6b7280"} 
-                        strokeWidth={2} 
-                      />
-                    )}
-                  </TouchableOpacity>
-                </>
-              )}
+                <View className="flex-1 items-center gap-2">
+                  <Image 
+                    source={{ uri: targetLang?.flag }} 
+                    style={{ width: 32, height: 32, borderRadius: 16 }}
+                    defaultSource={{ uri: 'https://via.placeholder.com/32x32.png?text=🌐' }}
+                  />
+                  <Text className="text-sm font-semibold text-gray-700 font-inter-semibold text-center">
+                    {targetLang?.label || targetLanguage}
+                  </Text>
+                </View>
+              </View>
             </View>
-          </View>
 
-          <View className="px-4 py-3 min-h-[120px] justify-center">
-            {translatedText && translatedText.trim().length > 0 ? (
-              // If translating from instruction language to learning language, make it clickable
-              targetLanguage === current_learn && userId ? (
-                <SmartTokenizedText
-                  text={translatedText}
-                  userId={userId}
-                  languageCode={current_learn}
-                  fontSize={16}
-                  fontFamily="Inter-Regular"
-                  textStyle={{ 
-                    lineHeight: 24, 
-                    color: '#1e293b' 
-                  }}
-                  containerStyle={{ 
-                    flexDirection: 'row', 
-                    flexWrap: 'wrap', 
-                    alignItems: 'baseline' 
-                  }}
-                  tokenizeFunction={(text: string) => {
-                    // Use the tokens from AI if available, otherwise use default tokenizer
-                    if (currentTokens?.allTokens && currentTokens.allTokens.length > 0) {
-                      return currentTokens.allTokens;
-                    }
-                    // Fallback to simple tokenization
-                    return text.split(/(\s+|[！。？，、；：\s])/).filter((token: string) => token.trim().length > 0);
-                  }}
-                />
-              ) : (
-                // For other directions or when no user, show plain text
-                <Text className="text-base text-slate-800 font-inter-regular leading-6">
-                  {translatedText}
+            {/* Source Text Input */}
+            <View key={`source-${sourceLanguage}`} className="bg-white rounded-2xl border border-slate-200 shadow-sm mb-4">
+              <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
+                <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
+                  Enter text in {sourceLang?.label || sourceLanguage}
                 </Text>
-              )
-            ) : (
-              <Text className="text-base text-gray-400 font-inter-regular italic text-center">
-                Translation will appear here after you tap Translate
-              </Text>
-            )}
-          </View>
-        </View>
-
-        {/* Recent Translations */}
-        {recentTranslations.length > 0 && (
-          <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm mb-5">
-            <Text className="text-base font-semibold text-gray-700 font-inter-semibold mb-3">
-              Recent Translations
-            </Text>
-            
-            {recentTranslations.map((translation) => {
-              // Get language info for each translation
-              const recentSourceLang = allLanguages.find(l => l.code === translation.sourceLanguage);
-              const recentTargetLang = allLanguages.find(l => l.code === translation.targetLanguage);
+                <View className="flex-row gap-2">
+                  {sourceText.length > 0 && (
+                    <>
+                      <TouchableOpacity 
+                        className="p-2 bg-slate-50 rounded-lg border border-slate-200" 
+                        onPress={handleClearText}
+                      >
+                        <RotateCcw size={16} color="#6b7280" strokeWidth={2} />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        className="p-2 rounded-lg border"
+                        style={{
+                          backgroundColor: '#f9fafb',
+                          borderColor: '#e5e7eb',
+                        }}
+                        onPress={() => handlePlayAudio(sourceText, sourceLanguage)}
+                        disabled={audioLoading}
+                      >
+                        {audioLoading ? (
+                          <ActivityIndicator size={16} color="#6b7280" />
+                        ) : (
+                          <Volume2 size={16} color="#6b7280" strokeWidth={2} />
+                        )}
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
+              </View>
               
-              return (
-              <View
-                key={translation.id}
-                className="bg-white rounded-xl p-3 mb-2 border border-slate-200"
-              >
-                <View className="flex-row items-center justify-between mb-2">
-                  <View className="flex-row items-center gap-2">
-                    <Image 
-                      source={{ uri: recentSourceLang?.flag }} 
-                      style={{ width: 16, height: 16, borderRadius: 4 }}
-                      defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
+              <TextInput
+                key={`input-${sourceLanguage}-${targetLanguage}`}
+                className="px-4 py-3 text-base text-slate-800 font-inter-regular min-h-[120px] max-h-[200px]"
+                placeholder={`Type text in ${sourceLang?.label || sourceLanguage}...`}
+                placeholderTextColor="#9ca3af"
+                value={sourceText}
+                onChangeText={setSourceText}
+                multiline
+                textAlignVertical="top"
+                maxLength={500}
+              />
+              
+              <View className="flex-row items-center justify-between px-4 pb-4">
+                <Text className={`text-xs font-inter-regular ${
+                  sourceText.length > 500 ? 'text-red-500' : 'text-gray-400'
+                }`}>
+                  {sourceText.length}/500
+                </Text>
+                <TouchableOpacity
+                  className={`flex-row items-center gap-2 px-5 py-2.5 rounded-xl ${
+                    (!sourceText.trim() || isTranslating || sourceText.length > 500) 
+                      ? 'bg-gray-400' 
+                      : 'bg-indigo-600'
+                  }`}
+                  onPress={handleTranslate}
+                  disabled={!sourceText.trim() || isTranslating || sourceText.length > 500}
+                >
+                  {isTranslating ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : null}
+                  <Text className="text-white text-sm font-semibold font-inter-semibold">
+                    {isTranslating ? 'Translating...' : 'Translate'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Translation Output */}
+            <View key={`output-${targetLanguage}`} className="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4">
+              <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
+                <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
+                  Translation in {targetLang?.label || targetLanguage}
+                </Text>
+                <View className="flex-row gap-2">
+                  {translatedText.length > 0 && (
+                    <>
+                      <TouchableOpacity 
+                        className="p-2 bg-slate-50 rounded-lg border border-slate-200"
+                        onPress={() => handleCopyText(translatedText)}
+                      >
+                        <Copy size={16} color="#6b7280" strokeWidth={2} />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        className="p-2 rounded-lg border"
+                        style={{
+                          backgroundColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#ede9fe' : '#f9fafb',
+                          borderColor: playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? '#6366f1' : '#e5e7eb',
+                        }}
+                        onPress={() => {
+                          // Find the audioID for the current translation
+                          const currentTranslation = recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage);
+                          handlePlayAudio(translatedText, targetLanguage, currentTranslation?.audioID);
+                        }}
+                        disabled={audioLoading}
+                      >
+                        {audioLoading && playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? (
+                          <ActivityIndicator size={16} color="#6b7280" />
+                        ) : (
+                          <Volume2 
+                            size={16} 
+                            color={playingAudioId && recentTranslations.find(t => t.translatedText === translatedText && t.targetLanguage === targetLanguage && playingAudioId === t.audioID) ? "#4f46e5" : "#6b7280"} 
+                            strokeWidth={2} 
+                          />
+                        )}
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
+              </View>
+
+              <View className="px-4 py-3 min-h-[120px] justify-center">
+                {translatedText && translatedText.trim().length > 0 ? (
+                  // If translating from instruction language to learning language, make it clickable
+                  targetLanguage === current_learn && userId ? (
+                    <SmartTokenizedText
+                      text={translatedText}
+                      userId={userId}
+                      languageCode={current_learn}
+                      fontSize={16}
+                      fontFamily="Inter-Regular"
+                      textStyle={{ 
+                        lineHeight: 24, 
+                        color: '#1e293b' 
+                      }}
+                      containerStyle={{ 
+                        flexDirection: 'row', 
+                        flexWrap: 'wrap', 
+                        alignItems: 'baseline' 
+                      }}
+                      tokenizeFunction={(text: string) => {
+                        // Use the tokens from AI if available, otherwise use default tokenizer
+                        if (currentTokens?.allTokens && currentTokens.allTokens.length > 0) {
+                          return currentTokens.allTokens;
+                        }
+                        // Fallback to simple tokenization
+                        return text.split(/(\s+|[！。？，、；：\s])/).filter((token: string) => token.trim().length > 0);
+                      }}
                     />
-                    <ArrowUpDown size={12} color="#9ca3af" strokeWidth={2} />
-                    <Image 
-                      source={{ uri: recentTargetLang?.flag }} 
-                      style={{ width: 16, height: 16, borderRadius: 4 }}
-                      defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
-                    />
-                  </View>
-                  <View className="flex-row items-center gap-2">
-                    <Text className="text-xs text-gray-500 font-inter-regular">
-                      {translation.timestamp}
+                  ) : (
+                    // For other directions or when no user, show plain text
+                    <Text className="text-base text-slate-800 font-inter-regular leading-6">
+                      {translatedText}
                     </Text>
-                    {/* Bookmark button */}
+                  )
+                ) : (
+                  <Text className="text-base text-gray-400 font-inter-regular italic text-center">
+                    Translation will appear here after you tap Translate
+                  </Text>
+                )}
+              </View>
+            </View>
+
+            {/* Recent Translations */}
+            {recentTranslations.length > 0 && (
+              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm mb-5">
+                <Text className="text-base font-semibold text-gray-700 font-inter-semibold mb-3">
+                  Recent Translations
+                </Text>
+                
+                {recentTranslations.map((translation) => {
+                  // Get language info for each translation
+                  const recentSourceLang = allLanguages.find(l => l.code === translation.sourceLanguage);
+                  const recentTargetLang = allLanguages.find(l => l.code === translation.targetLanguage);
+                  
+                  return (
+                  <View
+                    key={translation.id}
+                    className="bg-white rounded-xl p-3 mb-2 border border-slate-200"
+                  >
+                    <View className="flex-row items-center justify-between mb-2">
+                      <View className="flex-row items-center gap-2">
+                        <Image 
+                          source={{ uri: recentSourceLang?.flag }} 
+                          style={{ width: 16, height: 16, borderRadius: 4 }}
+                          defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
+                        />
+                        <ArrowUpDown size={12} color="#9ca3af" strokeWidth={2} />
+                        <Image 
+                          source={{ uri: recentTargetLang?.flag }} 
+                          style={{ width: 16, height: 16, borderRadius: 4 }}
+                          defaultSource={{ uri: 'https://via.placeholder.com/16x16.png?text=🌐' }}
+                        />
+                      </View>
+                      <View className="flex-row items-center gap-2">
+                        <Text className="text-xs text-gray-500 font-inter-regular">
+                          {translation.timestamp}
+                        </Text>
+                        {/* Bookmark button */}
+                        <TouchableOpacity
+                          className="p-1"
+                          onPress={() => handleBookmarkTranslation(translation)}
+                        >
+                          <Bookmark 
+                            size={14} 
+                            color={translation.saved ? "#facc15" : "#6b7280"} 
+                            strokeWidth={2}
+                            fill={translation.saved ? "#facc15" : "transparent"}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                    
                     <TouchableOpacity
-                      className="p-1"
-                      onPress={() => handleBookmarkTranslation(translation)}
+                      onPress={() => {
+                        setSourceText(translation.sourceText);
+                        setTranslatedText(translation.translatedText);
+                        if (translation.allTokens && translation.clickableTokens && translation.staticTokens) {
+                          setCurrentTokens({
+                            allTokens: translation.allTokens,
+                            clickableTokens: translation.clickableTokens,
+                            staticTokens: translation.staticTokens
+                          });
+                        } else {
+                          setCurrentTokens(null);
+                        }
+                      }}
                     >
-                      <Bookmark 
-                        size={14} 
-                        color={translation.saved ? "#facc15" : "#6b7280"} 
-                        strokeWidth={2}
-                        fill={translation.saved ? "#facc15" : "transparent"}
-                      />
+                      <Text className="text-sm text-gray-800 font-inter-medium mb-1" numberOfLines={2}>
+                        {translation.sourceText}
+                      </Text>
+                      <Text className="text-sm text-gray-600 font-inter-regular" numberOfLines={2}>
+                        {translation.translatedText}
+                      </Text>
                     </TouchableOpacity>
                   </View>
-                </View>
-                
-                <TouchableOpacity
-                  onPress={() => {
-                    setSourceText(translation.sourceText);
-                    setTranslatedText(translation.translatedText);
-                    if (translation.allTokens && translation.clickableTokens && translation.staticTokens) {
-                      setCurrentTokens({
-                        allTokens: translation.allTokens,
-                        clickableTokens: translation.clickableTokens,
-                        staticTokens: translation.staticTokens
-                      });
-                    } else {
-                      setCurrentTokens(null);
-                    }
-                  }}
-                >
-                  <Text className="text-sm text-gray-800 font-inter-medium mb-1" numberOfLines={2}>
-                    {translation.sourceText}
-                  </Text>
-                  <Text className="text-sm text-gray-600 font-inter-regular" numberOfLines={2}>
-                    {translation.translatedText}
-                  </Text>
-                </TouchableOpacity>
+                  );
+                })}
               </View>
-              );
-            })}
-          </View>
-        )}
+            )}
           </ScrollView>
+        ) : (
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {savedTranslationsLoading ? (
+              <View className="flex-1 justify-center items-center">
+                <ActivityIndicator size="large" color="#4f46e5" />
+                <Text className="text-gray-600 mt-4">Loading saved translations...</Text>
+              </View>
+            ) : savedTranslations.length > 0 ? (
+              <FlatList
+                data={savedTranslations}
+                renderItem={renderSavedTranslation}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ paddingVertical: 8 }}
+                showsVerticalScrollIndicator={false}
+              />
+            ) : (
+              <View className="flex-1 justify-center items-center mb-20">
+                <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+                  No saved translations yet
+                </Text>
+                <Text className="text-gray-600 text-base text-center max-w-xs">
+                  Save translations to review them later
+                </Text>
+              </View>
+            )}
+          </GestureHandlerRootView>
+        )}
+      </Animated.View>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+        onConfirm={alertConfig.onConfirm}
+        onCancel={alertConfig.onCancel}
+      />
     </SafeAreaView>
   );
 }

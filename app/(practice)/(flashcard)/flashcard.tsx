@@ -1,5 +1,6 @@
 import Flashcard from '@/components/cards';
-import { APPWRITE_VOCAB_AUDIO_BUCKET_ID, getCurrentUser, getDictionaryEntries, getTranslationFromArray, storage } from '@/lib/appwrite';
+import CustomAlert from '@/components/ui/CustomAlert';
+import { APPWRITE_TOKEN_COLLECTION_ID, APPWRITE_USER_DATABASE_ID, APPWRITE_VOCAB_AUDIO_BUCKET_ID, databases, getCurrentUser, getDictionaryEntries, getTranslationFromArray, storage } from '@/lib/appwrite';
 import { CalculatedTokenData, getUserTokens } from '@/utils/tokenTracking';
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
@@ -7,10 +8,32 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { BookOpen, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
+
+// Assessment types and their impacts
+type AssessmentScore = 'again' | 'hard' | 'good' | 'easy';
+
+const SCORE_IMPACTS = {
+  again: {
+    click_count: +3,     // More clicks needed - user struggled
+    days_penalty: 3      // Make it appear very soon for review
+  },
+  hard: {
+    click_count: +2,     // More practice needed
+    days_penalty: 1      // Show slightly sooner
+  },
+  good: {
+    click_count: +1,     // Normal progression
+    days_penalty: 0      // Keep normal schedule
+  },
+  easy: {
+    click_count: -1,     // Reduce click count - moving towards mastery
+    days_penalty: -2     // Can wait longer before next review
+  }
+};
 
 // Download audio to local cache (same as smartDictionary)
 async function downloadToLocal(uri: string, fileName: string): Promise<string> {
@@ -92,6 +115,22 @@ export default function FlashcardScreen() {
   const sessionStartTime = useRef(Date.now());
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
+  // Add assessment state
+  const [showAssessment, setShowAssessment] = useState(false);
+  const [isAssessing, setIsAssessing] = useState(false);
+
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    onConfirm?: () => void;
+  }>({
+    title: '',
+    text: '',
+    type: 'info',
+  });
+
   // Fetch and set audio URI (same as smartDictionary)
   const fetchAndSetAudioUri = useCallback(async (term: string, audioID: string | null) => {
     if (!term || !audioID) return;
@@ -156,12 +195,17 @@ export default function FlashcardScreen() {
       const languageCode = 'zh-CN';
       const instructLanguage = 'en';
       
+      console.log('Loading user tokens...');
       const userTokens = await getUserTokens(user.$id, languageCode);
+      console.log(`Loaded ${userTokens.length} total tokens`);
       
-      // Filter to only learning and new tokens (not mastered)
-      const learningTokens = userTokens.filter(token => 
-        token.status === 'learning' || token.status === 'new'
-      );
+      // Filter out mastered tokens and tokens with click_count === 0
+      const learningTokens = userTokens.filter(token => {
+        const isLearning = token.status !== 'mastered' && token.click_count > 0;
+        console.log(`Token: ${token.text}, status: ${token.status}, click_count: ${token.click_count}, isLearning: ${isLearning}`);
+        return isLearning;
+      });
+      console.log(`Filtered to ${learningTokens.length} learning tokens`);
 
       if (learningTokens.length === 0) {
         setFlashcards([]);
@@ -176,13 +220,19 @@ export default function FlashcardScreen() {
       
       const flashcardResults = await Promise.all(flashcardPromises);
       const validFlashcards = flashcardResults.filter((card): card is FlashcardData => card !== null);
+      console.log(`Created ${validFlashcards.length} flashcards`);
       
       setFlashcards(validFlashcards);
       setCurrentIndex(0);
       
     } catch (error) {
       console.error('Failed to load user flashcards:', error);
-      Alert.alert('Error', 'Failed to load your flashcards. Please try again.');
+      setAlertConfig({
+        title: 'Loading Failed',
+        text: 'Failed to load your flashcards. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setIsLoading(false);
     }
@@ -250,19 +300,34 @@ export default function FlashcardScreen() {
     const shuffled = [...flashcards].sort(() => Math.random() - 0.5);
     setFlashcards(shuffled);
     setCurrentIndex(0);
-    Alert.alert('Shuffled!', 'Cards have been shuffled for better learning.');
+    setAlertConfig({
+      title: 'Cards Shuffled',
+      text: 'Your flashcards have been randomly reordered for better learning.',
+      type: 'success'
+    });
+    setShowAlert(true);
   };
 
   const handleReset = () => {
     setCurrentIndex(0);
     setSessionStats({ cardsStudied: 0, correctAnswers: 0, timeSpent: 0 });
     sessionStartTime.current = Date.now();
-    Alert.alert('Reset!', 'Session has been reset to the beginning.');
+    setAlertConfig({
+      title: 'Session Reset',
+      text: 'Your learning session has been reset to the beginning.',
+      type: 'info'
+    });
+    setShowAlert(true);
   };
 
   const handleRefresh = () => {
     loadUserFlashcards();
-    Alert.alert('Refreshed!', 'Flashcards have been updated with your latest learning progress.');
+    setAlertConfig({
+      title: 'Cards Refreshed',
+      text: 'Your flashcards have been updated with your latest learning progress.',
+      type: 'success'
+    });
+    setShowAlert(true);
   };
 
   const handleBookmarkToggle = () => {
@@ -285,16 +350,20 @@ export default function FlashcardScreen() {
         fetchAndSetAudioUri(currentCard.term, currentCard.audioId);
       }
     } else {
-      Alert.alert('No Audio', 'Audio pronunciation not available for this word.');
+      setAlertConfig({
+        title: 'No Audio',
+        text: 'Audio pronunciation not available for this word.',
+        type: 'warning'
+      });
+      setShowAlert(true);
     }
   };
 
   const handleCardFlip = (isFlipped: boolean) => {
     if (isFlipped) {
-      setSessionStats(prev => ({ 
-        ...prev, 
-        timeSpent: Math.floor((Date.now() - sessionStartTime.current) / 1000)
-      }));
+      setShowAssessment(true);
+    } else {
+      setShowAssessment(false);
     }
   };
 
@@ -310,6 +379,222 @@ export default function FlashcardScreen() {
   };
 
   const difficultyStats = getDifficultyStats();
+
+  // Handle assessment of current card
+  const handleAssessment = async (assessment: AssessmentScore) => {
+    if (!currentCard || isAssessing) return;
+
+    setIsAssessing(true);
+    try {
+      const user = await getCurrentUser();
+      if (!user) {
+        setAlertConfig({
+          title: 'Authentication Required',
+          text: 'Please log in to save your progress.',
+          type: 'error'
+        });
+        setShowAlert(true);
+        return;
+      }
+
+      // Get the current token document
+      const documentId = `${user.$id}_zh-CN`; // TODO: Make language dynamic
+      try {
+        const tokenDoc = await databases.getDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_TOKEN_COLLECTION_ID,
+          documentId
+        );
+
+        console.log('Token document:', tokenDoc);
+        
+        // The tokens array is already a string array, no need to parse it
+        const tokensArray = tokenDoc.tokens || [];
+        console.log('Tokens array:', tokensArray);
+        
+        // Find the specific token data
+        const tokenData = tokensArray.find((tokenString: string) => {
+          try {
+            // Find the first occurrence of ':{'
+            const colonIndex = tokenString.indexOf(':{');
+            if (colonIndex === -1) return false;
+            
+            const text = tokenString.substring(0, colonIndex);
+            console.log('Comparing token text:', text, 'with current term:', currentCard.term);
+            return text === currentCard.term;
+          } catch (error) {
+            console.error('Error parsing token string:', error);
+            return false;
+          }
+        });
+
+        console.log('Found token data:', tokenData);
+
+        if (!tokenData) {
+          console.log('Token not found in array - removing from flashcards');
+          // Remove the card from local state and move to next
+          setFlashcards(prev => prev.filter(card => card.term !== currentCard.term));
+          handleNext();
+          return;
+        }
+
+        // Parse token data
+        const colonIndex = tokenData.indexOf(':{');
+        const text = tokenData.substring(0, colonIndex);
+        const dataJson = tokenData.substring(colonIndex + 1);
+        console.log('Split token data - text:', text, 'dataJson:', dataJson);
+        
+        const parsedTokenData = dataJson ? JSON.parse(dataJson) : {
+          first_encountered: new Date().toISOString(),
+          last_clicked: new Date().toISOString(),
+          click_count: 1
+        };
+
+        console.log('Current token data:', parsedTokenData);
+        console.log('Current click count:', parsedTokenData.click_count);
+        console.log('Assessment:', assessment);
+        console.log('Impact:', SCORE_IMPACTS[assessment]);
+
+        // Calculate new values based on assessment
+        const impact = SCORE_IMPACTS[assessment];
+        const adjustedDate = new Date();
+        adjustedDate.setDate(adjustedDate.getDate() + impact.days_penalty);
+        
+        const newClickCount = Math.max(0, parsedTokenData.click_count + impact.click_count);
+        console.log('New click count:', newClickCount);
+        
+        // If click count reaches 0, remove the token (mastered)
+        if (newClickCount === 0) {
+          console.log('Token reached mastery, removing from array');
+          const updatedTokensArray = tokensArray.filter((tokenString: string) => {
+            try {
+              const colonIndex = tokenString.indexOf(':{');
+              if (colonIndex === -1) {
+                console.log('Keeping malformed token:', tokenString);
+                return true; // Keep malformed tokens
+              }
+              
+              const currentText = tokenString.substring(0, colonIndex);
+              const keeping = currentText !== currentCard.term;
+              console.log('Checking token:', currentText, 'keeping:', keeping);
+              return keeping; // Remove the mastered token
+            } catch (error) {
+              console.error('Error filtering token:', error);
+              return true; // Keep tokens that cause errors
+            }
+          });
+
+          console.log('Original array length:', tokensArray.length);
+          console.log('Updated array length:', updatedTokensArray.length);
+          console.log('Removing mastered token:', currentCard.term);
+
+          // Update the document
+          const updateResult = await databases.updateDocument(
+            APPWRITE_USER_DATABASE_ID,
+            APPWRITE_TOKEN_COLLECTION_ID,
+            documentId,
+            {
+              tokens: updatedTokensArray
+            }
+          );
+          console.log('Update result:', updateResult);
+
+          // Remove the mastered card from local state
+          setFlashcards(prev => prev.filter(card => card.term !== currentCard.term));
+        } else {
+          // Update the token with new click count
+          const newTokenData = {
+            first_encountered: parsedTokenData.first_encountered,
+            last_clicked: adjustedDate.toISOString(),
+            click_count: newClickCount
+          };
+
+          console.log('New token data:', newTokenData);
+
+          // Update the token in the array
+          const updatedTokensArray = tokensArray.map((tokenString: string) => {
+            try {
+              const colonIndex = tokenString.indexOf(':{');
+              if (colonIndex === -1) {
+                console.log('Keeping malformed token:', tokenString);
+                return tokenString;
+              }
+              
+              const currentText = tokenString.substring(0, colonIndex);
+              const newString = currentText === currentCard.term 
+                ? `${currentCard.term}:${JSON.stringify(newTokenData)}`
+                : tokenString;
+              console.log('Mapping token:', currentText, 'matches current term:', currentText === currentCard.term);
+              return newString;
+            } catch (error) {
+              console.error('Error updating token:', error);
+              return tokenString;
+            }
+          });
+
+          console.log('Original array length:', tokensArray.length);
+          console.log('Updated array length:', updatedTokensArray.length);
+          console.log('First few tokens before:', tokensArray.slice(0, 3));
+          console.log('First few tokens after:', updatedTokensArray.slice(0, 3));
+
+          // Update the document
+          const updateResult = await databases.updateDocument(
+            APPWRITE_USER_DATABASE_ID,
+            APPWRITE_TOKEN_COLLECTION_ID,
+            documentId,
+            {
+              tokens: updatedTokensArray
+            }
+          );
+          console.log('Update result:', updateResult);
+
+          // Update the mastery level in local state
+          setFlashcards(prev => prev.map(card => 
+            card.term === currentCard.term 
+              ? { 
+                  ...card, 
+                  masteryLevel: Math.max(0, card.masteryLevel + (impact.click_count * -10)), // Inverse relationship
+                  difficulty: getDifficultyFromMastery(Math.max(0, card.masteryLevel + (impact.click_count * -10)))
+                }
+              : card
+          ));
+        }
+
+        // Move to next card
+        handleNext();
+        
+        // Update session stats based on assessment
+        setSessionStats(prev => ({
+          ...prev,
+          cardsStudied: prev.cardsStudied + 1,
+          correctAnswers: assessment === 'good' || assessment === 'easy' 
+            ? prev.correctAnswers + 1 
+            : prev.correctAnswers
+        }));
+
+      } catch (error: any) {
+        if (error?.code === 404) {
+          console.error('Token document not found');
+          return;
+        }
+        console.error('Error details:', error);
+        throw error;
+      }
+
+    } catch (error) {
+      console.error('Failed to process assessment:', error);
+      console.error('Error details:', error);
+      setAlertConfig({
+        title: 'Assessment Failed',
+        text: 'Failed to save your assessment. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
+    } finally {
+      setIsAssessing(false);
+      setShowAssessment(false);
+    }
+  };
 
   // Loading state with simple ActivityIndicator
   if (isLoading) {
@@ -385,7 +670,7 @@ export default function FlashcardScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
       {/* Header with Back Button and Progress Bar */}
       <View className="flex-row items-center px-5 py-4 bg-white gap-4">
         <TouchableOpacity
@@ -407,83 +692,124 @@ export default function FlashcardScreen() {
         </View>
       </View>
 
-      {/* Main Content */}
-      <Animated.View 
-        className="flex-1"
-        style={{ opacity: fadeAnim }}
-      >
-        <ScrollView 
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 24, justifyContent: 'center' }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Flashcard
-            term={currentCard.term}
-            definition={currentCard.definition}
-            usage={currentCard.usage}
-            partOfSpeech={currentCard.partOfSpeech}
-            pronunciation={currentCard.pronunciation}
-            difficulty={currentCard.difficulty}
-            isBookmarked={currentCard.isBookmarked}
-            onBookmarkToggle={handleBookmarkToggle}
-            onAudioPlay={handleAudioPlay}
-            onCardFlip={handleCardFlip}
-            showProgress={false}
-            progressValue={currentCard.masteryLevel}
-            audioUri={audioUri}
-            audioLoading={audioLoading}
-          />
-        </ScrollView>
+      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
+        {isLoading ? (
+          <View className="flex-1 justify-center items-center">
+            <ActivityIndicator size="large" color="#6366f1" />
+          </View>
+        ) : flashcards.length === 0 ? (
+          <View className="flex-1 justify-center items-center px-6">
+            <Text className="text-xl font-bold text-center mb-4">No flashcards available</Text>
+            <Text className="text-base text-gray-600 text-center">
+              You don't have any words to review right now. Try reading some stories to add words to your collection!
+            </Text>
+          </View>
+        ) : (
+          <View className="flex-1">
+            <View className="flex-1 justify-center items-center px-4">
+              <Flashcard
+                key={currentCard.id}
+                term={currentCard.term}
+                definition={currentCard.definition}
+                usage={currentCard.usage}
+                pronunciation={currentCard.pronunciation}
+                partOfSpeech={currentCard.partOfSpeech}
+                onCardFlip={handleCardFlip}
+                audioUri={audioUri}
+                onAudioPlay={handleAudioPlay}
+                audioLoading={audioLoading}
+              />
+            </View>
+
+            {/* Assessment buttons - now always visible */}
+            <View className="px-4 pb-10">
+              <View className="flex-row justify-between gap-2">
+                <TouchableOpacity 
+                  className="flex-1 py-3 bg-rose-500 rounded-xl items-center shadow-sm"
+                  onPress={() => handleAssessment('again')}
+                  disabled={isAssessing}
+                >
+                  <Text className="text-white font-semibold text-base">Again</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  className="flex-1 py-3 bg-amber-500 rounded-xl items-center shadow-sm"
+                  onPress={() => handleAssessment('hard')}
+                  disabled={isAssessing}
+                >
+                  <Text className="text-white font-semibold text-base">Hard</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  className="flex-1 py-3 bg-emerald-500 rounded-xl items-center shadow-sm"
+                  onPress={() => handleAssessment('good')}
+                  disabled={isAssessing}
+                >
+                  <Text className="text-white font-semibold text-base">Good</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  className="flex-1 py-3 bg-indigo-600 rounded-xl items-center shadow-sm"
+                  onPress={() => handleAssessment('easy')}
+                  disabled={isAssessing}
+                >
+                  <Text className="text-white font-semibold text-base">Easy</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Navigation buttons */}
+            <View className="flex-row justify-between items-center px-4 pb-6">
+              <TouchableOpacity
+                onPress={handlePrevious}
+                className="p-2"
+              >
+                <ChevronLeft size={24} color="#666" />
+              </TouchableOpacity>
+
+              <View className="flex-row items-center">
+                <TouchableOpacity
+                  onPress={() => setIsAutoPlay(!isAutoPlay)}
+                  className="p-2"
+                >
+                  {isAutoPlay ? (
+                    <Pause size={24} color="#666" />
+                  ) : (
+                    <Play size={24} color="#666" />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleShuffle}
+                  className="p-2 ml-4"
+                >
+                  <Shuffle size={24} color="#666" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleReset}
+                  className="p-2 ml-4"
+                >
+                  <RotateCcw size={24} color="#666" />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                onPress={handleNext}
+                className="p-2"
+              >
+                <ChevronRight size={24} color="#666" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </Animated.View>
 
-      {/* Navigation Controls */}
-      <View className={`bg-white px-5 py-4 border-t border-gray-200 ${Platform.OS === 'android' ? 'pb-8' : 'pb-4'}`}>
-        <View className="flex-row items-center justify-between mb-4">
-          <TouchableOpacity 
-            className="w-12 h-12 bg-gray-50 rounded-full items-center justify-center border-2 border-gray-200"
-            onPress={handlePrevious}
-          >
-            <ChevronLeft size={24} color="#4f46e5" strokeWidth={2} />
-          </TouchableOpacity>
-
-          <View className="flex-row items-center gap-3">
-            <TouchableOpacity 
-              className={`w-11 h-11 rounded-full items-center justify-center border-2 ${
-                isAutoPlay 
-                  ? 'bg-indigo-600 border-indigo-600' 
-                  : 'bg-gray-50 border-gray-200'
-              }`}
-              onPress={() => setIsAutoPlay(!isAutoPlay)}
-            >
-              {isAutoPlay ? (
-                <Pause size={20} color="white" strokeWidth={2} />
-              ) : (
-                <Play size={20} color="#4f46e5" strokeWidth={2} />
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              className="w-11 h-11 bg-gray-50 rounded-full items-center justify-center border-2 border-gray-200"
-              onPress={handleShuffle}
-            >
-              <Shuffle size={20} color="#4f46e5" strokeWidth={2} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              className="w-11 h-11 bg-gray-50 rounded-full items-center justify-center border-2 border-gray-200"
-              onPress={handleReset}
-            >
-              <RotateCcw size={20} color="#4f46e5" strokeWidth={2} />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity 
-            className="w-12 h-12 bg-gray-50 rounded-full items-center justify-center border-2 border-gray-200"
-            onPress={handleNext}
-          >
-            <ChevronRight size={24} color="#4f46e5" strokeWidth={2} />
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+        onConfirm={alertConfig.onConfirm}
+      />
     </SafeAreaView>
   );
 }

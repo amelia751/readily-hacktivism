@@ -1,4 +1,5 @@
 import SecondaryHeader from '@/components/secondaryHeader';
+import CustomAlert from '@/components/ui/CustomAlert';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
@@ -248,6 +249,16 @@ const CommonScenarios = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [generatingId, setGeneratingId] = useState<number | null>(null);
   const [userId, setUserId] = useState<string>('');
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   // Get user ID
   useEffect(() => {
@@ -271,7 +282,12 @@ const CommonScenarios = () => {
 
   const generateScenario = async (template: typeof SCENARIO_TEMPLATES[0]) => {
     if (!userId) {
-      Alert.alert('Error', 'User not authenticated');
+      setAlertConfig({
+        title: 'Authentication Required',
+        text: 'Please log in to generate scenarios.',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
@@ -429,7 +445,12 @@ Important:
       }
     } catch (error: any) {
       console.error('Scenario generation error:', error);
-      Alert.alert('Generation Failed', error.message || 'Failed to generate scenario. Please try again.');
+      setAlertConfig({
+        title: 'Generation Failed',
+        text: error instanceof Error ? error.message : 'Failed to generate scenario. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setGeneratingId(null);
     }
@@ -495,6 +516,14 @@ Important:
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
         showsVerticalScrollIndicator={false}
+      />
+      
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
       />
     </View>
   );

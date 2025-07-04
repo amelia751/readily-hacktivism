@@ -10,9 +10,8 @@ import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import LottieView from 'lottie-react-native';
-import React, { useEffect, useState } from 'react';
-import { FlatList, Image, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 
 const mockStories = [
@@ -68,6 +67,36 @@ const getAuthenticatedImageUrl = (imageID: string) => {
   }
 };
 
+const AnimatedText = ({ text, style, className }: { text: string, style?: any, className?: string }) => {
+  const opacity = React.useRef(new Animated.Value(1)).current;
+  const [currentText, setCurrentText] = React.useState(text);
+
+  React.useEffect(() => {
+    if (text !== currentText) {
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setCurrentText(text);
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }).start();
+      });
+    }
+  }, [text]);
+
+  return (
+    <Animated.Text style={[style, { opacity }]} className={className}>
+      {currentText}
+    </Animated.Text>
+  );
+};
+
 const MiniStories = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'explore' | 'your'>('explore');
@@ -78,7 +107,33 @@ const MiniStories = () => {
   const [explorePage, setExplorePage] = useState(0);
   const [exploreTotal, setExploreTotal] = useState(0);
   const [exploreLoading, setExploreLoading] = useState(false);
+  const [yourPage, setYourPage] = useState(0);
+  const [selectedLevel, setSelectedLevel] = useState(-1); // -1 means "All"
+  const ITEMS_PER_PAGE = 10;
   const router = useRouter();
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
+  const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
+
+  // Reset pagination when tab changes
+  useEffect(() => {
+    setYourPage(0);
+    setExplorePage(0);
+  }, [activeTab]);
+
+  // Reset pagination when search changes
+  useEffect(() => {
+    setYourPage(0);
+    setExplorePage(0);
+  }, [search]);
+
+  // Reset pagination when level changes
+  useEffect(() => {
+    setYourPage(0);
+    setExplorePage(0);
+  }, [selectedLevel]);
 
   // Language toggle state
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -87,14 +142,14 @@ const MiniStories = () => {
   const current_learn = course.current_learn || '';
   const instructLang = NATIVE_LANGUAGES.find(l => l.code === current_instruct);
   const learnLang = LEARN_LANGUAGES.find(l => l.code === current_learn);
-  const [showLearn, setShowLearn] = useState(true);
-  const [selectedLevel, setSelectedLevel] = useState(-1); // -1 means "All"
+  const [showLearn, setShowLearn] = useState(false); // Start with learn language (Chinese)
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
   
   // Translation states
   const [translatedStories, setTranslatedStories] = useState<{[key: string]: {name?: string, description?: string}}>({});
   const [translationCache, setTranslationCache] = useState<Map<string, any>>(new Map());
   const [isTranslating, setIsTranslating] = useState(false);
+  const [initialTranslationDone, setInitialTranslationDone] = useState(false);
 
   // Helper function to determine font size based on language
   const getStoryFontSizes = (language: string) => {
@@ -413,8 +468,16 @@ const MiniStories = () => {
     return true; // If no search term, include all stories
   });
 
-  // Use the filtered stories for display
-  const displayStories = filteredStories;
+  // Calculate pagination for your stories
+  const totalYourStories = filteredStories.length;
+  const totalYourPages = Math.max(1, Math.ceil(totalYourStories / ITEMS_PER_PAGE));
+  const startIndex = yourPage * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  
+  // Use the filtered and paginated stories for display
+  const displayStories = activeTab === 'explore' 
+    ? filteredStories 
+    : filteredStories.slice(startIndex, endIndex);
 
   // Handle translation when language toggle changes (optimized)
   useEffect(() => {
@@ -426,13 +489,70 @@ const MiniStories = () => {
       );
       
       if (storiesToTranslate.length > 0) {
-        batchTranslateStories(storiesToTranslate);
+        batchTranslateStories(storiesToTranslate).then(() => {
+          setInitialTranslationDone(true);
+        });
+      } else {
+        setInitialTranslationDone(true);
       }
     } else {
       // Clear translations when showLearn is false (showing original language)
       setTranslatedStories({});
+      setInitialTranslationDone(true);
     }
   }, [showLearn, current_instruct, stories]);
+
+  // When switching stories (e.g., in useEffect for story id change):
+  // Removed clearDefinitions effect as we want to maintain the dictionary cache
+
+  // Measure tab layout
+  const onTabLayout = (event: LayoutChangeEvent, tab: 'explore' | 'your') => {
+    const { width, x } = event.nativeEvent.layout;
+    setTabWidths(prev => ({ ...prev, [tab]: width }));
+    setTabPositions(prev => ({ ...prev, [tab]: x }));
+  };
+
+  // Handle tab change with animation
+  const handleTabChange = (newTab: 'explore' | 'your') => {
+    // Animate the tab indicator
+    Animated.spring(tabIndicatorAnim, {
+      toValue: tabPositions[newTab] || 0,
+      tension: 50,
+      friction: 8,
+      useNativeDriver: true,
+    }).start();
+
+    // Start fade out
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: newTab === 'explore' ? -20 : 20,
+        duration: 150,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveTab(newTab);
+      // Reset slide position for entrance animation
+      slideAnim.setValue(newTab === 'explore' ? 20 : -20);
+      // Start fade in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
 
   return (
     <View className="flex-1 bg-white">
@@ -443,264 +563,290 @@ const MiniStories = () => {
         onMenuPress={() => setDrawerVisible(true)}
       />
       {/* Tabs */}
-      <View className="flex-row border-b border-gray-200 mt-2">
+      <View className="flex-row border-b border-gray-200 mt-2 relative">
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'explore' ? 'border-b-2 border-indigo-600' : ''} py-2`}
-          onPress={() => setActiveTab('explore')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('explore')}
+          onLayout={(e) => onTabLayout(e, 'explore')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'explore' ? 'text-indigo-600' : 'text-gray-400'}`}>Explore Stories</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'your' ? 'border-b-2 border-indigo-600' : ''} py-2`}
-          onPress={() => setActiveTab('your')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('your')}
+          onLayout={(e) => onTabLayout(e, 'your')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'your' ? 'text-indigo-600' : 'text-gray-400'}`}>Your Stories</Text>
         </TouchableOpacity>
+
+        {/* Animated tab indicator */}
+        <Animated.View 
+          className="absolute bottom-0 h-0.5 bg-indigo-600"
+          style={{
+            transform: [{ translateX: tabIndicatorAnim }],
+            width: tabWidths[activeTab] || 0,
+          }}
+        />
       </View>
-      {/* Language toggle, level dropdown, search */}
-      <View className="flex-row items-center mt-6 mx-6">
-        <Text className="text-2xl font-bold mr-3">{activeTab === 'explore' ? 'Explore Stories' : 'Your Stories'}</Text>
-        {/* Language toggle */}
-        <TouchableOpacity
-          className="mr-3"
-          activeOpacity={0.8}
-          onPress={() => setShowLearn(v => !v)}
-        >
-          <View
-            style={{
-              width: 54,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: showLearn ? '#fff' : '#000',
-              borderWidth: 1,
-              borderColor: '#000',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'flex-start',
-              padding: 2,
-            }}
+      {/* Animated Content Container */}
+      <Animated.View 
+        className="flex-1"
+        style={{
+          opacity: fadeAnim,
+          transform: [{ translateX: slideAnim }]
+        }}
+      >
+        {/* Language toggle, level dropdown, search */}
+        <View className="flex-row items-center mt-6 mx-6">
+          <Text className="text-2xl font-bold mr-3">{activeTab === 'explore' ? 'Explore Stories' : 'Your Stories'}</Text>
+          {/* Language toggle */}
+          <TouchableOpacity
+            className="mr-3"
+            activeOpacity={0.8}
+            onPress={() => setShowLearn(v => !v)}
           >
             <View
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
+                width: 54,
+                height: 32,
+                borderRadius: 16,
+                backgroundColor: showLearn ? '#fff' : '#000',
+                borderWidth: 1,
+                borderColor: '#000',
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                position: 'absolute',
-                left: showLearn ? 22 : 2,
-                top: 1,
+                justifyContent: 'flex-start',
+                padding: 2,
               }}
             >
-              {showLearn && instructLang && (
-                <Image source={{ uri: instructLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
-              )}
-              {!showLearn && learnLang && (
-                <Image source={{ uri: learnLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
-              )}
-            </View>
-        </View>
-        </TouchableOpacity>
-        <View className="ml-auto relative">
-          <TouchableOpacity className="border border-gray-300 rounded px-3 py-1 flex-row items-center" onPress={() => setShowLevelDropdown(v => !v)}>
-            <Text className="font-semibold text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
-            <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#888" style={{ marginLeft: 4 }} />
-          </TouchableOpacity>
-          {showLevelDropdown && (
-            <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-              <TouchableOpacity
-                key="all"
-                className={`px-4 py-2 ${selectedLevel === -1 ? 'bg-indigo-50' : ''}`}
-                onPress={() => {
-                  setSelectedLevel(-1);
-                  setShowLevelDropdown(false);
-                  setExplorePage(0);
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'absolute',
+                  left: showLearn ? 22 : 2,
+                  top: 1,
                 }}
               >
-                <Text className="text-base"> </Text>
-              </TouchableOpacity>
-              {LEVELS.map((lvl, idx) => (
+                {showLearn && instructLang && (
+                  <Image source={{ uri: instructLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
+                )}
+                {!showLearn && learnLang && (
+                  <Image source={{ uri: learnLang.flag }} style={{ width: 20, height: 20, borderRadius: 10 }} />
+                )}
+              </View>
+            </View>
+          </TouchableOpacity>
+          <View className="ml-auto relative">
+            <TouchableOpacity className="border border-gray-300 rounded px-3 py-1 flex-row items-center" onPress={() => setShowLevelDropdown(v => !v)}>
+              <Text className="font-semibold text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
+              <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#888" style={{ marginLeft: 4 }} />
+            </TouchableOpacity>
+            {showLevelDropdown && (
+              <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
                 <TouchableOpacity
-                  key={lvl}
-                  className={`px-4 py-2 ${selectedLevel === idx ? 'bg-indigo-50' : ''}`}
+                  key="all"
+                  className={`px-4 py-2 ${selectedLevel === -1 ? 'bg-indigo-50' : ''}`}
                   onPress={() => {
-                    setSelectedLevel(idx);
+                    setSelectedLevel(-1);
                     setShowLevelDropdown(false);
                     setExplorePage(0);
                   }}
                 >
-                  <Text className="text-base">{lvl.slice(0, 2)}</Text>
+                  <Text className="text-base"> </Text>
                 </TouchableOpacity>
-              ))}
-            </View>
-          )}
-        </View>
-      </View>
-      {/* Search bar */}
-      <View className="mx-6 mt-4 mb-2">
-        <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
-              style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
-          <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
-          <TextInput
-            placeholder="Search"
-            value={search}
-            onChangeText={setSearch}
-            className="flex-1 text-base"
-            placeholderTextColor="#bbb"
-            style={Platform.OS === 'android' ? {
-              height: 30,
-              paddingVertical: 0,
-              textAlignVertical: 'center',
-              includeFontPadding: false
-            } : {}}
-          />
-        </View>
-      </View>
-      {/* Create a story button for 'Your Stories' tab */}
-      {activeTab === 'your' && (
-        <View className="mx-6 mb-2">
-          <TouchableOpacity
-            className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 w-48"
-            onPress={() => router.push('/(features)/(miniStories)/createStory')}
-          >
-            <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
-            <Text className="text-white font-semibold text-base">Create a story</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-      {/* Content */}
-      {exploreLoading && activeTab === 'explore' ? (
-        <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/shopping-fun.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
-      ) : displayStories.length > 0 ? (
-        <FlatList
-          data={displayStories}
-          keyExtractor={item => item.$id || item.id}
-          contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => router.push(`../(miniStories)/${item.$id}`)}
-              activeOpacity={0.8}
-              className="flex-row items-center border-b border-gray-100"
-              style={{ minHeight: 100 }}
-            >
-              <Image
-                source={(() => {
-                  if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-                    const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
-                    if (authenticatedUrl) {
-                      return { 
-                        uri: authenticatedUrl,
-                        cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-                      };
-                    }
-                  }
-                  return require('@/assets/images/creative-writing.png');
-                })()}
-                style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
-                resizeMode="cover"
-                defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
-                fadeDuration={Platform.OS === 'android' ? 300 : 0}
-                onError={(error) => {
-                  console.log('Image loading error:', error.nativeEvent.error);
-                }}
-                onLoadStart={() => {
-                  if (Platform.OS === 'android') {
-                    // Optional: Add loading state handling for Android
-                  }
-                }}
-              />
-              <View className="flex-1 py-3 pr-2">
-                <View className="flex-row items-center mb-1">
-                  <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
-                    <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
-                  </View>
-                  <Text className={`font-bold text-gray-800 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}>
-                    {removeTrailingPunctuation(showLearn && translatedStories[item.$id || item.id]?.name 
-                      ? translatedStories[item.$id || item.id].name 
-                      : (item.name || 'Untitled'))}
-                  </Text>
-                </View>
-                <Text className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}>
-                  {showLearn && translatedStories[item.$id || item.id]?.description 
-                    ? translatedStories[item.$id || item.id].description 
-                    : item.description}
-                </Text>
-                <View className="flex-row items-center mt-0.5">
-                  <View className="flex-row items-center mr-4">
-                    <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
-                    <Text className="text-sky-400 font-semibold text-sm">18</Text>
-                  </View>
-                  <View className="flex-row items-center mr-4">
-                    <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
-                    <Text className="text-yellow-400 font-semibold text-sm">7</Text>
-                  </View>
-                  <View className="flex-row items-center mr-4">
-                    <Ionicons name="school" size={16} color="#1DBF73" style={{ marginRight: 2 }} />
-                    <Text className="text-green-500 font-semibold text-sm">88%</Text>
-                  </View>
-                  <View className="flex-row items-center ml-auto">
-                    <Ionicons name="time-outline" size={16} color="#888" style={{ marginRight: 2 }} />
-                    <Text className="text-gray-400 text-xs">1:16</Text>
-                  </View>
-                </View>
+                {LEVELS.map((lvl, idx) => (
+                  <TouchableOpacity
+                    key={lvl}
+                    className={`px-4 py-2 ${selectedLevel === idx ? 'bg-indigo-50' : ''}`}
+                    onPress={() => {
+                      setSelectedLevel(idx);
+                      setShowLevelDropdown(false);
+                      setExplorePage(0);
+                    }}
+                  >
+                    <Text className="text-base">{lvl.slice(0, 2)}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
+            )}
+          </View>
+        </View>
+        {/* Search bar */}
+        <View className="mx-6 mt-4 mb-2">
+          <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
+                style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
+            <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
+            <TextInput
+              placeholder="Search"
+              value={search}
+              onChangeText={setSearch}
+              className="flex-1 text-base"
+              placeholderTextColor="#bbb"
+              style={Platform.OS === 'android' ? {
+                height: 30,
+                paddingVertical: 0,
+                textAlignVertical: 'center',
+                includeFontPadding: false
+              } : {}}
+            />
+          </View>
+        </View>
+        {/* Create a story button for 'Your Stories' tab */}
+        {activeTab === 'your' && (
+          <View className="mx-6 mb-2">
+            <TouchableOpacity
+              className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 w-48"
+              onPress={() => router.push('/(features)/(miniStories)/createStory')}
+            >
+              <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
+              <Text className="text-white font-semibold text-base">Create a story</Text>
             </TouchableOpacity>
-          )}
-        />
-      ) : (
-        <View className="flex-1 justify-center items-center mb-20">
-          <LottieView
-            source={require('@/assets/lottie/empty-box.json')}
-            autoPlay
-            loop
-            style={{ width: 220, height: 220, marginBottom: 24 }}
+          </View>
+        )}
+        {/* Content */}
+        {(exploreLoading && activeTab === 'explore') || (showLearn && !initialTranslationDone) ? (
+          <View className="flex-1 justify-center items-center">
+            <ActivityIndicator size="large" color="#4f46e5" />
+            <Text className="text-gray-600 mt-4">Loading stories...</Text>
+          </View>
+        ) : displayStories.length > 0 ? (
+          <FlatList
+            data={displayStories}
+            keyExtractor={item => item.$id || item.id}
+            contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => router.push(`../(miniStories)/${item.$id}`)}
+                activeOpacity={0.8}
+                className="flex-row items-center border-b border-gray-100"
+                style={{ minHeight: 100 }}
+              >
+                <Image
+                  source={(() => {
+                    if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+                      const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
+                      if (authenticatedUrl) {
+                        return { 
+                          uri: authenticatedUrl,
+                          cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+                        };
+                      }
+                    }
+                    return require('@/assets/images/creative-writing.png');
+                  })()}
+                  style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+                  resizeMode="cover"
+                  defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
+                  fadeDuration={Platform.OS === 'android' ? 300 : 0}
+                  onError={(error) => {
+                    console.log('Image loading error:', error.nativeEvent.error);
+                  }}
+                  onLoadStart={() => {
+                    if (Platform.OS === 'android') {
+                      // Optional: Add loading state handling for Android
+                    }
+                  }}
+                />
+                <View className="flex-1 py-3 pr-2">
+                  <View className="flex-row items-center mb-1">
+                    <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
+                      <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
+                    </View>
+                    <AnimatedText
+                      text={removeTrailingPunctuation(showLearn && translatedStories[item.$id || item.id]?.name 
+                        ? translatedStories[item.$id || item.id].name 
+                        : (item.name || 'Untitled'))}
+                      className={`font-bold text-gray-800 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}
+                    />
+                  </View>
+                  <AnimatedText
+                    text={showLearn && translatedStories[item.$id || item.id]?.description 
+                      ? translatedStories[item.$id || item.id].description 
+                      : item.description}
+                    className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}
+                  />
+                  <View className="flex-row items-center mt-0.5">
+                    <View className="flex-row items-center mr-4">
+                      <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
+                      <Text className="text-sky-400 font-semibold text-sm">18</Text>
+                    </View>
+                    <View className="flex-row items-center mr-4">
+                      <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
+                      <Text className="text-yellow-400 font-semibold text-sm">7</Text>
+                    </View>
+                    <View className="flex-row items-center mr-4">
+                      <Ionicons name="school" size={16} color="#1DBF73" style={{ marginRight: 2 }} />
+                      <Text className="text-green-500 font-semibold text-sm">88%</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            )}
           />
-          <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
-            {activeTab === 'explore' ? "No public stories found" : "You don't have any stories yet"}
-          </Text>
-          <Text className="text-gray-600 text-base text-center max-w-xs">
-            {activeTab === 'explore' ? "Try again later or create a new story!" : "Create your first story or exploring ones crafted by others"}
-          </Text>
-        </View>
-      )}
-      {/* Pagination */}
-      {activeTab === 'explore' && (
-        <View className="flex-row items-center justify-center mb-10 mt-1">
-          <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
-            disabled={explorePage === 0 || exploreLoading}
-            onPress={() => setExplorePage(p => Math.max(0, p - 1))}
-          >
-            <Ionicons name="chevron-back" size={20} color={explorePage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-            <Text className={`text-base font-semibold ${explorePage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
-          </TouchableOpacity>
-          <Text className="text-base text-gray-700 font-medium mx-2">
-            Page {exploreTotal === 0 ? 1 : explorePage + 1} of {Math.max(1, Math.ceil(exploreTotal / 10))}
-          </Text>
-          <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
-            disabled={exploreLoading || (explorePage + 1) * 10 >= exploreTotal}
-            onPress={() => setExplorePage(p => p + 1)}
-          >
-            <Text className={`text-base font-semibold ${(explorePage + 1) * 10 >= exploreTotal ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
-            <Ionicons name="chevron-forward" size={20} color={(explorePage + 1) * 10 >= exploreTotal ? '#eee' : '#6366f1'} />
-          </TouchableOpacity>
-        </View>
-      )}
-      {/* Pagination for 'your' tab remains unchanged */}
-      {activeTab === 'your' && (
-        <View className="flex-row items-center justify-center mb-10 mt-1">
-        <TouchableOpacity className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6">
-          <Ionicons name="chevron-back" size={20} color="#bbb" style={{ marginRight: 4 }} />
-          <Text className="text-gray-400 font-semibold text-base">Previous</Text>
-        </TouchableOpacity>
-        <Text className="text-base text-gray-700 font-medium mx-2">Page 1 of 2</Text>
-        <TouchableOpacity className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6">
-          <Text className="text-indigo-600 font-semibold text-base mr-1">Next</Text>
-          <Ionicons name="chevron-forward" size={20} color="#6366f1" />
-        </TouchableOpacity>
-      </View>
-      )}
+        ) : (
+          <View className="flex-1 justify-center items-center mb-20">
+            <ActivityIndicator size="large" color="#4f46e5" />
+            <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+              {activeTab === 'explore' ? "No public stories found" : "You don't have any stories yet"}
+            </Text>
+            <Text className="text-gray-600 text-base text-center max-w-xs">
+              {activeTab === 'explore' ? "Try again later or create a new story!" : "Create your first story or exploring ones crafted by others"}
+            </Text>
+          </View>
+        )}
+        {/* Pagination */}
+        {activeTab === 'explore' && (
+          <View className="flex-row items-center justify-center mb-10 mt-1">
+            <TouchableOpacity
+              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+              disabled={explorePage === 0 || exploreLoading}
+              onPress={() => setExplorePage(p => Math.max(0, p - 1))}
+            >
+              <Ionicons name="chevron-back" size={20} color={explorePage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
+              <Text className={`text-base font-semibold ${explorePage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+            </TouchableOpacity>
+            <Text className="text-base text-gray-700 font-medium mx-2">
+              Page {exploreTotal === 0 ? 1 : explorePage + 1} of {Math.max(1, Math.ceil(exploreTotal / 10))}
+            </Text>
+            <TouchableOpacity
+              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+              disabled={exploreLoading || (explorePage + 1) * 10 >= exploreTotal}
+              onPress={() => setExplorePage(p => p + 1)}
+            >
+              <Text className={`text-base font-semibold ${(explorePage + 1) * 10 >= exploreTotal ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
+              <Ionicons name="chevron-forward" size={20} color={(explorePage + 1) * 10 >= exploreTotal ? '#eee' : '#6366f1'} />
+            </TouchableOpacity>
+          </View>
+        )}
+        {/* Pagination for 'your' tab with proper implementation */}
+        {activeTab === 'your' && (
+          <View className="flex-row items-center justify-center mb-10 mt-1">
+            <TouchableOpacity 
+              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+              disabled={yourPage === 0}
+              onPress={() => setYourPage(p => Math.max(0, p - 1))}
+            >
+              <Ionicons name="chevron-back" size={20} color={yourPage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
+              <Text className={`text-base font-semibold ${yourPage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+            </TouchableOpacity>
+            <Text className="text-base text-gray-700 font-medium mx-2">
+              Page {totalYourStories === 0 ? 1 : yourPage + 1} of {totalYourPages}
+            </Text>
+            <TouchableOpacity 
+              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+              disabled={yourPage >= totalYourPages - 1}
+              onPress={() => setYourPage(p => Math.min(totalYourPages - 1, p + 1))}
+            >
+              <Text className={`text-base font-semibold ${yourPage >= totalYourPages - 1 ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
+              <Ionicons name="chevron-forward" size={20} color={yourPage >= totalYourPages - 1 ? '#eee' : '#6366f1'} />
+            </TouchableOpacity>
+          </View>
+        )}
+      </Animated.View>
       <Drawer
         visible={drawerVisible}
         onClose={() => setDrawerVisible(false)}

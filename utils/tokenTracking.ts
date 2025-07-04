@@ -1,4 +1,5 @@
 import { account, databases } from '@/lib/appwrite';
+import { tokenCache } from '@/lib/redis';
 import { QueryClient } from '@tanstack/react-query';
 
 
@@ -103,6 +104,7 @@ class TokenCacheMonitor {
  private errors = 0;
  private prefetches = 0;
  private startTime = Date.now();
+ private lastLoggedRate = 0;
 
 
  static getInstance(): TokenCacheMonitor {
@@ -115,8 +117,17 @@ class TokenCacheMonitor {
 
  recordHit(source: 'memory' | 'query' | 'database') {
    this.hits++;
+   // Only log significant hit rate changes (every 10%) to reduce spam
    if (__DEV__) {
-     console.log(`📊 [TOKEN HIT] Source: ${source} | Hit Rate: ${this.getHitRate()}%`);
+     const currentRate = this.getHitRate();
+     const shouldLog = this.hits === 1 || // First hit
+                      this.hits % 10 === 0 || // Every 10th hit
+                      (this.hits > 20 && currentRate % 10 === 0 && currentRate !== this.lastLoggedRate);
+     
+     if (shouldLog) {
+       console.log(`📊 [TOKEN HIT] Source: ${source} | Hit Rate: ${currentRate}% (${this.hits}/${this.hits + this.misses})`);
+       this.lastLoggedRate = currentRate;
+     }
    }
  }
 
@@ -163,6 +174,7 @@ class TokenCacheMonitor {
    this.errors = 0;
    this.prefetches = 0;
    this.startTime = Date.now();
+   this.lastLoggedRate = 0;
  }
 }
 
@@ -778,8 +790,8 @@ class AdvancedAnalyticsEngine {
 
 class UnifiedTokenManager {
  private static instance: UnifiedTokenManager;
- private lruCache = new TokenLRUCache<string, CalculatedTokenData>(200);
- private documentCache = new TokenLRUCache<string, any>(50);
+ private lruCache = new TokenLRUCache<string, CalculatedTokenData>(500); // Increased from 200
+ private documentCache = new TokenLRUCache<string, any>(100); // Increased from 50
  private monitor = TokenCacheMonitor.getInstance();
  private queryClient: QueryClient | null = null;
  private recentTokens: string[] = [];
@@ -796,6 +808,229 @@ class UnifiedTokenManager {
 
  setQueryClient(client: QueryClient) {
    this.queryClient = client;
+ }
+
+
+ // ============================================================================
+ // BATCH OPERATIONS FOR PERFORMANCE
+ // ============================================================================
+
+
+ // Batch get multiple token data with 4-layer caching
+ async batchGetTokenData(userId: string, languageCode: string, tokenTexts: string[]): Promise<Map<string, CalculatedTokenData | null>> {
+   if (tokenTexts.length === 0) return new Map();
+
+   const results = new Map<string, CalculatedTokenData | null>();
+   const uncachedTokens: string[] = [];
+
+   // Layer 1: Memory LRU Cache
+   tokenTexts.forEach(tokenText => {
+     const cacheKey = `${userId}:${languageCode}:${tokenText}`;
+     const memoryHit = this.lruCache.get(cacheKey);
+     if (memoryHit) {
+       results.set(tokenText, memoryHit);
+       this.monitor.recordHit('memory');
+     } else {
+       uncachedTokens.push(tokenText);
+     }
+   });
+
+   if (uncachedTokens.length === 0) {
+     console.log(`🚀 [BATCH] All ${tokenTexts.length} tokens found in memory cache`);
+     return results;
+   }
+
+   // Layer 2: TanStack Query Cache
+   const stillUncached: string[] = [];
+   if (this.queryClient) {
+     uncachedTokens.forEach(tokenText => {
+       const queryKey = ['tokenData', userId, languageCode, tokenText];
+       const queryHit = this.queryClient!.getQueryData(queryKey) as CalculatedTokenData;
+       if (queryHit) {
+         results.set(tokenText, queryHit);
+         const cacheKey = `${userId}:${languageCode}:${tokenText}`;
+         this.lruCache.set(cacheKey, queryHit);
+         this.monitor.recordHit('query');
+       } else {
+         stillUncached.push(tokenText);
+       }
+     });
+   } else {
+     stillUncached.push(...uncachedTokens);
+   }
+
+   if (stillUncached.length === 0) {
+     console.log(`🚀 [BATCH] All remaining tokens found in query cache`);
+     return results;
+   }
+
+   // Layer 3: Redis Cache (batch operation)
+   const redisResults = await tokenCache.batchGet(userId, languageCode, stillUncached);
+   const notInRedis: string[] = [];
+   
+   stillUncached.forEach(tokenText => {
+     const redisHit = redisResults.get(tokenText);
+     if (redisHit) {
+       results.set(tokenText, redisHit);
+       const cacheKey = `${userId}:${languageCode}:${tokenText}`;
+       this.lruCache.set(cacheKey, redisHit);
+       this.monitor.recordHit('database'); // Redis is considered db cache
+     } else {
+       notInRedis.push(tokenText);
+     }
+   });
+
+   if (notInRedis.length === 0) {
+     console.log(`🚀 [BATCH] All remaining tokens found in Redis cache`);
+     return results;
+   }
+
+   // Layer 4: Database (batch from document)
+   try {
+     this.monitor.recordMiss();
+     const doc = await this.getTokenDocument(userId, languageCode);
+     const tokens = doc.tokens || [];
+
+     const batchTokenData = this.findMultipleTokenData(tokens, notInRedis);
+     const tokensToCache = new Map<string, CalculatedTokenData>();
+
+     notInRedis.forEach(tokenText => {
+       const rawData = batchTokenData.get(tokenText);
+       if (rawData) {
+         const calculatedData = this.calculateTokenStats({ ...rawData, text: tokenText });
+         results.set(tokenText, calculatedData);
+         
+         // Cache in memory
+         const cacheKey = `${userId}:${languageCode}:${tokenText}`;
+         this.lruCache.set(cacheKey, calculatedData);
+         
+         // Queue for Redis batch cache
+         tokensToCache.set(tokenText, calculatedData);
+         
+         // Cache in TanStack Query
+         if (this.queryClient) {
+           const queryKey = ['tokenData', userId, languageCode, tokenText];
+           this.queryClient.setQueryData(queryKey, calculatedData);
+         }
+
+         this.monitor.recordHit('database');
+       } else {
+         results.set(tokenText, null);
+       }
+     });
+
+     // Batch cache to Redis
+     if (tokensToCache.size > 0) {
+       await tokenCache.batchSet(userId, languageCode, tokensToCache);
+     }
+
+     console.log(`🚀 [BATCH] Retrieved ${results.size} tokens, ${tokensToCache.size} from database`);
+   } catch (error) {
+     this.monitor.recordError(error);
+     // Set remaining tokens as null on error
+     notInRedis.forEach(tokenText => results.set(tokenText, null));
+   }
+
+   return results;
+ }
+
+
+ // Find multiple tokens from document array efficiently
+ private findMultipleTokenData(tokensArray: string[], targetTokens: string[]): Map<string, TokenData> {
+   const results = new Map<string, TokenData>();
+   const targetSet = new Set(targetTokens);
+
+   // Single pass through the tokens array
+   for (const tokenString of tokensArray) {
+     // Use the same parsing approach as the original findTokenData method
+     for (const targetToken of targetSet) {
+       if (tokenString.startsWith(`${targetToken}:`)) {
+         try {
+           const dataJson = tokenString.substring(targetToken.length + 1);
+           const rawData = JSON.parse(dataJson);
+           results.set(targetToken, rawData);
+           targetSet.delete(targetToken); // Remove found token
+           break; // Move to next tokenString
+         } catch (error) {
+           console.error(`Error parsing token data for "${targetToken}":`, error);
+         }
+       }
+     }
+     
+     // Early exit if all tokens found
+     if (targetSet.size === 0) break;
+   }
+
+   console.log(`📊 [BATCH DB] Found ${results.size}/${targetTokens.length} tokens in document`);
+   return results;
+ }
+
+
+ // Batch prefetch implementation
+ private async executePrefetch(userId: string, languageCode: string) {
+   try {
+     const doc = await this.getTokenDocument(userId, languageCode);
+     const tokens = doc.tokens || [];
+
+     // Find uncached tokens and prefetch up to 20 (increased from 10)
+     const uncachedTokens = tokens
+       .map((tokenString: string) => tokenString.split(':')[0])
+       .filter((token: string) => {
+         const cacheKey = `${userId}:${languageCode}:${token}`;
+         return !this.lruCache.get(cacheKey);
+       })
+       .slice(0, 20); // Increased batch size
+
+     if (uncachedTokens.length > 0) {
+       console.log(`🔮 [PREFETCH BATCH] Loading ${uncachedTokens.length} tokens in background`);
+       
+       // Use batch operation instead of sequential loading
+       const batchResults = await this.batchGetTokenData(userId, languageCode, uncachedTokens);
+       
+       let prefetchedCount = 0;
+       batchResults.forEach((data, token) => {
+         if (data) {
+           prefetchedCount++;
+           this.monitor.recordPrefetch();
+         }
+       });
+       
+       console.log(`✅ [PREFETCH BATCH] Successfully prefetched ${prefetchedCount}/${uncachedTokens.length} tokens`);
+     }
+   } catch (error) {
+     this.monitor.recordError(error);
+     console.error('🚨 [PREFETCH BATCH] Error during batch prefetch:', error);
+   }
+ }
+
+
+ // Enhanced smart prefetching with batch operations
+ async prefetchStoryTokens(userId: string, languageCode: string, storyTokens: string[]): Promise<void> {
+   if (storyTokens.length === 0) return;
+
+   try {
+     // Filter uncached tokens
+     const uncachedTokens = storyTokens.filter(token => {
+       const cacheKey = `${userId}:${languageCode}:${token}`;
+       return !this.lruCache.get(cacheKey);
+     });
+
+     if (uncachedTokens.length === 0) {
+       console.log(`🎯 [STORY PREFETCH] All ${storyTokens.length} story tokens already cached`);
+       return;
+     }
+
+     console.log(`🎯 [STORY PREFETCH] Batch loading ${uncachedTokens.length}/${storyTokens.length} story tokens`);
+     
+     const startTime = Date.now();
+     await this.batchGetTokenData(userId, languageCode, uncachedTokens);
+     const duration = Date.now() - startTime;
+     
+     console.log(`✅ [STORY PREFETCH] Completed in ${duration}ms`);
+   } catch (error) {
+     this.monitor.recordError(error);
+     console.error('🚨 [STORY PREFETCH] Error during story token prefetch:', error);
+   }
  }
 
 
@@ -1209,7 +1444,7 @@ class UnifiedTokenManager {
    daysWithoutClick: number;
    masteryScore: number;
  }): 'new' | 'learning' | 'mastered' {
-   if (clickCount === 0) return 'new';
+   if (clickCount === 0) return 'mastered';
    if (masteryScore >= 60 && daysWithoutClick >= 3) return 'mastered';
    if (daysWithoutClick === 0 && clickCount > 1) return 'learning';
    return 'learning';
@@ -1239,35 +1474,6 @@ class UnifiedTokenManager {
    }
   
    this.prefetchTimeout = setTimeout(() => this.executePrefetch(userId, languageCode), 1000);
- }
-
-
- private async executePrefetch(userId: string, languageCode: string) {
-   try {
-     const doc = await this.getTokenDocument(userId, languageCode);
-     const tokens = doc.tokens || [];
-    
-     // Find uncached tokens and prefetch up to 10
-     const uncachedTokens = tokens
-       .map((tokenString: string) => tokenString.split(':')[0])
-       .filter((token: string) => {
-         const cacheKey = `${userId}:${languageCode}:${token}`;
-         return !this.lruCache.get(cacheKey);
-       })
-       .slice(0, 10);
-
-
-     if (uncachedTokens.length > 0) {
-       console.log(`🔮 [PREFETCH] Loading ${uncachedTokens.length} tokens in background`);
-      
-       for (const token of uncachedTokens) {
-         await this.getTokenData(userId, languageCode, token);
-         this.monitor.recordPrefetch();
-       }
-     }
-   } catch (error) {
-     this.monitor.recordError(error);
-   }
  }
 
 
@@ -1312,6 +1518,17 @@ export const setTokenTrackingQueryClient = (queryClient: QueryClient) => {
 
 export const getTokenData = async (userId: string, languageCode: string, tokenText: string): Promise<CalculatedTokenData | null> => {
  return getTokenManager().getTokenData(userId, languageCode, tokenText);
+};
+
+
+// NEW: Batch token operations
+export const batchGetTokenData = async (userId: string, languageCode: string, tokenTexts: string[]): Promise<Map<string, CalculatedTokenData | null>> => {
+ return getTokenManager().batchGetTokenData(userId, languageCode, tokenTexts);
+};
+
+
+export const prefetchStoryTokens = async (userId: string, languageCode: string, storyTokens: string[]): Promise<void> => {
+ return getTokenManager().prefetchStoryTokens(userId, languageCode, storyTokens);
 };
 
 

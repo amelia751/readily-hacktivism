@@ -42,79 +42,141 @@ function stripCodeFences(str: string) {
 export async function batchTranslateMessages(requests: TranslationRequest[]): Promise<TranslationResult[]> {
   if (requests.length === 0) return [];
 
-  // Create a single prompt for all translations
-  const batchPrompt = `You are a multilingual expert language assistant. Please translate and tokenize multiple messages at once.
+  // Group requests by target language to avoid cross-language contamination
+  const groupedRequests = new Map<string, TranslationRequest[]>();
+  requests.forEach(req => {
+    const key = req.toLanguage;
+    if (!groupedRequests.has(key)) {
+      groupedRequests.set(key, []);
+    }
+    groupedRequests.get(key)!.push(req);
+  });
+
+  console.log(`🌐 [BATCH] Grouped ${requests.length} requests into ${groupedRequests.size} language groups`);
+
+  // Process each language group separately
+  const allResults: TranslationResult[] = [];
+  
+  for (const [targetLanguage, languageRequests] of groupedRequests) {
+    console.log(`🌐 [BATCH] Processing ${languageRequests.length} requests for language: ${targetLanguage}`);
+    
+    try {
+      const batchPrompt = `You are a multilingual expert language assistant. 
+
+CRITICAL INSTRUCTION: You MUST translate ALL messages below to EXACTLY ${targetLanguage} language. Do NOT translate to any other language. Every single translation in your response must be in ${targetLanguage}.
+
+IMPORTANT LANGUAGE ENFORCEMENT:
+- ALL translations must be in ${targetLanguage} ONLY
+- If ${targetLanguage} is "zh-CN" or contains "Chinese", ALL translations must be in Chinese
+- If ${targetLanguage} is "en" or contains "English", ALL translations must be in English  
+- If ${targetLanguage} is "es" or contains "Spanish", ALL translations must be in Spanish
+- If ${targetLanguage} is "fr" or contains "French", ALL translations must be in French
+- If ${targetLanguage} is "ja" or contains "Japanese", ALL translations must be in Japanese
+- If ${targetLanguage} is "ko" or contains "Korean", ALL translations must be in Korean
+- NEVER mix languages in your response
 
 For each message below, perform these 4 tasks:
-1. TRANSLATE the message into the target language (natural, conversational)
+1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational)
 2. TOKENIZE the TRANSLATED sentence into natural language learning units
 3. CATEGORIZE CLICKABLE TOKENS (actual words/characters, not punctuation or foreign words)
 4. CATEGORIZE STATIC TOKENS (punctuation marks and foreign words)
 
-Input messages:
-${requests.map((req, idx) => `[${idx}] From ${req.fromLanguage} to ${req.toLanguage}: "${req.text}"`).join('\n')}
+Messages to translate to ${targetLanguage}:
+${languageRequests.map((req, idx) => `[${idx}] Message ID: ${req.messageId} | Text: "${req.text}" | TARGET: ${targetLanguage}`).join('\n')}
+
+CRITICAL REMINDER: ALL ${languageRequests.length} translations below must be in ${targetLanguage} language. Do not use any other language.
 
 Return ONLY a JSON array with this exact format:
 [
   {
     "index": 0,
-    "translation": "translated text here",
+    "messageId": "${languageRequests[0].messageId}",
+    "translation": "translated text in ${targetLanguage}",
     "allTokens": ["complete", "list", "of", "tokens"],
     "clickableTokens": ["only", "language", "words"],
     "staticTokens": ["punctuation", "foreign", "words"]
   },
   ...
-]`;
+]
 
-  try {
-    const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: batchPrompt })
-    });
+FINAL VERIFICATION: Ensure ALL translations are in ${targetLanguage}. Count: ${languageRequests.length} translations required.`;
 
-    const data = await response.json();
-    const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
-    const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
-    
-    const parsed = JSON.parse(cleanOutput);
-    
-    if (!Array.isArray(parsed)) {
-      throw new Error('Expected array response from batch translation');
-    }
+      const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: batchPrompt })
+      });
 
-    // Map results back to messageIds
-    return requests.map((req, idx) => {
-      const result = parsed[idx];
-      if (!result) {
-        return {
-          messageId: req.messageId,
-          translation: 'Translation unavailable',
-          allTokens: [],
-          clickableTokens: [],
-          staticTokens: []
-        };
+      const data = await response.json();
+      const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+      const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+      
+      const parsed = JSON.parse(cleanOutput);
+      
+      if (!Array.isArray(parsed)) {
+        throw new Error(`Expected array response for ${targetLanguage} translations`);
       }
 
-      return {
+      // Validate and map results with additional safety checks
+      const languageResults = languageRequests.map((req, idx) => {
+        const result = parsed[idx];
+        if (!result) {
+          console.warn(`Missing translation result for index ${idx}, messageId: ${req.messageId}`);
+          return {
+            messageId: req.messageId,
+            translation: 'Translation unavailable',
+            allTokens: [],
+            clickableTokens: [],
+            staticTokens: []
+          };
+        }
+
+        // Additional validation: check if messageId matches (if provided in response)
+        if (result.messageId && result.messageId !== req.messageId) {
+          console.warn(`MessageId mismatch at index ${idx}. Expected: ${req.messageId}, Got: ${result.messageId}`);
+        }
+
+        return {
+          messageId: req.messageId,
+          translation: result.translation || 'Translation unavailable',
+          allTokens: Array.isArray(result.allTokens) ? result.allTokens : [],
+          clickableTokens: Array.isArray(result.clickableTokens) ? result.clickableTokens : [],
+          staticTokens: Array.isArray(result.staticTokens) ? result.staticTokens : []
+        };
+      });
+
+      allResults.push(...languageResults);
+      console.log(`✅ [BATCH] Completed ${languageResults.length} translations for ${targetLanguage}`);
+
+    } catch (error) {
+      console.error(`❌ [BATCH] Failed to translate ${languageRequests.length} messages for ${targetLanguage}:`, error);
+      
+      // Add fallback results for this language group
+      const fallbackResults = languageRequests.map(req => ({
         messageId: req.messageId,
-        translation: result.translation || 'Translation unavailable',
-        allTokens: Array.isArray(result.allTokens) ? result.allTokens : [],
-        clickableTokens: Array.isArray(result.clickableTokens) ? result.clickableTokens : [],
-        staticTokens: Array.isArray(result.staticTokens) ? result.staticTokens : []
-      };
-    });
-  } catch (error) {
-    console.error('Batch translation failed:', error);
-    // Return fallback results for all messages
-    return requests.map(req => ({
-      messageId: req.messageId,
-      translation: 'Translation failed',
+        translation: 'Translation failed',
+        allTokens: [],
+        clickableTokens: [],
+        staticTokens: []
+      }));
+      allResults.push(...fallbackResults);
+    }
+  }
+
+  // Sort results back to original request order
+  const sortedResults = requests.map(originalReq => {
+    const result = allResults.find(r => r.messageId === originalReq.messageId);
+    return result || {
+      messageId: originalReq.messageId,
+      translation: 'Translation not found',
       allTokens: [],
       clickableTokens: [],
       staticTokens: []
-    }));
-  }
+    };
+  });
+
+  console.log(`✅ [BATCH] Completed all translations. Total: ${sortedResults.length}`);
+  return sortedResults;
 }
 
 // Batch generate audio for multiple texts

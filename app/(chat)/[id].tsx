@@ -2,8 +2,9 @@ import ChatBubble from '@/components/ChatBubble';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import { CourseToggle } from '@/components/courseToggle';
 import { avatarMap } from '@/constants/preloadedAvatars';
-import { account, client, databases, fetchWithJwt, Query, RealtimeResponseEvent, restoreConsoleLogging, suppressAppwriteErrors } from '@/lib/appwrite';
+import { account, client, databases, fetchWithJwt, getDictionaryEntries, Query, RealtimeResponseEvent, restoreConsoleLogging, suppressAppwriteErrors } from '@/lib/appwrite';
 import { fetchCourse, useCourse } from '@/lib/queries';
+import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { ArrowLeft, Send } from 'lucide-react-native';
@@ -35,9 +36,18 @@ async function translateAndTokenize(message: string, targetLanguage: string): Pr
   return withRetry(async () => {
   const prompt = `You are a multilingual expert language assistant. 
 
+CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${targetLanguage} language. Do NOT translate to any other language, even if the message is short or unclear. If the target language is Chinese (zh-CN), translate ONLY to Chinese. If the target language is English (en), translate ONLY to English. Never deviate from the specified target language.
+
 Given the following message, please perform these 4 tasks:
 
-1. TRANSLATE the message into ${targetLanguage} language (natural, conversational, appropriate for friendly chat between language learners)
+1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational, appropriate for friendly chat between language learners). 
+   - IMPORTANT: If ${targetLanguage} is "zh-CN" or contains "Chinese", translate ONLY to Chinese
+   - IMPORTANT: If ${targetLanguage} is "en" or contains "English", translate ONLY to English
+   - IMPORTANT: If ${targetLanguage} is "es" or contains "Spanish", translate ONLY to Spanish
+   - IMPORTANT: If ${targetLanguage} is "fr" or contains "French", translate ONLY to French
+   - IMPORTANT: If ${targetLanguage} is "ja" or contains "Japanese", translate ONLY to Japanese
+   - IMPORTANT: If ${targetLanguage} is "ko" or contains "Korean", translate ONLY to Korean
+   - Never translate to a different language than specified
 
 2. TOKENIZE the TRANSLATED sentence into the most natural language learning units:
    - For Chinese (zh-CN): Split into characters and meaningful units like ["我", "每天", "吃", "一个", "苹果", "！"]
@@ -76,7 +86,8 @@ Return ONLY a JSON object in this exact format:
 IMPORTANT: allTokens = clickableTokens + staticTokens (combined in original order)
 
 Original message: "${message}"
-Target language: ${targetLanguage}`;
+Target language: ${targetLanguage}
+REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
 
     const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
       method: 'POST',
@@ -158,6 +169,13 @@ export default function ChatScreen() {
   const navigation = useNavigation();
   const typingTimeoutRef = useRef<number | null>(null);
   
+  // 🚀 OPTIMIZATION 1: Message Pagination State
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
+  const [oldestMessageId, setOldestMessageId] = useState<string | null>(null);
+  const INITIAL_MESSAGE_LOAD = 25;
+  const MESSAGE_BATCH_SIZE = 20;
+  
   // Add reactive course data
   const { data: course = {} } = useCourse();
   const courseLearnLanguage = course.current_learn || '';
@@ -188,8 +206,8 @@ export default function ChatScreen() {
     if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
       console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
       setCurrentLearnLanguage(courseLearnLanguage);
-      // Reload messages with new language
-      loadMessages(id as string, currentUserId, courseLearnLanguage);
+      // Reload all chat data with new language
+      loadChatData();
     }
   }, [courseLearnLanguage, currentUserId, id, currentLearnLanguage]);
 
@@ -697,6 +715,7 @@ export default function ChatScreen() {
     }, 1000); // Stop typing after 1 second of inactivity
   };
 
+  // 🚀 OPTIMIZATION 2: Parallel Loading with Pagination
   const loadChatData = async () => {
     try {
       setLoading(true);
@@ -721,13 +740,27 @@ export default function ChatScreen() {
         console.error('Failed to fetch course data:', error);
       }
 
-      // Fetch the chat room
-      const roomDoc = await databases.getDocument(
-        APPWRITE_CHAT_DATABASE_ID,
-        APPWRITE_ROOM_COLLECTION_ID,
-        id as string
-      );
+      // 🚀 PARALLEL LOADING: Load room data and messages simultaneously
+      const [roomDoc, messagesResponse] = await Promise.all([
+        // Fetch the chat room
+        databases.getDocument(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_ROOM_COLLECTION_ID,
+          id as string
+        ),
+        // Load initial batch of messages if we have language
+        userLearnLanguage && APPWRITE_MESSAGE_COLLECTION_ID ? databases.listDocuments(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_MESSAGE_COLLECTION_ID,
+          [
+            Query.equal('room', id as string),
+            Query.orderDesc('$createdAt'), // Latest first for pagination
+            Query.limit(INITIAL_MESSAGE_LOAD)
+          ]
+        ) : { documents: [] }
+      ]);
 
+      console.log('✅ [PARALLEL LOAD] Room and messages loaded simultaneously');
       setChatRoom(roomDoc as unknown as ChatRoom);
 
       // Find the other participant (friend)
@@ -751,9 +784,88 @@ export default function ChatScreen() {
         });
       }
 
-      // Load messages if message collection exists - pass the language directly
-      if (APPWRITE_MESSAGE_COLLECTION_ID && userLearnLanguage) {
-        await loadMessages(id as string, user.$id, userLearnLanguage);
+      // Process messages if we got any
+      if (userLearnLanguage && messagesResponse.documents.length > 0) {
+        const processedMessages = processMessagesForDisplay(messagesResponse.documents.reverse(), user.$id, userLearnLanguage);
+        
+        // Set pagination state
+        setOldestMessageId(messagesResponse.documents[messagesResponse.documents.length - 1].$id);
+        setHasMoreMessages(messagesResponse.documents.length === INITIAL_MESSAGE_LOAD);
+        
+        setMessages(processedMessages);
+        
+        console.log('📥 [PAGINATION] Loaded initial messages:', {
+          messagesCount: processedMessages.length,
+          hasMore: messagesResponse.documents.length === INITIAL_MESSAGE_LOAD,
+          oldestId: messagesResponse.documents[messagesResponse.documents.length - 1].$id
+        });
+        
+        // Handle translations in background
+        const messagesToTranslate = findMessagesToTranslate(messagesResponse.documents, userLearnLanguage);
+        if (messagesToTranslate.length > 0) {
+          translateMessagesInBackground(messagesToTranslate, userLearnLanguage);
+        }
+
+        // Prefetch dictionary entries for all clickable tokens
+        const tokensToPrefetch = new Set<string>();
+        processedMessages.forEach(message => {
+          if (message.clickableTokens) {
+            message.clickableTokens.forEach(token => {
+              if (token && token.trim()) tokensToPrefetch.add(token.trim());
+            });
+          }
+        });
+
+        if (tokensToPrefetch.size > 0) {
+          console.log(`🚀 [CHAT PREFETCH] Starting dictionary prefetch for ${tokensToPrefetch.size} tokens`);
+          console.log('📝 [CHAT PREFETCH] Tokens:', Array.from(tokensToPrefetch));
+          
+          const startTime = Date.now();
+          const defs: any[] = [];
+          let successCount = 0;
+          let failureCount = 0;
+          
+          await Promise.all(Array.from(tokensToPrefetch).map(async (token) => {
+            try {
+              const entries = await getDictionaryEntries({ language: userLearnLanguage, term: token });
+              if (entries && entries.length > 0) {
+                defs.push({ language: userLearnLanguage, term: token, definition: entries[0] });
+                successCount++;
+                console.log(`✅ [CHAT PREFETCH] Fetched "${token}"`);
+              } else {
+                failureCount++;
+                console.log(`⚠️ [CHAT PREFETCH] No definition found for "${token}"`);
+              }
+            } catch (error) {
+              failureCount++;
+              console.error(`❌ [CHAT PREFETCH] Failed to fetch "${token}":`, error);
+            }
+          }));
+
+          const duration = Date.now() - startTime;
+          
+          if (defs.length > 0) {
+            useDictionaryStore.getState().setDefinitions(defs);
+            console.log(`
+🎯 [CHAT PREFETCH] Summary:
+- Total tokens: ${tokensToPrefetch.size}
+- Successful: ${successCount}
+- Failed: ${failureCount}
+- Cache rate: ${Math.round((successCount / tokensToPrefetch.size) * 100)}%
+- Duration: ${duration}ms
+- Avg time per token: ${Math.round(duration / tokensToPrefetch.size)}ms`);
+          }
+        }
+
+        // Mark unread messages as read
+        processedMessages.forEach(msg => {
+          if (msg.sender === 'other' && !msg.have_read) {
+            markMessageAsRead(msg.id);
+          }
+        });
+      } else {
+        setMessages([]);
+        setHasMoreMessages(false);
       }
 
     } catch (error) {
@@ -765,118 +877,216 @@ export default function ChatScreen() {
     }
   };
 
-  const loadMessages = async (roomId: string, currentUserId: string, language: string) => {
+  // 🚀 OPTIMIZATION 1: Load More Messages (Pagination)
+  const loadMoreMessages = async () => {
+    if (!hasMoreMessages || loadingOlderMessages || !oldestMessageId || !currentUserId || !currentLearnLanguage) return;
+    
+    setLoadingOlderMessages(true);
     try {
-      setLoading(true);
-      console.log(`Loading messages for room ${roomId} in language ${language}`);
-
-      const messagesResponse = await databases.listDocuments(
+      console.log('📥 [PAGINATION] Loading more messages before:', oldestMessageId);
+      
+      const olderMessagesResponse = await databases.listDocuments(
         APPWRITE_CHAT_DATABASE_ID,
         APPWRITE_MESSAGE_COLLECTION_ID,
         [
-          Query.equal('room', roomId),
-          Query.orderAsc('$createdAt')
+          Query.equal('room', id as string),
+          Query.orderDesc('$createdAt'),
+          Query.cursorBefore(oldestMessageId), // Load messages before the oldest we have
+          Query.limit(MESSAGE_BATCH_SIZE)
         ]
       );
 
-      const messagesToTranslate: any[] = [];
-      const formattedMessages: ChatMessage[] = [];
-
-      for (const doc of messagesResponse.documents) {
-      const findByLanguage = (array: string[], language: string) => {
-          if (!Array.isArray(array)) return null;
-          const item = array.find(item => item.startsWith(`${language}:`));
-          return item ? item.split(':').slice(1).join(':') : null;
-      };
-
-        const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
-        const existingAllTokens = Array.isArray(doc.all_tokens) ? doc.all_tokens : [];
-        const existingClickableTokens = Array.isArray(doc.clickable_tokens) ? doc.clickable_tokens : [];
-        const existingStaticTokens = Array.isArray(doc.static_tokens) ? doc.static_tokens : [];
-
-        const translation = findByLanguage(existingTranslations, language);
-        const allTokensStr = findByLanguage(existingAllTokens, language);
-        const clickableTokensStr = findByLanguage(existingClickableTokens, language);
-        const staticTokensStr = findByLanguage(existingStaticTokens, language);
-
-          let allTokens: string[] = [];
-          let clickableTokens: string[] = [];
-          let staticTokens: string[] = [];
-          
-          try {
-          if (allTokensStr) allTokens = JSON.parse(allTokensStr);
-          if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
-          if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
-        } catch (e) {
-          console.error('Error parsing tokens:', e);
-          }
-
-        // Convert UTC timestamp to local timezone
-        const utcDate = new Date(doc.$createdAt);
-        const localTime = utcDate.toLocaleTimeString([], { 
-          hour: '2-digit', 
-          minute: '2-digit',
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (olderMessagesResponse.documents.length > 0) {
+        const olderMessages = processMessagesForDisplay(olderMessagesResponse.documents.reverse(), currentUserId, currentLearnLanguage);
+        
+        // Prepend older messages to the beginning
+        setMessages(prev => [...olderMessages, ...prev]);
+        
+        // Update pagination state
+        setOldestMessageId(olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id);
+        setHasMoreMessages(olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE);
+        
+        console.log('📥 [PAGINATION] Loaded older messages:', {
+          count: olderMessages.length,
+          hasMore: olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE,
+          newOldestId: olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id
         });
 
-        const formattedMessage: ChatMessage = {
-            id: doc.$id,
-            text: doc.message,
-          translation: translation || 'Translating...',
-          tokens: allTokens.length > 0 ? allTokens : undefined,
-          clickableTokens: clickableTokens.length > 0 ? clickableTokens : undefined,
-          staticTokens: staticTokens.length > 0 ? staticTokens : undefined,
-            sender: doc.sender === currentUserId ? 'me' : 'other',
-            timestamp: localTime,
-            language: language,
-          have_read: doc.have_read,
-          isLastMessage: false, // Will be set later
-          saved: doc.saved || false
-        };
-
-        formattedMessages.push(formattedMessage);
-
-        // Queue for translation if needed
-        if (!translation || translation === 'Translating...') {
-          messagesToTranslate.push({
-            doc,
-            existingTranslations,
-            existingAllTokens,
-            existingClickableTokens,
-            existingStaticTokens
-          });
+        // Handle translations for new messages
+        const messagesToTranslate = findMessagesToTranslate(olderMessagesResponse.documents, currentLearnLanguage);
+        if (messagesToTranslate.length > 0) {
+          translateMessagesInBackground(messagesToTranslate, currentLearnLanguage);
         }
-      }
 
-      // Mark the last message sent by current user
-      for (let i = formattedMessages.length - 1; i >= 0; i--) {
-        if (formattedMessages[i].sender === 'me') {
-          formattedMessages[i].isLastMessage = true;
-          break;
+        // Prefetch dictionary entries for all clickable tokens
+        const tokensToPrefetch = new Set<string>();
+        olderMessages.forEach(message => {
+          if (message.clickableTokens) {
+            message.clickableTokens.forEach(token => {
+              if (token && token.trim()) tokensToPrefetch.add(token.trim());
+            });
+          }
+        });
+
+        if (tokensToPrefetch.size > 0) {
+          console.log(`🚀 [CHAT PREFETCH] Starting dictionary prefetch for ${tokensToPrefetch.size} tokens`);
+          console.log('📝 [CHAT PREFETCH] Tokens:', Array.from(tokensToPrefetch));
+          
+          const startTime = Date.now();
+          const defs: any[] = [];
+          let successCount = 0;
+          let failureCount = 0;
+          
+          await Promise.all(Array.from(tokensToPrefetch).map(async (token) => {
+            try {
+              const entries = await getDictionaryEntries({ language: currentLearnLanguage, term: token });
+              if (entries && entries.length > 0) {
+                defs.push({ language: currentLearnLanguage, term: token, definition: entries[0] });
+                successCount++;
+                console.log(`✅ [CHAT PREFETCH] Fetched "${token}"`);
+              } else {
+                failureCount++;
+                console.log(`⚠️ [CHAT PREFETCH] No definition found for "${token}"`);
+              }
+            } catch (error) {
+              failureCount++;
+              console.error(`❌ [CHAT PREFETCH] Failed to fetch "${token}":`, error);
+            }
+          }));
+
+          const duration = Date.now() - startTime;
+          
+          if (defs.length > 0) {
+            useDictionaryStore.getState().setDefinitions(defs);
+            console.log(`
+🎯 [CHAT PREFETCH] Summary:
+- Total tokens: ${tokensToPrefetch.size}
+- Successful: ${successCount}
+- Failed: ${failureCount}
+- Cache rate: ${Math.round((successCount / tokensToPrefetch.size) * 100)}%
+- Duration: ${duration}ms
+- Avg time per token: ${Math.round(duration / tokensToPrefetch.size)}ms`);
+          }
         }
-      }
 
-      // Deduplicate messages based on ID before setting state
-      const uniqueMessages = formattedMessages.filter((msg, index, arr) => 
-        arr.findIndex(m => m.id === msg.id) === index
-      );
-
-      if (formattedMessages.length !== uniqueMessages.length) {
-        console.log(`🔧 Deduplicated ${formattedMessages.length - uniqueMessages.length} duplicate messages from initial load`);
-      }
-
-      setMessages(uniqueMessages);
-
-      // Process translations in background
-      if (messagesToTranslate.length > 0 && language.trim()) {
-        translateMessagesInBackground(messagesToTranslate, language);
+        // Mark unread messages as read
+        olderMessages.forEach(msg => {
+          if (msg.sender === 'other' && !msg.have_read) {
+            markMessageAsRead(msg.id);
+          }
+        });
+      } else {
+        setHasMoreMessages(false);
+        console.log('📥 [PAGINATION] No more messages to load');
       }
     } catch (error) {
-      console.error('Failed to load messages:', error);
-      setMessages([]);
+      console.error('Failed to load more messages:', error);
     } finally {
-      setLoading(false);
+      setLoadingOlderMessages(false);
     }
+  };
+
+  // Helper function to process messages for display
+  const processMessagesForDisplay = (documents: any[], currentUserId: string, language: string): ChatMessage[] => {
+    const formattedMessages: ChatMessage[] = [];
+
+    for (const doc of documents) {
+      const findByLanguage = (array: string[], language: string) => {
+        if (!Array.isArray(array)) return null;
+        const item = array.find(item => item.startsWith(`${language}:`));
+        return item ? item.split(':').slice(1).join(':') : null;
+      };
+
+      const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
+      const existingAllTokens = Array.isArray(doc.all_tokens) ? doc.all_tokens : [];
+      const existingClickableTokens = Array.isArray(doc.clickable_tokens) ? doc.clickable_tokens : [];
+      const existingStaticTokens = Array.isArray(doc.static_tokens) ? doc.static_tokens : [];
+
+      const translation = findByLanguage(existingTranslations, language);
+      const allTokensStr = findByLanguage(existingAllTokens, language);
+      const clickableTokensStr = findByLanguage(existingClickableTokens, language);
+      const staticTokensStr = findByLanguage(existingStaticTokens, language);
+
+      let allTokens: string[] = [];
+      let clickableTokens: string[] = [];
+      let staticTokens: string[] = [];
+
+      try {
+        if (allTokensStr) allTokens = JSON.parse(allTokensStr);
+        if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
+        if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
+      } catch (e) {
+        console.error('Error parsing tokens:', e);
+      }
+
+      // Convert UTC timestamp to local timezone
+      const utcDate = new Date(doc.$createdAt);
+      const localTime = utcDate.toLocaleTimeString([], { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+      });
+
+      const formattedMessage: ChatMessage = {
+        id: doc.$id,
+        text: doc.message,
+        translation: translation || 'Translating...',
+        tokens: allTokens.length > 0 ? allTokens : undefined,
+        clickableTokens: clickableTokens.length > 0 ? clickableTokens : undefined,
+        staticTokens: staticTokens.length > 0 ? staticTokens : undefined,
+        sender: doc.sender === currentUserId ? 'me' : 'other',
+        timestamp: localTime,
+        language: language,
+        have_read: doc.have_read,
+        isLastMessage: false, // Will be set later
+        saved: doc.saved || false
+      };
+
+      formattedMessages.push(formattedMessage);
+    }
+
+    // Mark the last message sent by current user
+    for (let i = formattedMessages.length - 1; i >= 0; i--) {
+      if (formattedMessages[i].sender === 'me') {
+        formattedMessages[i].isLastMessage = true;
+        break;
+      }
+    }
+
+    return formattedMessages;
+  };
+
+  // Helper function to find messages that need translation
+  const findMessagesToTranslate = (documents: any[], language: string) => {
+    const messagesToTranslate: any[] = [];
+
+    for (const doc of documents) {
+      const findByLanguage = (array: string[], language: string) => {
+        if (!Array.isArray(array)) return null;
+        const item = array.find(item => item.startsWith(`${language}:`));
+        return item ? item.split(':').slice(1).join(':') : null;
+      };
+
+      const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
+      const existingAllTokens = Array.isArray(doc.all_tokens) ? doc.all_tokens : [];
+      const existingClickableTokens = Array.isArray(doc.clickable_tokens) ? doc.clickable_tokens : [];
+      const existingStaticTokens = Array.isArray(doc.static_tokens) ? doc.static_tokens : [];
+
+      const translation = findByLanguage(existingTranslations, language);
+
+      // Queue for translation if needed
+      if (!translation || translation === 'Translating...') {
+        messagesToTranslate.push({
+          doc,
+          existingTranslations,
+          existingAllTokens,
+          existingClickableTokens,
+          existingStaticTokens
+        });
+      }
+    }
+
+    return messagesToTranslate;
   };
 
   const translateMessagesInBackground = async (messagesToTranslate: any[], language: string) => {
@@ -1139,39 +1349,60 @@ export default function ChatScreen() {
         ref={scrollViewRef}
         className="flex-1 px-4 py-2"
         showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1 }}
       >
-          {messages.length === 0 ? (
-            <View className="flex-1 justify-center items-center py-20">
-              <Text className="text-gray-500 text-center">No messages yet. Start the conversation!</Text>
-            </View>
-          ) : (
-            <>
-              {messages.map((msg, index) => (
-          <ChatBubble
-            key={`${msg.id}-${index}`}
-            message={msg}
-                  onBookmarkPress={handleBookmarkPress}
-          />
-              ))}
-              {friendTyping && (
-                <View className="flex-row items-start mb-4">
-                  <View className="mr-3">
-                    {renderAvatarImage(friend.avatar)}
-                  </View>
-                  <View className="bg-gray-100 rounded-lg px-4 py-3 max-w-[75%]">
-                    <View className="flex-row items-center space-x-1">
-                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" />
-                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
-                      <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
-                    </View>
-                    <Text className="text-gray-500 text-xs mt-1">{friend.name} is typing...</Text>
-                  </View>
+        {/* 🚀 OPTIMIZATION 1: Load More Messages Button */}
+        {hasMoreMessages && (
+          <View className="mb-4">
+            <TouchableOpacity
+              onPress={loadMoreMessages}
+              disabled={loadingOlderMessages}
+              className="bg-gray-100 border border-gray-200 rounded-lg py-3 px-4 items-center"
+              activeOpacity={0.7}
+            >
+              {loadingOlderMessages ? (
+                <View className="flex-row items-center">
+                  <ActivityIndicator size="small" color="#6b7280" className="mr-2" />
+                  <Text className="text-gray-600 font-medium">Loading older messages...</Text>
                 </View>
+              ) : (
+                <Text className="text-gray-700 font-medium">Load {MESSAGE_BATCH_SIZE} more messages</Text>
               )}
-            </>
-          )}
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {messages.length === 0 ? (
+          <View className="flex-1 justify-center items-center py-20">
+            <Text className="text-gray-500 text-center">No messages yet. Start the conversation!</Text>
+          </View>
+        ) : (
+          <>
+            {messages.map((msg, index) => (
+              <ChatBubble
+                key={`${msg.id}-${index}`}
+                message={msg}
+                onBookmarkPress={handleBookmarkPress}
+              />
+            ))}
+            {friendTyping && (
+              <View className="flex-row items-start mb-4">
+                <View className="mr-3">
+                  {renderAvatarImage(friend.avatar)}
+                </View>
+                <View className="bg-gray-100 rounded-lg px-4 py-3 max-w-[75%]">
+                  <View className="flex-row items-center space-x-1">
+                    <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" />
+                    <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
+                    <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
+                  </View>
+                  <Text className="text-gray-500 text-xs mt-1">{friend.name} is typing...</Text>
+                </View>
+              </View>
+            )}
+          </>
+        )}
       </ScrollView>
         
       {/* Input */}

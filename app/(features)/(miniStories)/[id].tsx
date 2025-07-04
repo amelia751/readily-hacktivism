@@ -1,12 +1,13 @@
 import { LEVELS } from '@/constants/levels';
-import { databases, storage } from '@/lib/appwrite';
+import { databases, getDictionaryEntries, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
 import { storyCache } from '@/lib/redis';
+import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { useStorySettingsStore } from '@/store/useStorySettingsStore';
 import { SmartToken } from '@/utils/smartToken';
 import { generateStoryAudio, retrieveStoryAudio } from '@/utils/storyAudio';
 import { processSentence } from '@/utils/storySentence';
-import { CalculatedTokenData, getCurrentUserId } from '@/utils/tokenTracking';
+import { CalculatedTokenData, getCurrentUserId, prefetchStoryTokens } from '@/utils/tokenTracking';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -74,6 +75,39 @@ const FONT_OPTIONS = [
   { label: 'Arial', value: 'Arial' },
   { label: 'Verdana', value: 'Verdana' },
 ];
+
+// Function to extract all unique tokens from story sentences
+function extractStoryTokens(sentences: any[]): string[] {
+  const tokens = new Set<string>();
+  
+  sentences.forEach(sentence => {
+    if (sentence.type === 'sentence') {
+      // Extract from tokens array
+      if (Array.isArray(sentence.tokens)) {
+        sentence.tokens.forEach((token: string) => {
+          if (token && token.trim()) {
+            tokens.add(token.trim());
+          }
+        });
+      }
+      
+      // Also extract from sentence text as fallback for common words
+      if (sentence.text) {
+        // Simple Chinese character extraction for missing tokens
+        const chineseChars = sentence.text.match(/[\u4e00-\u9fff]+/g);
+        if (chineseChars) {
+          chineseChars.forEach((char: string) => {
+            if (char.length <= 4) { // Only add short words/characters
+              tokens.add(char);
+            }
+          });
+        }
+      }
+    }
+  });
+  
+  return Array.from(tokens);
+}
 
 const ReadStory = () => {
   const router = useRouter();
@@ -400,75 +434,73 @@ const ReadStory = () => {
     return colors[level] || '#4f46e5';
   };
 
+  // Enhanced story loading with batch token prefetching
   useEffect(() => {
     if (!id) return;
+
     let cancelled = false;
-    
-    // Enhanced story loading with multi-tier Redis caching
+    setLoading(true);
+    setError(null);
+
     const loadStoryWithEnhancedCaching = async () => {
-      setLoading(true);
-      setError(null);
-      
       try {
-        // Step 1: Check for complete cached story with sentences (fastest path)
-        console.log('🔍 [REDIS] Checking complete story cache for:', id);
-        const cachedStoryWithSentences = await storyCache.getStoryWithSentences(id as string);
-        
-        if (cachedStoryWithSentences && !cancelled) {
-          console.log('🚀 [REDIS] Complete story loaded from cache!');
-          await loadFromCompleteCache(cachedStoryWithSentences);
-          return;
-        }
-
-        // Step 2: Check for story metadata cache (faster partial load)
-        console.log('🔍 [REDIS] Checking story metadata cache for:', id);
-        const cachedMetadata = await storyCache.getStoryMetadata(id as string);
-        
-        if (cachedMetadata && !cancelled) {
-          console.log('📦 [REDIS] Story metadata loaded from cache, processing sentences...');
-          await loadFromMetadataCache(cachedMetadata);
-          return;
-        }
-
-        // Step 3: Cache miss - full database load
-        console.log('💾 [DB] Cache miss - loading story from database:', id);
-        await loadFromDatabase();
-        
-      } catch (err: any) {
-        console.error('Error loading story:', err);
-        setError(err?.message || 'Failed to load story.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    // Helper function to load from complete cache
-    const loadFromCompleteCache = async (cachedStory: any) => {
-      try {
-        setStory(cachedStory);
-        setSentences(cachedStory.processedSentences || []);
-        
-        // Set image URL if available
-        if (cachedStory.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-          setImageUrl(getAuthenticatedImageUrl(cachedStory.imageID));
-        }
-        
-        // Set audio info if available
-        if (cachedStory.audioID && cachedStory.voice && cachedStory.language) {
-          try {
-            const { audioUri } = await retrieveStoryAudio(cachedStory.audioID);
-            setAudioUri(audioUri);
-            setAudioLabel(cachedStory.voice);
-            setAudioName(cachedStory.voice);
-          } catch (err) {
-            console.error('Failed to retrieve cached story audio:', err);
+        // Try complete story cache first
+        const completeStory = await storyCache.getStoryWithSentences(id as string);
+        if (completeStory && completeStory.processedSentences && !cancelled) {
+          console.log('🚀 [REDIS] Complete story found in cache, loading immediately');
+          
+          setStory(completeStory);
+          setSentences(completeStory.processedSentences);
+          
+          // Set image URL if available
+          if (completeStory.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+            setImageUrl(getAuthenticatedImageUrl(completeStory.imageID));
           }
+
+          // Handle audio
+          if (completeStory.audioID && completeStory.voice && completeStory.language) {
+            try {
+              const { audioUri } = await retrieveStoryAudio(completeStory.audioID);
+              setAudioUri(audioUri);
+              setAudioLabel(completeStory.voice);
+              setAudioName(completeStory.voice);
+            } catch (err) {
+              console.error('Failed to retrieve cached audio:', err);
+            }
+          }
+
+          // 🚀 BATCH TOKEN PREFETCHING - Warm cache with all story tokens
+          if (userId && current_learn && completeStory.processedSentences) {
+            const storyTokens = extractStoryTokens(completeStory.processedSentences);
+            if (storyTokens.length > 0) {
+              console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens`);
+              prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
+                console.error('Story token prefetch failed:', error);
+              });
+            }
+          }
+
+          setLoading(false);
+          return;
         }
-        
-        console.log('✅ [REDIS] Story loaded successfully from complete cache');
+
+        // Try metadata cache next
+        const metadata = await storyCache.getStoryMetadata(id as string);
+        if (metadata && !cancelled) {
+          await loadFromMetadataCache(metadata);
+          setLoading(false);
+          return;
+        }
+
+        // Fallback to database
+        await loadFromDatabase();
+        setLoading(false);
       } catch (error) {
-        console.error('Error loading from complete cache:', error);
-        throw error;
+        console.error('Error loading story:', error);
+        if (!cancelled) {
+          setError('Failed to load story. Please try again.');
+          setLoading(false);
+        }
       }
     };
 
@@ -503,6 +535,17 @@ const ReadStory = () => {
         );
         
         setSentences(processedSentences);
+
+        // 🚀 BATCH TOKEN PREFETCHING - Warm cache with all story tokens
+        if (userId && current_learn && processedSentences) {
+          const storyTokens = extractStoryTokens(processedSentences);
+          if (storyTokens.length > 0) {
+            console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens from metadata`);
+            prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
+              console.error('Story token prefetch failed:', error);
+            });
+          }
+        }
 
         // Handle audio
         if (metadata.audioID && metadata.voice && metadata.language) {
@@ -596,6 +639,17 @@ const ReadStory = () => {
         }
         
         setSentences(processedSentences);
+
+        // 🚀 BATCH TOKEN PREFETCHING - Warm cache with all story tokens
+        if (userId && current_learn && processedSentences) {
+          const storyTokens = extractStoryTokens(processedSentences);
+          if (storyTokens.length > 0) {
+            console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens from database`);
+            prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
+              console.error('Story token prefetch failed:', error);
+            });
+          }
+        }
         
         // Handle image
         let imgUrl = null;
@@ -671,29 +725,125 @@ const ReadStory = () => {
     
     loadStoryWithEnhancedCaching();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, userId, current_learn]); // Added userId and current_learn as dependencies
 
-  // Pagination logic
-  const flatTokens = flattenTokens(sentences);
-  const totalPages = Math.max(1, Math.ceil(flatTokens.filter(t => t.type === 'sentence').length / tokensPerPage));
+  // After loading story sentences:
+  useEffect(() => {
+    if (!sentences || !Array.isArray(sentences) || sentences.length === 0) return;
+    const language = current_learn;
+    // Find all tokens in sentences where tokens_translated === true
+    const tokensToPrefetch = new Set<string>();
+    sentences.forEach(sentence => {
+      if (sentence.tokens_translated && Array.isArray(sentence.tokens)) {
+        sentence.tokens.forEach((token: string) => {
+          if (token && token.trim()) tokensToPrefetch.add(token.trim());
+        });
+      }
+    });
+    if (tokensToPrefetch.size === 0) return;
+
+    // Batch fetch definitions and store in Zustand
+    (async () => {
+      const defs: any[] = [];
+      await Promise.all(Array.from(tokensToPrefetch).map(async (token) => {
+        const entries = await getDictionaryEntries({ language, term: token });
+        if (entries && entries.length > 0) {
+          // Store the full dictionary entry, including audio fields
+          defs.push({ language, term: token, definition: entries[0] });
+        }
+      }));
+      if (defs.length > 0) {
+        useDictionaryStore.getState().setDefinitions(defs);
+      }
+    })();
+  }, [sentences, current_learn]);
+
+  // Pagination logic - IMPROVED: Screen-height aware sentence-based pagination
+  const getSentenceBasedPagination = () => {
+    const sentenceGroups: any[][] = [];
+    let currentGroup: any[] = [];
+    let currentHeight = 0;
+    const screenHeight = height - 200; // Account for header, navigation, etc.
+    const lineHeight = fontSize * lineSpacing;
+    const translationLineHeight = 18; // Translation text line height
+    const translationMargin = fontSize * 0.5; // Translation margin
+    
+    sentences.forEach((sentence, idx) => {
+      if (sentence.type === 'sentence' && Array.isArray(sentence.tokens)) {
+        // Calculate this sentence's height
+        const tokensPerLine = Math.floor((Dimensions.get('window').width - 40) / (fontSize * 1.2)); // Rough estimate of tokens per line
+        const estimatedLines = Math.ceil(sentence.tokens.length / tokensPerLine);
+        const sentenceHeight = estimatedLines * lineHeight;
+        const translationHeight = showTranslation ? (translationLineHeight + translationMargin) : 0;
+        const totalSentenceHeight = sentenceHeight + translationHeight;
+        
+        // If adding this sentence would exceed the screen height and we have content
+        if (currentHeight + totalSentenceHeight > screenHeight && currentGroup.length > 0) {
+          // Finalize current group and start new one
+          sentenceGroups.push([...currentGroup]);
+          currentGroup = [sentence];
+          currentHeight = totalSentenceHeight;
+        } else {
+          // Add sentence to current group
+          currentGroup.push(sentence);
+          currentHeight += totalSentenceHeight;
+        }
+      } else if (sentence.type === 'linebreak') {
+        // Add linebreak height
+        currentHeight += lineHeight * 0.7;
+        currentGroup.push(sentence);
+      }
+    });
+    
+    // Add the last group if it has content
+    if (currentGroup.length > 0) {
+      sentenceGroups.push(currentGroup);
+    }
+    
+    // Debug logging for pagination
+    console.log(`📖 [PAGINATION] Screen-aware pagination:
+- Screen height: ${screenHeight}px
+- Line height: ${lineHeight}px
+- Total sentences: ${sentences.filter(s => s.type === 'sentence').length}
+- Total pages: ${sentenceGroups.length}
+- Pages breakdown:`, sentenceGroups.map((group, i) => {
+      const sentenceCount = group.filter(s => s.type === 'sentence').length;
+      const tokenCount = group
+        .filter(s => s.type === 'sentence')
+        .reduce((sum, s) => sum + (s.tokens?.length || 0), 0);
+      return `Page ${i + 1}: ${sentenceCount} sentences, ${tokenCount} tokens`;
+    }).join('\n  '));
+    
+    return sentenceGroups;
+  };
+  
+  const sentenceGroups = getSentenceBasedPagination();
+  const totalPages = Math.max(1, sentenceGroups.length);
+  const currentSentences = sentenceGroups[page] || [];
   
   // Calculate dynamic progress based on current page and total pages
   const currentProgress = totalPages > 0 ? ((page + 1) / totalPages) * 100 : 0;
   
+  // Convert current sentences back to tokens for rendering
   const pageTokens: any[] = [];
-  let count = 0;
-  for (let i = 0; i < flatTokens.length; i++) {
-    if (flatTokens[i].type === 'sentence') {
-      if (count >= page * tokensPerPage && count < (page + 1) * tokensPerPage) {
-        pageTokens.push(flatTokens[i]);
-      }
-      count++;
-    } else {
-      // Always include linebreaks
-      pageTokens.push(flatTokens[i]);
+  currentSentences.forEach(sentence => {
+    if (sentence.type === 'sentence' && Array.isArray(sentence.tokens)) {
+      sentence.tokens.forEach((token: string, tokenIdx: number) => {
+        pageTokens.push({ 
+          token, 
+          sentenceIdx: sentences.indexOf(sentence), 
+          tokenIdx, 
+          type: 'sentence', 
+          key: `s${sentences.indexOf(sentence)}-t${tokenIdx}` 
+        });
+      });
+    } else if (sentence.type === 'linebreak') {
+      pageTokens.push({ 
+        type: 'linebreak', 
+        key: `lb-${sentences.indexOf(sentence)}` 
+      });
     }
-    if (count >= (page + 1) * tokensPerPage) break;
-  }
+  });
 
   // Group page tokens by sentences for translation display
   const groupTokensBySentences = (tokens: any[]) => {
@@ -829,14 +979,16 @@ const ReadStory = () => {
     </Modal>
   );
 
-  if (loading) {
-    return <View style={styles.loadingContainer}><ActivityIndicator size="large" color="#6366f1" /></View>;
+  if (loading || !story) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#6366f1" />
+        <Text style={styles.loadingText}>Loading story...</Text>
+      </View>
+    );
   }
   if (error) {
     return <View style={styles.loadingContainer}><Text style={styles.errorText}>{error}</Text></View>;
-  }
-  if (!story) {
-    return <View style={styles.loadingContainer}><Text>No story found.</Text></View>;
   }
 
   return (
@@ -1276,6 +1428,12 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#ef4444'
   },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#6366f1',
+    fontFamily: 'Inter-Medium',
+  },
   storyModalContainer: {
     flex: 1,
     backgroundColor: '#ffffff',
@@ -1367,54 +1525,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   punctuationToken: {
-    marginRight: 4,
-    marginBottom: 4,
-    fontSize: 17,
-    color: '#111827',
-  },
-  linebreak: {
-    width: '100%',
-    height: 16,
-  },
-  storyNavigation: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#f3f4f6',
-    backgroundColor: '#f9fafb',
-  },
-  storyNavigationWithAudio: {
-    marginBottom: 200,
-  },
-  navButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    gap: 4,
-  },
-  navButtonDisabled: {
-    opacity: 0.5,
-  },
-  navButtonText: {
-    fontSize: 14,
-    color: '#4f46e5',
-    fontFamily: 'Inter-Medium',
-  },
-  navButtonTextDisabled: {
-    color: '#9ca3af',
-  },
-  pageIndicator: {
-    fontSize: 14,
-    color: '#6b7280',
-    fontFamily: 'Inter-Regular',
+    marginRight: 0,
   },
   audioPlayer: {
     position: 'absolute',

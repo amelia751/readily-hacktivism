@@ -11,10 +11,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import LottieView from 'lottie-react-native';
 import { Bot, MessageCircle, Trash2, Volume2 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Image, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
@@ -99,6 +98,7 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
           <TouchableOpacity
             onPress={() => onDelete(item)}
             className="w-full h-full justify-center items-center"
+            style={{ height: '100%' }}
           >
             <Trash2 size={24} color="white" strokeWidth={2} />
           </TouchableOpacity>
@@ -120,7 +120,8 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
             shadowOpacity: 0.1,
             shadowRadius: 2,
             elevation: 2,
-            zIndex: 2
+            zIndex: 2,
+            minHeight: 80 // Add minimum height to ensure consistent appearance
           }}
         >
           <View style={{ padding: 16 }}>
@@ -206,6 +207,11 @@ const Roleplay = () => {
   const [audioLoading, setAudioLoading] = useState(false);
   const player = useAudioPlayer();
   const status = useAudioPlayerStatus(player);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
+  const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
   
   // Monitor audio status to reset playing state when audio finishes
   useEffect(() => {
@@ -559,7 +565,14 @@ const Roleplay = () => {
     const translateText = async (text: string, targetLanguage: string): Promise<string> => {
       return withRetry(async () => {
         const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
-        const prompt = `Translate the following text to ${targetLanguage} language. Return only the translation, no explanations: "${text}"`;
+        const prompt = `CRITICAL INSTRUCTION: You MUST translate the text to EXACTLY ${targetLanguage} language. Do NOT translate to any other language, even if the text is short or unclear.
+
+IMPORTANT: If ${targetLanguage} is "zh-CN" or contains "Chinese", translate ONLY to Chinese. If ${targetLanguage} is "en" or contains "English", translate ONLY to English. Never deviate from the specified target language.
+
+Translate the following text to ${targetLanguage} language ONLY. Return only the translation, no explanations: "${text}"
+
+Target language: ${targetLanguage}
+REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
 
         const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
           method: 'POST',
@@ -769,6 +782,55 @@ const Roleplay = () => {
     }
   }, [status?.playing, status?.isLoaded]);
 
+  // Measure tab layout
+  const onTabLayout = (event: LayoutChangeEvent, tab: 'explore' | 'your' | 'saved') => {
+    const { width, x } = event.nativeEvent.layout;
+    setTabWidths(prev => ({ ...prev, [tab]: width }));
+    setTabPositions(prev => ({ ...prev, [tab]: x }));
+  };
+
+  // Handle tab change with animation
+  const handleTabChange = (newTab: 'explore' | 'your' | 'saved') => {
+    // Animate the tab indicator
+    Animated.spring(tabIndicatorAnim, {
+      toValue: tabPositions[newTab] || 0,
+      tension: 50,
+      friction: 8,
+      useNativeDriver: true,
+    }).start();
+
+    // Start fade out
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: newTab === 'explore' ? -20 : newTab === 'your' ? 0 : 20,
+        duration: 150,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveTab(newTab);
+      // Reset slide position for entrance animation
+      slideAnim.setValue(newTab === 'explore' ? 20 : newTab === 'your' ? 0 : -20);
+      // Start fade in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
+
   return (
     <GestureHandlerRootView className="flex-1">
     <View className="flex-1 bg-white">
@@ -779,26 +841,47 @@ const Roleplay = () => {
         onMenuPress={() => setDrawerVisible(true)}
       />
       {/* Tabs */}
-      <View className="flex-row border-b border-gray-200 mt-2">
+      <View className="flex-row border-b border-gray-200 mt-2 relative">
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'explore' ? 'border-b-2 border-indigo-600' : ''} py-2`}
-          onPress={() => setActiveTab('explore')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('explore')}
+          onLayout={(e) => onTabLayout(e, 'explore')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'explore' ? 'text-indigo-600' : 'text-gray-400'}`}>Explore Scenes</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'your' ? 'border-b-2 border-indigo-600' : ''} py-2`}
-          onPress={() => setActiveTab('your')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('your')}
+          onLayout={(e) => onTabLayout(e, 'your')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'your' ? 'text-indigo-600' : 'text-gray-400'}`}>Your Scenes</Text>
         </TouchableOpacity>
-          <TouchableOpacity
-            className={`flex-1 items-center ${activeTab === 'saved' ? 'border-b-2 border-indigo-600' : ''} py-2`}
-            onPress={() => setActiveTab('saved')}
-          >
-            <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>Saved Phrases</Text>
+        <TouchableOpacity
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('saved')}
+          onLayout={(e) => onTabLayout(e, 'saved')}
+        >
+          <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>Saved Phrases</Text>
         </TouchableOpacity>
+
+        {/* Animated tab indicator */}
+        <Animated.View 
+          className="absolute bottom-0 h-0.5 bg-indigo-600"
+          style={{
+            transform: [{ translateX: tabIndicatorAnim }],
+            width: tabWidths[activeTab] || 0,
+          }}
+        />
       </View>
+
+      {/* Animated Content Container */}
+      <Animated.View 
+        className="flex-1"
+        style={{
+          opacity: fadeAnim,
+          transform: [{ translateX: slideAnim }]
+        }}
+      >
         {/* Language toggle and search */}
         {activeTab !== 'saved' && (
       <View className="flex-row items-center mt-6 mx-6">
@@ -846,7 +929,6 @@ const Roleplay = () => {
             </View>
         </View>
         </TouchableOpacity>
-
             </View>
           )}
 
@@ -908,16 +990,13 @@ const Roleplay = () => {
           </TouchableOpacity>
         </View>
       )}
+
       {/* Content */}
         {activeTab === 'saved' ? (
           savedPhrasesLoading ? (
             <View className="flex-1 justify-center items-center">
-              <LottieView
-                source={require('@/assets/lottie/shopping-fun.json')}
-                autoPlay
-                loop
-                style={{ width: 120, height: 120 }}
-              />
+              <ActivityIndicator size="large" color="#4f46e5" />
+              <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
             </View>
           ) : savedPhrases.length > 0 ? (
             <FlatList
@@ -929,12 +1008,6 @@ const Roleplay = () => {
             />
           ) : (
             <View className="flex-1 justify-center items-center mb-20">
-              <LottieView
-                source={require('@/assets/lottie/empty-box.json')}
-                autoPlay
-                loop
-                style={{ width: 220, height: 220, marginBottom: 24 }}
-              />
               <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
                 No saved phrases yet
               </Text>
@@ -944,7 +1017,10 @@ const Roleplay = () => {
             </View>
           )
         ) : exploreLoading && activeTab === 'explore' ? (
-        <View className="flex-1 justify-center items-center"><LottieView source={require('@/assets/lottie/shopping-fun.json')} autoPlay loop style={{ width: 120, height: 120 }} /></View>
+        <View className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color="#4f46e5" />
+          <Text className="text-gray-600 mt-4">Loading scenarios...</Text>
+        </View>
         ) : filteredScenarios.length > 0 ? (
         <FlatList
             data={filteredScenarios}
@@ -1033,12 +1109,6 @@ const Roleplay = () => {
         />
       ) : (
         <View className="flex-1 justify-center items-center mb-20">
-          <LottieView
-            source={require('@/assets/lottie/empty-box.json')}
-            autoPlay
-            loop
-            style={{ width: 220, height: 220, marginBottom: 24 }}
-          />
           <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
             {activeTab === 'explore' ? "No public scenes found" : "You don't have any scenes yet"}
           </Text>
@@ -1047,6 +1117,7 @@ const Roleplay = () => {
           </Text>
         </View>
       )}
+
       {/* Pagination for Explore */}
       {activeTab === 'explore' && (
         <View className="flex-row items-center justify-center mb-10 mt-1">
@@ -1071,6 +1142,7 @@ const Roleplay = () => {
           </TouchableOpacity>
         </View>
       )}
+      </Animated.View>
 
       <Drawer
         visible={drawerVisible}

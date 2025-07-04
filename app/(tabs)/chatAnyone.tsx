@@ -5,10 +5,9 @@ import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
-import LottieView from 'lottie-react-native';
 import { Search, Trash2 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Image, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CourseToggle } from '../../components/courseToggle';
@@ -74,13 +73,14 @@ const SavedPhraseItem = ({ item, onDelete }: {
   };
 
   return (
-    <View style={{ marginHorizontal: 16, marginVertical: 4, position: 'relative' }}>
+    <View style={{ position: 'relative', marginHorizontal: 16, marginVertical: 4 }}>
       {/* Delete button background */}
       {isRevealed && (
-        <View className="absolute right-2 top-0 bottom-0 w-20 bg-red-500 rounded-xl justify-center items-center z-10">
+        <View className="absolute right-1 top-0 bottom-0 w-20 bg-red-500 rounded-xl justify-center items-center z-10 ml-0.5">
           <TouchableOpacity
             onPress={() => onDelete(item)}
             className="w-full h-full justify-center items-center"
+            style={{ height: '100%' }}
           >
             <Trash2 size={24} color="white" strokeWidth={2} />
           </TouchableOpacity>
@@ -96,17 +96,20 @@ const SavedPhraseItem = ({ item, onDelete }: {
             transform: [{ translateX }],
             backgroundColor: 'white',
             borderRadius: 12,
-            padding: 16,
-            marginBottom: 8,
-            borderWidth: 1,
-            borderColor: '#e5e7eb',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.1,
+            shadowRadius: 2,
+            elevation: 2,
+            zIndex: 2,
+            minHeight: 80 // Add minimum height to ensure consistent appearance
           }}
         >
-          <View>
+          <View style={{ padding: 16 }}>
             <Text style={{ fontSize: 16, fontFamily: 'Inter-Medium', color: '#111827', marginBottom: 8, lineHeight: 24 }}>
               {item.text}
             </Text>
-            <Text style={{ fontSize: 14, fontFamily: 'Inter-Regular', color: '#6b7280', marginBottom: 12, lineHeight: 20 }}>
+            <Text style={{ fontSize: 14, fontFamily: 'Inter-Regular', color: '#6b7280', marginBottom: 0, lineHeight: 20 }}>
               {item.translation}
             </Text>
           </View>
@@ -139,6 +142,11 @@ export default function ChatListScreen() {
     title: '',
     text: '',
   });
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
+  const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
 
   // Get current language settings
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -385,6 +393,55 @@ export default function ChatListScreen() {
     room.friendUsername.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Measure tab layout
+  const onTabLayout = (event: LayoutChangeEvent, tab: 'chat' | 'saved') => {
+    const { width, x } = event.nativeEvent.layout;
+    setTabWidths(prev => ({ ...prev, [tab]: width }));
+    setTabPositions(prev => ({ ...prev, [tab]: x }));
+  };
+
+  // Handle tab change with animation
+  const handleTabChange = (newTab: 'chat' | 'saved') => {
+    // Animate the tab indicator
+    Animated.spring(tabIndicatorAnim, {
+      toValue: tabPositions[newTab] || 0,
+      tension: 50,
+      friction: 8,
+      useNativeDriver: true,
+    }).start();
+
+    // Start content fade out
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: newTab === 'chat' ? -20 : 20,
+        duration: 150,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveTab(newTab);
+      // Reset slide position for entrance animation
+      slideAnim.setValue(newTab === 'chat' ? 20 : -20);
+      // Start fade in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-white">
       {/* Header */}
@@ -401,144 +458,157 @@ export default function ChatListScreen() {
       </View>
 
       {/* Tabs */}
-      <View className="flex-row border-b border-gray-200">
+      <View className="flex-row border-b border-gray-200 relative">
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'chat' ? 'border-b-2 border-indigo-600' : ''} py-3`}
-          onPress={() => setActiveTab('chat')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('chat')}
+          onLayout={(e) => onTabLayout(e, 'chat')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'chat' ? 'text-indigo-600' : 'text-gray-400'}`}>Chat</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          className={`flex-1 items-center ${activeTab === 'saved' ? 'border-b-2 border-indigo-600' : ''} py-3`}
-          onPress={() => setActiveTab('saved')}
+          className="flex-1 items-center py-3"
+          onPress={() => handleTabChange('saved')}
+          onLayout={(e) => onTabLayout(e, 'saved')}
         >
           <Text className={`text-base font-semibold ${activeTab === 'saved' ? 'text-indigo-600' : 'text-gray-400'}`}>Saved Phrases</Text>
         </TouchableOpacity>
+        
+        {/* Animated tab indicator */}
+        <Animated.View 
+          className="absolute bottom-0 h-0.5 bg-indigo-600"
+          style={{
+            transform: [{ translateX: tabIndicatorAnim }],
+            width: tabWidths[activeTab] || 0,
+          }}
+        />
       </View>
         
       {/* Content based on active tab */}
-      {activeTab === 'chat' ? (
-        <>
-          {/* Search Bar */}
-          <View className={`mx-4 mt-4 flex-row items-center rounded-xl px-3 bg-white border border-gray-400`} 
-                style={{ paddingVertical: Platform.OS === 'android' ? 8 : 16 }}>
-              <Search size={18} color="#6b7280" strokeWidth={2} />
-              <TextInput
-                placeholder="Search conversations..."
-                placeholderTextColor="#9ca3af"
-              className="flex-1 ml-3 text-gray-900 font-['Inter-Regular']"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                style={Platform.OS === 'android' ? {
-                  height: 30,
-                  paddingVertical: 0,
-                  textAlignVertical: 'center',
-                  includeFontPadding: false
-                } : {}}
-              />
-          </View>
-
-          {/* Chat List */}
-          <ScrollView className="flex-1">
-            <View className="px-4 py-2">
-              <TouchableOpacity 
-                className="flex-row items-center py-3 mb-2 bg-white rounded-lg px-3 shadow-sm" 
-                style={{elevation:2,shadowColor:'#000',shadowOffset:{width:0,height:1},shadowOpacity:0.1,shadowRadius:2}} 
-                onPress={() => router.push('/(friends)/manageFriends')}
-              >
-                <View className="p-3 rounded-full mr-3">
-                  <Image source={require('@/assets/icons/manage.png')} style={{ width: 20, height: 20, tintColor: '#4f46e5' }} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-indigo-600 font-semibold font-['Inter-SemiBold']">Manage Friends</Text>
-                  <Text className="text-gray-500 text-xs font-['Inter-Regular']">Connect to chat with your friends</Text>
-                </View>
-              </TouchableOpacity>
+      <Animated.View 
+        style={{ 
+          flex: 1,
+          opacity: fadeAnim,
+          transform: [{ translateX: slideAnim }]
+        }}
+      >
+        {activeTab === 'chat' ? (
+          <>
+            {/* Search Bar */}
+            <View className={`mx-4 mt-4 flex-row items-center rounded-xl px-3 bg-white border border-gray-400`} 
+                  style={{ paddingVertical: Platform.OS === 'android' ? 8 : 16 }}>
+                <Search size={18} color="#6b7280" strokeWidth={2} />
+                <TextInput
+                  placeholder="Search conversations..."
+                  placeholderTextColor="#9ca3af"
+                className="flex-1 ml-3 text-gray-900 font-['Inter-Regular']"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  style={Platform.OS === 'android' ? {
+                    height: 30,
+                    paddingVertical: 0,
+                    textAlignVertical: 'center',
+                    includeFontPadding: false
+                  } : {}}
+                />
             </View>
 
-            {loading ? (
-              <View className="flex-1 justify-center items-center py-20">
-                <ActivityIndicator size="large" color="#4f46e5" />
-                <Text className="text-slate-600 mt-4">Loading conversations...</Text>
-              </View>
-            ) : filteredRooms.length > 0 ? (
-              filteredRooms.map((room) => (
-              <TouchableOpacity
-                  key={room.$id}
-                  className="flex-row items-center px-4 py-3 bg-white border-b border-gray-100"
-                  onPress={() => router.push(`/(chat)/${room.$id}`)}
-              >
-                  <View className="relative mr-3">
-                    {renderAvatarImage(room.friendAvatar)}
-                    {room.friendStatus === 'online' && (
-                      <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white" />
-                    )}
+            {/* Chat List */}
+            <ScrollView className="flex-1">
+              <View className="px-4 py-2">
+                <TouchableOpacity 
+                  className="flex-row items-center py-3 mb-2 bg-white rounded-lg px-3 shadow-sm" 
+                  style={{elevation:2,shadowColor:'#000',shadowOffset:{width:0,height:1},shadowOpacity:0.1,shadowRadius:2}} 
+                  onPress={() => router.push('/(friends)/manageFriends')}
+                >
+                  <View className="p-3 rounded-full mr-3">
+                    <Image source={require('@/assets/icons/manage.png')} style={{ width: 20, height: 20, tintColor: '#4f46e5' }} />
                   </View>
                   <View className="flex-1">
-                    <View className="flex-row items-center justify-between mb-1">
-                      <View className="flex-row items-center">
-                        <Text className="text-gray-900 font-semibold mr-2 font-['Inter-SemiBold']">{room.friendName}</Text>
-                        {room.unreadCount > 0 && (
-                          <View className="px-2 py-1 rounded-full min-w-[24px] items-center justify-center" style={{ backgroundColor: '#F8D63A' }}>
-                            <Text className="text-xs font-bold text-black">
-                              {room.unreadCount > 5 ? '5+' : room.unreadCount.toString()}
-                    </Text>
-                      </View>
-                    )}
-                      </View>
-                    </View>
-                    <View className="flex-row items-center justify-between">
-                      <Text className="text-gray-500 flex-1 mr-2 font-['Inter-Regular']" numberOfLines={1}>
-                        {room.just_created ? 'Send your first message' : room.last_read_message || 'No messages yet'}
-                      </Text>
+                    <Text className="text-indigo-600 font-semibold font-['Inter-SemiBold']">Manage Friends</Text>
+                    <Text className="text-gray-500 text-xs font-['Inter-Regular']">Connect to chat with your friends</Text>
                   </View>
+                </TouchableOpacity>
+              </View>
+
+              {loading ? (
+                <View className="flex-1 justify-center items-center py-20">
+                  <ActivityIndicator size="large" color="#4f46e5" />
+                  <Text className="text-slate-600 mt-4">Loading conversations...</Text>
                 </View>
-              </TouchableOpacity>
-              ))
+              ) : filteredRooms.length > 0 ? (
+                filteredRooms.map((room) => (
+                <TouchableOpacity
+                    key={room.$id}
+                    className="flex-row items-center px-4 py-3 bg-white border-b border-gray-100"
+                    onPress={() => router.push(`/(chat)/${room.$id}`)}
+                >
+                    <View className="relative mr-3">
+                      {renderAvatarImage(room.friendAvatar)}
+                      {room.friendStatus === 'online' && (
+                        <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white" />
+                      )}
+                    </View>
+                    <View className="flex-1">
+                      <View className="flex-row items-center justify-between mb-1">
+                        <View className="flex-row items-center">
+                          <Text className="text-gray-900 font-semibold mr-2 font-['Inter-SemiBold']">{room.friendName}</Text>
+                          {room.unreadCount > 0 && (
+                            <View className="px-2 py-1 rounded-full min-w-[24px] items-center justify-center" style={{ backgroundColor: '#F8D63A' }}>
+                              <Text className="text-xs font-bold text-black">
+                                {room.unreadCount > 5 ? '5+' : room.unreadCount.toString()}
+                      </Text>
+                        </View>
+                      )}
+                        </View>
+                      </View>
+                      <View className="flex-row items-center justify-between">
+                        <Text className="text-gray-500 flex-1 mr-2 font-['Inter-Regular']" numberOfLines={1}>
+                          {room.just_created ? 'Send your first message' : room.last_read_message || 'No messages yet'}
+                        </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+                ))
+              ) : (
+                <View className="flex-1 justify-center items-center py-20">
+                  <Text className="text-lg font-semibold text-slate-700 mb-2">No conversations yet</Text>
+                  <Text className="text-sm text-slate-400 text-center px-10">
+                    Add friends to start chatting with them
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </>
+        ) : (
+          /* Saved Phrases Tab */
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {savedPhrasesLoading ? (
+              <View className="flex-1 justify-center items-center">
+                <ActivityIndicator size="large" color="#4f46e5" />
+                <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
+              </View>
+            ) : savedPhrases.length > 0 ? (
+              <FlatList
+                data={savedPhrases}
+                renderItem={renderSavedPhrase}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ paddingVertical: 8 }}
+                showsVerticalScrollIndicator={false}
+              />
             ) : (
-              <View className="flex-1 justify-center items-center py-20">
-                <Text className="text-lg font-semibold text-slate-700 mb-2">No conversations yet</Text>
-                <Text className="text-sm text-slate-400 text-center px-10">
-                  Add friends to start chatting with them
+              <View className="flex-1 justify-center items-center mb-20">
+                <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+                  No saved phrases yet
+                </Text>
+                <Text className="text-gray-600 text-base text-center max-w-xs">
+                  Bookmark messages in your chats to save them here for later review
                 </Text>
               </View>
             )}
-          </ScrollView>
-        </>
-      ) : (
-        /* Saved Phrases Tab */
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          {savedPhrasesLoading ? (
-            <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color="#4f46e5" />
-              <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
-            </View>
-          ) : savedPhrases.length > 0 ? (
-            <FlatList
-              data={savedPhrases}
-              renderItem={renderSavedPhrase}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={{ paddingVertical: 8 }}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <View className="flex-1 justify-center items-center mb-20">
-              <LottieView
-                source={require('@/assets/lottie/empty-box.json')}
-                autoPlay
-                loop
-                style={{ width: 220, height: 220, marginBottom: 24 }}
-              />
-              <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
-                No saved phrases yet
-              </Text>
-              <Text className="text-gray-600 text-base text-center max-w-xs">
-                Bookmark messages in your chats to save them here for later review
-              </Text>
-            </View>
-          )}
-        </GestureHandlerRootView>
-      )}
+          </GestureHandlerRootView>
+        )}
+      </Animated.View>
 
       {/* Custom Alert */}
       <CustomAlert

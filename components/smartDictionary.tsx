@@ -12,6 +12,7 @@ import {
 } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
 import { dictionaryCache, smartDictionaryCache } from '@/lib/redis';
+import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { deleteTokenFromDatabase } from '@/utils/tokenTracking';
 import { processUsage } from '@/utils/usageProcessor';
 import { Ionicons } from '@expo/vector-icons';
@@ -551,6 +552,23 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
      setAudioUri(null);
      setSaveStatus('idle');
      try {
+       // Try Zustand dictionary store first
+       const dictionaryStoreDef = useDictionaryStore.getState().getDefinition(current_learn, word.trim());
+       if (dictionaryStoreDef) {
+         cacheMonitor.recordHit('component');
+         // Use dictionaryStoreDef as the definition (skip Redis/DB)
+         // Ensure audio fields are used as in the normal DB/Redis path
+         setEntries([dictionaryStoreDef]);
+         const audioId = dictionaryStoreDef.audio || dictionaryStoreDef.audioID || null;
+         setAudioID(audioId);
+         if (audioId) {
+           await fetchAndSetAudioUri(dictionaryStoreDef.term, audioId);
+         }
+         setSaveStatus('success');
+         return;
+       }
+
+
        // Step 1: Check Redis cache for dictionary entries
        const cachedEntries = await dictionaryCache.get(current_learn, word.trim());
        let foundArr = cachedEntries;
@@ -742,23 +760,30 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
  }, [modalVisible]);
 
 
- // Debug function to log cache performance (dev only)
+ // Debug function to log cache performance (dev only) - reduced frequency
  const logCacheStats = () => {
    if (__DEV__) {
      const stats = cacheMonitor.getStats();
      const componentStats = lookupLRUCache.getStats();
-     console.log('📊 [CACHE STATS]', {
-       performance: stats,
-       componentCache: componentStats
-     });
+     
+     // Only log if there's meaningful activity (hits > 0) to reduce spam
+     if (stats.hits > 0 || stats.misses > 0) {
+       console.log('📊 [DICTIONARY CACHE]', {
+         hitRate: `${stats.hitRate}%`,
+         hits: stats.hits,
+         misses: stats.misses,
+         componentCache: `${componentStats.usage}`,
+         uptime: `${Math.round(stats.uptimeSeconds / 60)}min`
+       });
+     }
    }
  };
 
 
- // Log stats periodically in dev mode
+ // Log stats periodically in dev mode - reduced frequency to prevent spam
  useEffect(() => {
    if (__DEV__) {
-     const interval = setInterval(logCacheStats, 30000); // Every 30 seconds
+     const interval = setInterval(logCacheStats, 120000); // Every 2 minutes instead of 30 seconds
      return () => clearInterval(interval);
    }
  }, []);

@@ -45,10 +45,21 @@ export default function Flashcard({
   const flipAnimation = useRef(new Animated.Value(0)).current;
   const scaleAnimation = useRef(new Animated.Value(1)).current;
   const progressAnimation = useRef(new Animated.Value(progressValue)).current;
+  const mountAnimation = useRef(new Animated.Value(0)).current;
 
   // Audio player (like smartDictionary)
   const audioPlayer = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(audioPlayer);
+
+  // Mount animation
+  useEffect(() => {
+    Animated.spring(mountAnimation, {
+      toValue: 1,
+      tension: 50,
+      friction: 7,
+      useNativeDriver: true,
+    }).start();
+  }, []);
 
   // Monitor audio status to reset playing state when audio finishes
   useEffect(() => {
@@ -171,7 +182,22 @@ export default function Flashcard({
   };
 
   return (
-    <View style={styles.container}>
+    <Animated.View 
+      style={[
+        styles.container,
+        {
+          opacity: mountAnimation,
+          transform: [
+            {
+              translateY: mountAnimation.interpolate({
+                inputRange: [0, 1],
+                outputRange: [50, 0],
+              })
+            }
+          ]
+        }
+      ]}
+    >
       {/* Progress Bar */}
       {showProgress && (
         <View style={styles.progressContainer}>
@@ -322,7 +348,7 @@ export default function Flashcard({
           </TouchableOpacity>
         </Animated.View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

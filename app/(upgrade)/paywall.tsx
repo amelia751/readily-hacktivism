@@ -1,3 +1,4 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import useRevenueCat from '@/hooks/useRevenueCat';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
@@ -8,6 +9,16 @@ export default function Paywall() {
   const router = useRouter();
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
   const [loading, setLoading] = useState(false);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
   
   const { 
     currentOffering, 
@@ -78,14 +89,24 @@ export default function Paywall() {
 
   const handlePurchase = async () => {
     if (!isLoaded || !currentOffering) {
-      Alert.alert('Error', 'Please wait for offers to load');
+      setAlertConfig({
+        title: 'Error',
+        text: 'Please wait for offers to load',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
     const packageToPurchase = selectedPlan === 'annual' ? annualPackage : monthlyPackage;
     
     if (!packageToPurchase) {
-      Alert.alert('Error', 'Selected plan is not available');
+      setAlertConfig({
+        title: 'Error',
+        text: 'Selected plan is not available',
+        type: 'error'
+      });
+      setShowAlert(true);
       return;
     }
 
@@ -102,7 +123,12 @@ export default function Paywall() {
           [{ text: 'Continue', onPress: () => router.push('/') }]
         );
       } else {
-        Alert.alert('Error', 'Purchase completed but subscription not activated. Please contact support.');
+        setAlertConfig({
+          title: 'Error',
+          text: 'Purchase completed but subscription not activated. Please contact support.',
+          type: 'error'
+        });
+        setShowAlert(true);
       }
     } catch (error: any) {
       // Don't log here since it's already logged in the hook
@@ -132,7 +158,12 @@ export default function Paywall() {
         }
       }
       
-      Alert.alert('Purchase Failed', errorMessage);
+      setAlertConfig({
+        title: 'Purchase Failed',
+        text: errorMessage,
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setLoading(false);
     }
@@ -151,14 +182,21 @@ export default function Paywall() {
           [{ text: 'Continue', onPress: () => router.push('/') }]
         );
       } else {
-        Alert.alert('No Subscriptions', 'No active subscriptions found to restore.');
+        setAlertConfig({
+          title: 'No Subscriptions',
+          text: 'No active subscriptions found to restore.',
+          type: 'warning'
+        });
+        setShowAlert(true);
       }
     } catch (error: any) {
       console.error('Restore failed:', error);
-      Alert.alert(
-        'Restore Failed',
-        error.message || 'Unable to restore purchases. Please try again.'
-      );
+      setAlertConfig({
+        title: 'Error',
+        text: error.message || 'Failed to restore purchases',
+        type: 'error'
+      });
+      setShowAlert(true);
     } finally {
       setLoading(false);
     }
@@ -294,6 +332,14 @@ export default function Paywall() {
           </Text>
         </View>
       )}
+      
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </View>
   );
 } 

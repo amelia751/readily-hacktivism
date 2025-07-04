@@ -1,10 +1,11 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { account, APPWRITE_SENTENCE_AUDIO_BUCKET_ID, storage } from '@/lib/appwrite';
 import { processSentence } from '@/utils/sentenceProcessor';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Button, Keyboard, ScrollView, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { ActivityIndicator, Button, Keyboard, ScrollView, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { Course, fetchCourse } from '../../lib/queries';
 
 const testSentence = "我觉得很开心";
@@ -85,6 +86,16 @@ export default function UsageTest() {
   const [userId, setUserId] = useState('');
   const [userLoading, setUserLoading] = useState(true);
   const [userError, setUserError] = useState('');
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
   const course: Course = courseRaw || {};
@@ -113,7 +124,12 @@ export default function UsageTest() {
 
   const handleProcessUsage = async () => {
     if (!current_learn || !current_instruct) {
-      Alert.alert('Missing', 'Select both learn and instruct languages first.');
+      setAlertConfig({
+        title: 'Missing',
+        text: 'Select both learn and instruct languages first.',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
     setLoading(true);
@@ -125,9 +141,19 @@ export default function UsageTest() {
         gender: current_instruct as "Male" | "Female",
       });
       setResult(parsed as UsageResult);
-      Alert.alert('Success', 'Saved to Appwrite!');
+      setAlertConfig({
+        title: 'Success',
+        text: 'Saved to Appwrite!',
+        type: 'success'
+      });
+      setShowAlert(true);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || String(err));
+      setAlertConfig({
+        title: 'Error',
+        text: err?.message || String(err),
+        type: 'error'
+      });
+      setShowAlert(true);
     }
     setLoading(false);
   };
@@ -217,6 +243,13 @@ export default function UsageTest() {
           </View>
         ) : null}
       </ScrollView>
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </TouchableWithoutFeedback>
   );
 }

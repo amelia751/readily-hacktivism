@@ -1,3 +1,4 @@
+import CustomAlert from '@/components/ui/CustomAlert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Award, Brain, CircleCheck as CheckCircle, Eraser, Lightbulb, Maximize2, Mic, MicOff, Minimize2, PenTool, PhoneOff, RotateCcw, Save, Settings, Target, Type, Video, VideoOff, Volume2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
@@ -101,6 +102,16 @@ export default function AITutorUI() {
   const [userInput, setUserInput] = useState('');
   const [showFeedback, setShowFeedback] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const whiteboardAnim = useRef(new Animated.Value(1)).current;
@@ -193,9 +204,13 @@ export default function AITutorUI() {
     }
   };
 
-  const handleNeedMoreExplanation = () => {
-    // AI would provide more detailed explanation
-    Alert.alert('AI Tutor', 'Let me explain this concept in more detail...');
+  const handleExplanation = () => {
+    setAlertConfig({
+      title: 'AI Tutor',
+      text: 'Let me explain this concept in more detail...',
+      type: 'info'
+    });
+    setShowAlert(true);
   };
 
   const handleSubmitAnswer = () => {
@@ -271,7 +286,7 @@ export default function AITutorUI() {
         <View style={styles.knowledgeActions}>
           <TouchableOpacity 
             style={styles.needHelpButton}
-            onPress={handleNeedMoreExplanation}
+            onPress={handleExplanation}
           >
             <Lightbulb size={16} color="#f59e0b" strokeWidth={2} />
             <Text style={styles.needHelpText}>Need more explanation</Text>
@@ -665,6 +680,14 @@ export default function AITutorUI() {
           </Text>
         </View>
       </View>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </SafeAreaView>
   );
 }

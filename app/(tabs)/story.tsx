@@ -1,4 +1,5 @@
-import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
+import CustomAlert from '@/components/ui/CustomAlert';
+import { databases, getCurrentUser, getValidJwt, ID } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import { Search, Sparkles } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -159,18 +160,25 @@ const CommonStories = () => {
   const [selectedLevel, setSelectedLevel] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [userId, setUserId] = useState<string>('');
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
-  // Get user ID
   useEffect(() => {
-    const getUserId = async () => {
-      try {
-        const user = await account.get();
+    const initUser = async () => {
+      const user = await getCurrentUser();
+      if (user) {
         setUserId(user.$id);
-      } catch (error) {
-        console.error('Failed to get user ID:', error);
       }
     };
-    getUserId();
+    initUser();
   }, []);
 
   const generateStory = async (template: { id: number; story: string; englishName: string; level: number }) => {
@@ -310,7 +318,12 @@ const CommonStories = () => {
     } catch (error) {
       console.error('Error generating story:', error);
       setIsGenerating(false);
-      Alert.alert('Error', 'Failed to generate story. Please try again.');
+      setAlertConfig({
+        title: 'Generation Failed',
+        text: 'Failed to generate story. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
     }
   };
 
@@ -413,6 +426,14 @@ const CommonStories = () => {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
         showsVerticalScrollIndicator={false}
+      />
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
       />
     </SafeAreaView>
   );

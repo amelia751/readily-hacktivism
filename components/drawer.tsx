@@ -1,71 +1,119 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { Animated, Dimensions, Image, Text, TouchableOpacity, View } from 'react-native';
-// import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Dimensions, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
 
 interface DrawerProps {
   visible: boolean;
   onClose: () => void;
-  onNavigate: (route: string) => void;
+  onNavigate: () => void;
   username?: string;
   avatar?: any; // require() or { uri }
 }
 
-const Drawer: React.FC<DrawerProps> = ({ visible, onClose, onNavigate, username = '@username', avatar }) => {
-  const translateX = React.useRef(new Animated.Value(width)).current;
+export default function Drawer({ visible, onClose, onNavigate, username = '@user', avatar }: DrawerProps) {
+  const router = useRouter();
+  const slideAnim = useRef(new Animated.Value(-width)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  React.useEffect(() => {
-    Animated.timing(translateX, {
-      toValue: visible ? 0 : width,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          tension: 50,
+          friction: 7,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        })
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: -width,
+          tension: 50,
+          friction: 7,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    }
   }, [visible]);
 
+  if (!visible) return null;
+
   return (
-    <Animated.View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: width, height: '100%', zIndex: 100, backgroundColor: 'rgba(0,0,0,0.08)', transform: [{ translateX }] }}>
-      <View className="flex-1 bg-white pt-16 px-5 rounded-tl-3xl rounded-bl-3xl shadow-lg">
-        {/* Close Button */}
-        <TouchableOpacity className="absolute right-5 pt-16 z-10" onPress={onClose}>
-          <Ionicons name="close" size={32} color="#222" />
-        </TouchableOpacity>
-        {/* Profile Section */}
-        <View className="items-center mb-8 mt-2">
-          <View className="w-[90px] h-[90px] rounded-full bg-[#E6F0F7] items-center justify-center mb-3">
-            <Image source={avatar || require('@/assets/images/avatar-placeholder.png')} className="w-[70px] h-[70px] rounded-full" />
+    <View className="absolute inset-0 z-50">
+      {/* Backdrop */}
+      <Animated.View 
+        className="absolute inset-0 bg-black/30"
+        style={{ opacity: fadeAnim }}
+        onTouchEnd={onClose}
+      />
+      
+      {/* Drawer Content */}
+      <Animated.View 
+        className="absolute top-0 bottom-0 left-0 w-80 bg-white"
+        style={{
+          transform: [{ translateX: slideAnim }],
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: 2,
+          },
+          shadowOpacity: 0.25,
+          shadowRadius: 3.84,
+          elevation: 5,
+        }}
+      >
+        <SafeAreaView className="flex-1">
+          {/* Header */}
+          <View className="px-6 py-4 border-b border-gray-200">
+            <Text className="text-lg font-semibold text-gray-900">{username}</Text>
           </View>
-          <Text className="text-xl font-bold mb-1 text-[#222]">{username}</Text>
-          <Text className="text-base text-gray-500 mb-2">View my profile</Text>
-          <TouchableOpacity className="flex-row items-center bg-[#00B4D8] rounded-2xl px-5 py-2 mt-1 mb-2">
-            <Text className="text-white font-semibold text-base">Upgrade</Text>
-            <Ionicons size={18} color="#F9C846" style={{ marginLeft: 6 }} />
-          </TouchableOpacity>
-        </View>
-        {/* Menu Section */}
-        <View className="mt-2">
-          <Text className="text-base font-bold text-gray-500 mt-4 mb-2 ml-1">App</Text>
-          <DrawerItem icon="settings-outline" label="Settings" onPress={() => onNavigate('Settings')} />
-          <DrawerItem icon="phone-portrait-outline" label="App mode" onPress={() => onNavigate('AppMode')} />
-          <DrawerItem icon="chatbubble-ellipses-outline" label="Direct Messages" onPress={() => onNavigate('DirectMessages')} />
-          <DrawerItem icon="people-outline" label="Friends" onPress={() => onNavigate('Friends')} />
-          <Text className="text-base font-bold text-gray-500 mt-4 mb-2 ml-1">More</Text>
-          <DrawerItem icon="book-outline" label="FAQs" onPress={() => onNavigate('FAQs')} />
-          <DrawerItem icon="headset-outline" label="Chat with support" onPress={() => onNavigate('Support')} />
-          <DrawerItem icon="bug-outline" label="Report a bug" onPress={() => onNavigate('Bug')} />
-          <DrawerItem icon="hand-left-outline" label="Feature requests" onPress={() => onNavigate('FeatureRequests')} />
-        </View>
-      </View>
-    </Animated.View>
+
+          {/* Menu Items */}
+          <View className="flex-1 px-2 py-2">
+            <TouchableOpacity
+              className="px-4 py-3 rounded-lg active:bg-gray-100"
+              onPress={() => {
+                onNavigate();
+                router.push('/settings');
+              }}
+            >
+              <Text className="text-base text-gray-900">Settings</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              className="px-4 py-3 rounded-lg active:bg-gray-100"
+              onPress={() => {
+                onNavigate();
+                router.push('/help');
+              }}
+            >
+              <Text className="text-base text-gray-900">Help & Support</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </Animated.View>
+    </View>
   );
-};
+}
 
 const DrawerItem = ({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) => (
   <TouchableOpacity className="flex-row items-center py-3 border-b border-gray-200" onPress={onPress}>
     <Ionicons name={icon as any} size={22} color="#888" style={{ marginRight: 16 }} />
     <Text className="text-lg text-[#444] font-normal">{label}</Text>
   </TouchableOpacity>
-);
-
-export default Drawer; 
+); 

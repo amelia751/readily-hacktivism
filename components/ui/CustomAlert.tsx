@@ -268,11 +268,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#4f46e5',
     alignItems: 'center',
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
   },
   singleButtonText: {
     color: '#ffffff',

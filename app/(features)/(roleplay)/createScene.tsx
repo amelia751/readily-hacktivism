@@ -1,5 +1,6 @@
 import ErrorContent from '@/components/error/errorContent';
 import SecondaryHeader from '@/components/secondaryHeader';
+import CustomAlert from '@/components/ui/CustomAlert';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
@@ -8,7 +9,7 @@ import { processSentence } from '@/utils/storySentence';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
@@ -228,6 +229,16 @@ const CreateScene = () => {
   }[]>([]);
   const [showDebug, setShowDebug] = useState(false);
   const role = course?.role || 'user';
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -246,15 +257,23 @@ const CreateScene = () => {
   };
 
   const handleGenerateScene = async () => {
-    // Input validation - check for empty or whitespace-only fields
     if (!sceneDescription.trim() || !yourRole.trim() || !botRole.trim()) {
-      Alert.alert('Missing Information', 'Please fill in all fields before generating.');
+      setAlertConfig({
+        title: 'Missing Information',
+        text: 'Please fill in all fields before generating.',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
 
-    // Length validation
     if (sceneDescription.length > 500 || yourRole.length > 500 || botRole.length > 500) {
-      Alert.alert('Content Too Long', 'All fields must be 500 characters or less.');
+      setAlertConfig({
+        title: 'Content Too Long',
+        text: 'All fields must be 500 characters or less.',
+        type: 'warning'
+      });
+      setShowAlert(true);
       return;
     }
 
@@ -793,6 +812,14 @@ Important:
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <CustomAlert
+        visible={showAlert}
+        onClose={() => setShowAlert(false)}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+      />
     </View>
   );
 };

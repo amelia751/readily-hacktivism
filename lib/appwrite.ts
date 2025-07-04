@@ -11,6 +11,7 @@ export const config = {
 
 export const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
 export const APPWRITE_COURSE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_COURSE_COLLECTION_ID!;
+export const APPWRITE_TOKEN_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_TOKEN_COLLECTION_ID!;
 export const APPWRITE_VOCAB_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_VOCAB_AUDIO_BUCKET_ID!;
 export const APPWRITE_SENTENCE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_AUDIO_BUCKET_ID!;
 export const APPWRITE_SENTENCE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_SENTENCE_COLLECTION_ID!;
@@ -829,15 +830,11 @@ export async function saveStorySentenceToAppwrite({
   language,
   tokens,
   translations,
-  voice,
-  audio,
 }: {
   sentence: string;
   language: string;
   tokens: string[];
   translations: Record<string, string>;
-  voice: string;
-  audio: string;
 }) {
   // Convert translations object to array format
   const translationArray: string[] = [];
@@ -856,8 +853,6 @@ export async function saveStorySentenceToAppwrite({
       language,
       tokens: JSON.stringify(tokens),
       translations: translationArray,
-      voice,
-      audio,
     }
   );
 }
