@@ -1,6 +1,7 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import i18n from '@/i18n';
+import { registerGlobals } from '@livekit/react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -10,6 +11,9 @@ import React from 'react';
 import 'react-native-reanimated';
 import '../app/global.css';
 import { getCurrentUser } from '../lib/appwrite';
+
+// Do required setup for LiveKit React-Native
+registerGlobals();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();

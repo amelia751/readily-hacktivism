@@ -5,7 +5,6 @@ import { SmartToken, SmartTokenizedText } from '@/utils/smartToken';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import { router } from 'expo-router';
 import LottieView from 'lottie-react-native';
@@ -62,9 +61,15 @@ export default function DrillsScreen() {
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
 
-  // Audio player for listening exercises
+  // Audio players for sound effects and listening exercises
   const audioPlayer = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(audioPlayer);
+  
+  // Separate players for sound effects
+  const [correctSoundUri, setCorrectSoundUri] = useState<string | null>(null);
+  const [wrongSoundUri, setWrongSoundUri] = useState<string | null>(null);
+  const correctSoundPlayer = useAudioPlayer(correctSoundUri ? { uri: correctSoundUri } : undefined);
+  const wrongSoundPlayer = useAudioPlayer(wrongSoundUri ? { uri: wrongSoundUri } : undefined);
 
   // Get course data for language
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -142,14 +147,22 @@ export default function DrillsScreen() {
   const feedbackAnim = useRef(new Animated.Value(0)).current;
   const completionAnim = useRef(new Animated.Value(0)).current;
 
-  // Sound effects
+  // Sound effects using expo-audio
   const playCorrectSound = async () => {
     try {
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg' },
-        { shouldPlay: true, volume: 0.6 }
-      );
-      setTimeout(() => sound.unloadAsync(), 1000);
+      // Set correct sound URI and play
+      const soundUri = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
+      setCorrectSoundUri(soundUri);
+      
+      // Small delay to ensure player is ready
+      setTimeout(async () => {
+        try {
+          await correctSoundPlayer.replace({ uri: soundUri });
+          await correctSoundPlayer.play();
+        } catch (error) {
+          console.log('Could not play correct sound:', error);
+        }
+      }, 100);
     } catch (error) {
       console.log('Could not play correct sound:', error);
     }
@@ -157,11 +170,19 @@ export default function DrillsScreen() {
 
   const playWrongSound = async () => {
     try {
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: 'https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg' },
-        { shouldPlay: true, volume: 0.4 }
-      );
-      setTimeout(() => sound.unloadAsync(), 1000);
+      // Set wrong sound URI and play
+      const soundUri = 'https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg';
+      setWrongSoundUri(soundUri);
+      
+      // Small delay to ensure player is ready
+      setTimeout(async () => {
+        try {
+          await wrongSoundPlayer.replace({ uri: soundUri });
+          await wrongSoundPlayer.play();
+        } catch (error) {
+          console.log('Could not play wrong sound:', error);
+        }
+      }, 100);
     } catch (error) {
       console.log('Could not play wrong sound:', error);
     }
