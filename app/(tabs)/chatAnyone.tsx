@@ -5,7 +5,7 @@ import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
-import { Search, Trash2 } from 'lucide-react-native';
+import { Search, Trash2, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
@@ -443,7 +443,7 @@ export default function ChatListScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
       {/* Header */}
       <View className="pt-4 pt-3 bg-white border-b border-gray-200">
         <View className="flex-row items-center justify-between px-4 mb-2">
@@ -496,7 +496,7 @@ export default function ChatListScreen() {
           <>
             {/* Search Bar */}
             <View className={`mx-4 mt-4 flex-row items-center rounded-xl px-3 bg-white border border-gray-400`} 
-                  style={{ paddingVertical: Platform.OS === 'android' ? 8 : 16 }}>
+                  style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
                 <Search size={18} color="#6b7280" strokeWidth={2} />
                 <TextInput
                   placeholder="Search conversations..."
@@ -511,6 +511,15 @@ export default function ChatListScreen() {
                     includeFontPadding: false
                   } : {}}
                 />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity 
+                    onPress={() => setSearchQuery('')}
+                    className="ml-2 p-1"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <X size={16} color="#6b7280" strokeWidth={2} />
+                  </TouchableOpacity>
+                )}
             </View>
 
             {/* Chat List */}

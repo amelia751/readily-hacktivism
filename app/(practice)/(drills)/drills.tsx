@@ -1,7 +1,13 @@
 import { APPWRITE_USAGE_AUDIO_BUCKET_ID, APPWRITE_VOCAB_AUDIO_BUCKET_ID, getCurrentUser, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
+import {
+  analyzeDrillPerformance,
+  DrillAssessmentType,
+  DrillPerformanceData,
+  updateTokenFromDrillAssessment
+} from '@/utils/drillAssessment';
 import { generatePersonalizedDrills, PersonalizedDrill } from '@/utils/personalizedDrills';
-import { SmartToken, SmartTokenizedText } from '@/utils/smartToken';
+import { SmartToken } from '@/utils/smartToken';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -61,15 +67,24 @@ export default function DrillsScreen() {
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
 
+  // Performance tracking for Anki-based assessment
+  const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
+  const [isProcessingAssessment, setIsProcessingAssessment] = useState(false);
+  const [currentAssessment, setCurrentAssessment] = useState<DrillAssessmentType | null>(null);
+  const [resultMessage, setResultMessage] = useState<string>('');
+
+  // Matching drill specific tracking
+  const [matchingIncorrectAttempts, setMatchingIncorrectAttempts] = useState<number>(0);
+
   // Audio players for sound effects and listening exercises
   const audioPlayer = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
   const audioStatus = useAudioPlayerStatus(audioPlayer);
   
-  // Separate players for sound effects
-  const [correctSoundUri, setCorrectSoundUri] = useState<string | null>(null);
-  const [wrongSoundUri, setWrongSoundUri] = useState<string | null>(null);
-  const correctSoundPlayer = useAudioPlayer(correctSoundUri ? { uri: correctSoundUri } : undefined);
-  const wrongSoundPlayer = useAudioPlayer(wrongSoundUri ? { uri: wrongSoundUri } : undefined);
+  // Separate players for sound effects - using local assets
+  const correctSoundPlayer = useAudioPlayer(require('@/assets/sound/correct.mp3'));
+  const wrongSoundPlayer = useAudioPlayer(require('@/assets/sound/incorrect.mp3'));
+  const correctSoundStatus = useAudioPlayerStatus(correctSoundPlayer);
+  const wrongSoundStatus = useAudioPlayerStatus(wrongSoundPlayer);
 
   // Get course data for language
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -140,6 +155,14 @@ export default function DrillsScreen() {
     loadAudioForCurrentExercise();
   }, [currentExercise, exercises]);
 
+  // Reset timer when exercise changes to ensure accurate timing
+  useEffect(() => {
+    if (exercises.length > 0) {
+      setQuestionStartTime(Date.now());
+      console.log(`⏱️ [DRILL] Timer started for exercise ${currentExercise + 1}`);
+    }
+  }, [currentExercise, exercises.length]);
+
   // Animations
   const progressAnim = useRef(new Animated.Value(0)).current;
   const characterAnim = useRef(new Animated.Value(0)).current;
@@ -150,41 +173,39 @@ export default function DrillsScreen() {
   // Sound effects using expo-audio
   const playCorrectSound = async () => {
     try {
-      // Set correct sound URI and play
-      const soundUri = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
-      setCorrectSoundUri(soundUri);
+      console.log('🔊 Playing correct sound...');
+      console.log('Correct sound status:', correctSoundStatus);
       
-      // Small delay to ensure player is ready
-      setTimeout(async () => {
-        try {
-          await correctSoundPlayer.replace({ uri: soundUri });
-          await correctSoundPlayer.play();
-        } catch (error) {
-          console.log('Could not play correct sound:', error);
-        }
-      }, 100);
+      if (correctSoundStatus?.isLoaded) {
+        await correctSoundPlayer.seekTo(0);
+        await correctSoundPlayer.play();
+        console.log('✅ Correct sound played successfully');
+      } else {
+        console.log('⚠️ Correct sound not loaded yet');
+        // Try to play without seeking if not loaded
+        await correctSoundPlayer.play();
+      }
     } catch (error) {
-      console.log('Could not play correct sound:', error);
+      console.error('❌ Could not play correct sound:', error);
     }
   };
 
   const playWrongSound = async () => {
     try {
-      // Set wrong sound URI and play
-      const soundUri = 'https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg';
-      setWrongSoundUri(soundUri);
+      console.log('🔊 Playing wrong sound...');
+      console.log('Wrong sound status:', wrongSoundStatus);
       
-      // Small delay to ensure player is ready
-      setTimeout(async () => {
-        try {
-          await wrongSoundPlayer.replace({ uri: soundUri });
-          await wrongSoundPlayer.play();
-        } catch (error) {
-          console.log('Could not play wrong sound:', error);
-        }
-      }, 100);
+      if (wrongSoundStatus?.isLoaded) {
+        await wrongSoundPlayer.seekTo(0);
+        await wrongSoundPlayer.play();
+        console.log('✅ Wrong sound played successfully');
+      } else {
+        console.log('⚠️ Wrong sound not loaded yet');
+        // Try to play without seeking if not loaded
+        await wrongSoundPlayer.play();
+      }
     } catch (error) {
-      console.log('Could not play wrong sound:', error);
+      console.error('❌ Could not play wrong sound:', error);
     }
   };
 
@@ -248,100 +269,240 @@ export default function DrillsScreen() {
     }
   }, [showResult]);
 
-  // Show loading state
-  if (loading) {
+  const renderResultSection = () => {
+    if (!showResult) return null;
+
+    const exercise = exercises[currentExercise];
+    if (!exercise) return null;
+
+    // Get the correct solution text based on exercise type
+    const getCorrectSolutionText = () => {
+      switch (exercise.type) {
+        case 'translation':
+          return exercise.correctAnswer;
+        case 'sentenceBuilder':
+          return Array.isArray(exercise.correctAnswer) 
+            ? exercise.correctAnswer.join(' ')
+            : exercise.correctAnswer;
+        case 'matching':
+          return 'All pairs matched correctly!';
+        default:
+          return exercise.correctAnswer;
+      }
+    };
+
     return (
-      <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-        <View className="flex-row items-center px-5 py-4 bg-white gap-4">
-          <TouchableOpacity
-            onPress={() => router.push('/(tabs)/practice')}
-            className="bg-white rounded-full p-2 border border-gray-200 shadow-sm items-center justify-center"
-            style={{
-              shadowColor: '#000',
-              shadowOpacity: 0.06,
-              shadowRadius: 4,
-              shadowOffset: { width: 0, height: 2 },
-            }}
-          >
-            <Ionicons name="chevron-back" size={22} color="#111827" />
-          </TouchableOpacity>
-          <Text className="text-base font-bold font-inter-bold">Personalized Drills</Text>
+      <Animated.View 
+        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl px-5 pt-6"
+        style={[
+          { paddingBottom: Platform.OS === 'android' ? 60 : 32 },
+          {
+            transform: [
+              {
+                translateY: resultAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [height, 0],
+                })
+              }
+            ]
+          }
+        ]}
+      >
+        <View className={`rounded-xl p-5 mb-4 ${
+          isCorrect ? 'bg-emerald-100' : 'bg-red-100'
+        }`}>
+          <Text className={`text-lg font-bold font-inter-bold ${
+            isCorrect ? 'text-emerald-500' : 'text-red-500'
+          }`}>
+            {isCorrect ? resultMessage : 'Correct solution:'}
+          </Text>
+          
+          {!isCorrect && (
+            <Text className="text-sm text-gray-500 font-inter-regular leading-5 mt-2">
+              {getCorrectSolutionText()}
+            </Text>
+          )}
         </View>
         
-        <View className="flex-1 justify-center items-center">
-          <LottieView
-            source={require('@/assets/lottie/shopping-fun.json')}
-            autoPlay
-            loop
-            style={{ width: 200, height: 200 }}
-          />
-          <Text className="text-base font-bold font-inter-bold mt-4">Generating your custom drills...</Text>
-          <Text className="text-sm font-inter-regular">Based on your learning progress</Text>
+        <TouchableOpacity
+          className={`py-4 rounded-xl items-center ${
+            isCorrect ? 'bg-emerald-500' : 'bg-red-500'
+          }`}
+          onPress={nextExercise}
+        >
+          <Text className="text-white text-base font-bold font-inter-bold">
+            Continue
+          </Text>
+        </TouchableOpacity>
+      </Animated.View>
+    );
+  };
+
+  const canContinue = () => {
+    const exercise = exercises[currentExercise];
+    if (!exercise) return false;
+    
+    switch (exercise.type) {
+      case 'listening':
+      case 'translation':
+      case 'fillBlank':
+        return selectedAnswer !== null;
+      case 'sentenceBuilder':
+        return selectedAnswers.length > 0;
+      case 'matching':
+        return matchedPairs.length === (exercise.pairs?.length || 0) * 2;
+      default:
+        return false;
+    }
+  };
+
+  const getButtonText = () => {
+    if (showResult) return currentExercise === exercises.length - 1 ? 'FINISH' : 'CONTINUE';
+    
+    const exercise = exercises[currentExercise];
+    if (!exercise) return 'CHECK';
+    
+    switch (exercise.type) {
+      case 'matching':
+        return matchedPairs.length === (exercise.pairs?.length || 0) * 2 ? 'CONTINUE' : 'CHECK';
+      default:
+        return 'CHECK';
+    }
+  };
+
+  const renderCompletionScreen = () => {
+    if (!isComplete) return null;
+
+    return (
+      <Animated.View 
+        className="absolute top-0 left-0 right-0 bottom-0 bg-gray-50 justify-center items-center px-5 z-50"
+        style={{
+          opacity: completionAnim,
+          transform: [
+            {
+              scale: completionAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.8, 1],
+              })
+            }
+          ]
+        }}
+      >
+        <View className="bg-white w-full p-10 rounded-2xl items-center shadow-lg">
+          <View className="flex-row items-center mb-4">
+            <Text className="text-3xl font-bold text-emerald-500 mr-2">🎉</Text>
+            <Text className="text-3xl font-bold text-slate-800">Excellent!</Text>
+          </View>
+          
+          <Text className="text-3xl font-bold text-slate-800 font-inter-bold mb-2 text-center">
+            Great Work!
+          </Text>
+          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
+            You've completed your personalized drills
+          </Text>
+          
+          <View className="flex-row gap-3 w-full">
+            <View className="items-center">
+              <Text className="text-2xl font-bold text-emerald-500 font-inter-bold">
+                {exercises.length}
+              </Text>
+              <Text className="text-xs text-gray-500 font-inter-regular mt-1">
+                Drills Completed
+              </Text>
+            </View>
+            <View className="items-center">
+              <Text className="text-2xl font-bold text-emerald-500 font-inter-bold">
+                {xp}
+              </Text>
+              <Text className="text-xs text-gray-500 font-inter-regular mt-1">
+                XP Earned
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row gap-3 w-full">
+            <TouchableOpacity
+              className="flex-1 py-4 px-6 rounded-xl bg-gray-100 border border-gray-300 items-center"
+              onPress={resetLesson}
+            >
+              <Text className="text-gray-600 text-base font-semibold font-inter-semibold">
+                Practice Again
+              </Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              className="flex-1 py-4 px-6 rounded-xl bg-indigo-600 items-center"
+              onPress={() => router.push('/(tabs)/practice')}
+            >
+              <Text className="text-white text-base font-semibold font-inter-semibold">
+                Done
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Animated.View>
+    );
+  };
+
+  // Early return for loading/error states
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-white justify-center items-center">
+        <LottieView
+          source={require('@/assets/lottie/shopping-fun.json')}
+          autoPlay
+          loop
+          style={{ width: 200, height: 200 }}
+        />
+        <Text className="text-lg text-gray-600 font-inter-medium mt-4">
+          Preparing your personalized drills...
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView className="flex-1 bg-white justify-center items-center px-5">
+        <View className="items-center">
+          <Text className="text-6xl mb-4">📚</Text>
+          <Text className="text-xl font-bold text-gray-800 font-inter-bold text-center mb-2">
+            No Drills Available
+          </Text>
+          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
+            {error}
+          </Text>
+          <TouchableOpacity
+            className="bg-indigo-600 py-3 px-6 rounded-xl"
+            onPress={() => router.push('/(tabs)/practice')}
+          >
+            <Text className="text-white text-base font-semibold font-inter-semibold">
+              Back to Practice
+            </Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
   }
 
-  // Show error state
-  if (error) {
+  if (exercises.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-        <View className="flex-row items-center px-5 py-4 bg-white gap-4">
-          <TouchableOpacity
-            onPress={() => router.push('/(tabs)/practice')}
-            className="bg-white rounded-full p-2 border border-gray-200 shadow-sm items-center justify-center"
-            style={{
-              shadowColor: '#000',
-              shadowOpacity: 0.06,
-              shadowRadius: 4,
-              shadowOffset: { width: 0, height: 2 },
-            }}
-          >
-            <Ionicons name="chevron-back" size={22} color="#111827" />
-          </TouchableOpacity>
-          <Text className="text-base font-bold font-inter-bold">Personalized Drills</Text>
-        </View>
-        
-        <View className="flex-1 justify-center items-center">
-          <Text className="text-base font-inter-regular text-gray-500 text-center mb-4">
-            {error}
+      <SafeAreaView className="flex-1 bg-white justify-center items-center px-5">
+        <View className="items-center">
+          <Text className="text-6xl mb-4">🎯</Text>
+          <Text className="text-xl font-bold text-gray-800 font-inter-bold text-center mb-2">
+            No Drills Generated
           </Text>
-          <TouchableOpacity 
-            className="bg-indigo-600 rounded-xl px-4 py-2"
-            onPress={() => {
-              setError(null);
-              setLoading(true);
-              // Trigger reload
-              const loadUserAndDrills = async () => {
-                try {
-                  const user = await getCurrentUser();
-                  if (user?.$id) {
-                    setUserId(user.$id);
-                    const personalizedDrills = await generatePersonalizedDrills(
-                      user.$id,
-                      current_learn,
-                      current_instruct,
-                      10
-                    );
-                    
-                    if (personalizedDrills.length > 0) {
-                      setExercises(personalizedDrills);
-    } else {
-                      setError('No learning words found. Start reading content to build your vocabulary!');
-                    }
-                  } else {
-                    setError('Please log in to access personalized drills');
-                  }
-                } catch (error) {
-                  setError('Failed to load your personalized drills. Please try again.');
-                } finally {
-                  setLoading(false);
-    }
-              };
-              loadUserAndDrills();
-            }}
+          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
+            Start reading content to build your vocabulary, then come back for personalized drills!
+          </Text>
+          <TouchableOpacity
+            className="bg-indigo-600 py-3 px-6 rounded-xl"
+            onPress={() => router.push('/(tabs)/practice')}
           >
-            <Text className="text-base font-bold font-inter-bold text-white">Try Again</Text>
+            <Text className="text-white text-base font-semibold font-inter-semibold">
+              Back to Practice
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -351,13 +512,19 @@ export default function DrillsScreen() {
   const exercise = exercises[currentExercise];
   if (!exercise) return null;
 
+  // Progress animation
   const progress = ((currentExercise + 1) / exercises.length) * 100;
 
-  const checkAnswer = () => {
+  const checkAnswer = async () => {
     if (!selectedAnswer && selectedAnswers.length === 0 && matchedPairs.length === 0) return;
 
-    let correct = false;
+    const exercise = exercises[currentExercise];
+    if (!exercise || isProcessingAssessment) return;
 
+    let correct = false;
+    let finalAttemptCount = 1;
+
+    // Determine if answer is correct based on exercise type
     switch (exercise.type) {
       case 'listening':
       case 'translation':
@@ -380,22 +547,66 @@ export default function DrillsScreen() {
         break;
       case 'matching':
         correct = matchedPairs.length === (exercise.pairs?.length || 0) * 2;
+        // For matching, attempts = 1 (successful completion) + incorrect attempts
+        finalAttemptCount = 1 + matchingIncorrectAttempts;
         break;
     }
 
+    // Calculate response time from when question started
+    const responseTime = Date.now() - questionStartTime;
+    
     setIsCorrect(correct);
     setShowResult(true);
+    setIsProcessingAssessment(true);
 
-    // Play sound effect (but not for matching since it plays sounds on each match)
+    // Set result message (only once when result is shown)
     if (correct) {
-      setXp(prev => prev + 15);
-      if (exercise.type !== 'matching') {
-        playCorrectSound();
+      const positiveMessages = [
+        'Excellent!', 'Correct!', 'Perfect!', 'Brilliant!',
+      ];
+      const randomMessage = positiveMessages[Math.floor(Math.random() * positiveMessages.length)];
+      setResultMessage(randomMessage);
+    }
+
+    try {
+      // Create performance data for assessment
+      const performanceData: DrillPerformanceData = {
+        isCorrect: correct,
+        responseTime,
+        attemptsBeforeCorrect: finalAttemptCount,
+        drillType: exercise.type,
+        sourceToken: exercise.sourceToken
+      };
+
+      console.log(`🎯 [DRILL] Performance data:`, performanceData);
+
+      // Analyze performance and get assessment type
+      const assessmentType = analyzeDrillPerformance(performanceData);
+      setCurrentAssessment(assessmentType);
+
+      // Update token tracking based on performance (only if user is logged in)
+      if (userId && current_learn) {
+        await updateTokenFromDrillAssessment(userId, current_learn, performanceData);
+        console.log(`✅ [DRILL] Token tracking updated for ${exercise.sourceToken}`);
       }
-    } else {
-      if (exercise.type !== 'matching') {
+
+      // Play sound effect
+      if (correct) {
+        setXp(prev => prev + 15);
+        playCorrectSound();
+      } else {
         playWrongSound();
       }
+
+      console.log(`🎉 [DRILL] Assessment: ${assessmentType} for ${exercise.sourceToken}`);
+
+    } catch (error) {
+      console.error('🚨 [DRILL] Failed to process drill assessment:', error);
+      // Still show result even if assessment fails
+      setCurrentAssessment(correct ? 'good' : 'failed');
+      setXp(prev => prev + (correct ? 15 : 5)); // Fallback XP
+    } finally {
+      setIsProcessingAssessment(false);
     }
   };
 
@@ -418,10 +629,16 @@ export default function DrillsScreen() {
   const resetExercise = () => {
     setSelectedAnswer(null);
     setSelectedAnswers([]);
-    setMatchedPairs([]);
-    setSelectedPairs([]);
     setIsCorrect(null);
     setShowResult(false);
+    setMatchedPairs([]);
+    setSelectedPairs([]);
+    setMatchingIncorrectAttempts(0);
+    setShowFeedback(false);
+    setQuestionStartTime(Date.now());
+    setCurrentAssessment(null);
+    setResultMessage('');
+    console.log(`⏱️ [DRILL] Timer reset for exercise ${currentExercise + 1}`);
   };
 
   const resetLesson = () => {
@@ -439,9 +656,23 @@ export default function DrillsScreen() {
   const handlePairPress = (item: string) => {
     if (matchedPairs.includes(item)) return;
 
+    // If item is already selected, deselect it
     if (selectedPairs.includes(item)) {
       setSelectedPairs(prev => prev.filter(p => p !== item));
       return;
+    }
+
+    // If we already have one selection, check if new item is from same side
+    if (selectedPairs.length === 1) {
+      const currentSelection = selectedPairs[0];
+      const currentIsLeft = exercise.leftItems?.includes(currentSelection);
+      const newIsLeft = exercise.leftItems?.includes(item);
+      
+      // If both are from same side, replace the selection
+      if (currentIsLeft === newIsLeft) {
+        setSelectedPairs([item]);
+        return;
+      }
     }
 
     const newSelected = [...selectedPairs, item];
@@ -455,10 +686,33 @@ export default function DrillsScreen() {
       );
 
       if (pair) {
+        // Correct match
         const newMatchedPairs = [...matchedPairs, first, second];
         setMatchedPairs(newMatchedPairs);
         playCorrectSound();
+        
+        // Check if all pairs are matched
+        if (newMatchedPairs.length === (exercise.pairs?.length || 0) * 2) {
+          // All pairs matched! Auto-trigger result after a short delay
+          // Don't play sound here since we already played it above
+          setTimeout(() => {
+            setIsCorrect(true);
+            setShowResult(true);
+            
+            // Set result message
+            const positiveMessages = [
+              'Excellent!', 'Correct!', 'Perfect!', 'Brilliant!',
+            ];
+            const randomMessage = positiveMessages[Math.floor(Math.random() * positiveMessages.length)];
+            setResultMessage(randomMessage);
+            
+            // Process assessment without playing sound again
+            processMatchingAssessment();
+          }, 800);
+        }
       } else {
+        // Incorrect match
+        setMatchingIncorrectAttempts(prev => prev + 1);
         playWrongSound();
       }
       
@@ -466,6 +720,45 @@ export default function DrillsScreen() {
       setTimeout(() => {
         setSelectedPairs([]);
       }, 500);
+    }
+  };
+
+  // Separate function to process matching assessment without sound
+  const processMatchingAssessment = async () => {
+    const exercise = exercises[currentExercise];
+    if (!exercise || !userId || !current_learn) return;
+
+    try {
+      setIsProcessingAssessment(true);
+      
+      const responseTime = Date.now() - questionStartTime;
+      const finalAttemptCount = 1 + matchingIncorrectAttempts;
+      
+      const performanceData: DrillPerformanceData = {
+        isCorrect: true,
+        responseTime,
+        attemptsBeforeCorrect: finalAttemptCount,
+        drillType: exercise.type,
+        sourceToken: exercise.sourceToken
+      };
+
+      console.log(`🎯 [DRILL] Matching performance data:`, performanceData);
+
+      const assessmentType = analyzeDrillPerformance(performanceData);
+      setCurrentAssessment(assessmentType);
+
+      await updateTokenFromDrillAssessment(userId, current_learn, performanceData);
+      console.log(`✅ [DRILL] Token tracking updated for ${exercise.sourceToken}`);
+
+      setXp(prev => prev + 15);
+      console.log(`🎉 [DRILL] Matching assessment: ${assessmentType} for ${exercise.sourceToken}`);
+
+    } catch (error) {
+      console.error('🚨 [DRILL] Failed to process matching assessment:', error);
+      setCurrentAssessment('good');
+      setXp(prev => prev + 15);
+    } finally {
+      setIsProcessingAssessment(false);
     }
   };
 
@@ -496,28 +789,21 @@ export default function DrillsScreen() {
     <View className="flex-1 items-center pt-5">
       {renderCharacter()}
       
-      <View className="items-center justify-center py-8 px-5">
-        <TouchableOpacity 
-          className={`w-20 h-20 rounded-full border-2 items-center justify-center mb-4 ${
-            audioStatus?.playing ? 'bg-violet-100 border-indigo-600' : 'bg-slate-50 border-slate-300'
-          }`}
-          onPress={playListeningAudio}
-          disabled={audioLoading}
-        >
-          {audioLoading ? (
-            <Ionicons name="hourglass" size={32} color="#6b7280" />
-          ) : (
-            <Ionicons 
-              name={audioStatus?.playing ? "pause" : "play"} 
-              size={32} 
-              color={audioUri ? "#4f46e5" : "#6b7280"} 
-            />
-          )}
+      <TouchableOpacity 
+        className="p-2 mr-2 rounded-lg bg-violet-100 border border-indigo-600 mb-4"
+        onPress={() => playListeningAudio()}
+        disabled={audioLoading}
+      >
+        {audioLoading ? (
+          <Ionicons name="hourglass" size={20} color="#6b7280" />
+        ) : (
+          <Ionicons 
+            name={audioStatus?.playing ? "pause" : "volume-high"} 
+            size={20} 
+            color={audioUri ? "#4f46e5" : "#6b7280"} 
+          />
+        )}
       </TouchableOpacity>
-        <Text className="text-sm text-gray-500 font-inter-regular text-center">
-          {audioLoading ? "Loading audio..." : "Tap to listen"}
-        </Text>
-      </View>
       
       <Text className="text-xl font-bold text-slate-800 font-inter-bold text-center mb-8 leading-7">
         {exercise.question}
@@ -541,11 +827,11 @@ export default function DrillsScreen() {
           >
             <Text className={`text-base font-inter-medium text-center ${
               showResult && option === exercise.correctAnswer
-                ? 'text-emerald-500 font-bold'
+                ? 'text-emerald-500'
                 : showResult && selectedAnswer === option && selectedAnswer !== exercise.correctAnswer
-                ? 'text-red-500 font-bold'
+                ? 'text-red-500'
                 : selectedAnswer === option && !showResult
-                ? 'text-indigo-600 font-bold'
+                ? 'text-indigo-600'
                 : 'text-slate-800'
             }`}>
               {option}
@@ -596,34 +882,17 @@ export default function DrillsScreen() {
             onPress={() => handleOptionPress(option)}
             disabled={showResult}
           >
-            {userId ? (
-              <SmartTokenizedText
-                text={option}
-                userId={userId}
-                languageCode={current_learn}
-                fontSize={16}
-                fontFamily="Inter-Medium"
-                textStyle={[
-                  { textAlign: 'center' },
-                  showResult && option === exercise.correctAnswer && { color: '#10b981', fontWeight: 'bold' },
-                  showResult && selectedAnswer === option && selectedAnswer !== exercise.correctAnswer && { color: '#ef4444', fontWeight: 'bold' },
-                  selectedAnswer === option && !showResult && { color: '#4f46e5', fontWeight: 'bold' },
-                ]}
-                containerStyle={{ alignItems: 'center' }}
-              />
-            ) : (
-              <Text className={`text-base font-inter-medium text-center ${
-                showResult && option === exercise.correctAnswer
-                  ? 'text-emerald-500 font-bold'
-                  : showResult && selectedAnswer === option && selectedAnswer !== exercise.correctAnswer
-                  ? 'text-red-500 font-bold'
-                  : selectedAnswer === option && !showResult
-                  ? 'text-indigo-600 font-bold'
-                  : 'text-slate-800'
-              }`}>
+            <Text className={`text-base font-inter-medium text-center ${
+              showResult && option === exercise.correctAnswer
+                ? 'text-emerald-500'
+                : showResult && selectedAnswer === option && selectedAnswer !== exercise.correctAnswer
+                ? 'text-red-500'
+                : selectedAnswer === option && !showResult
+                ? 'text-indigo-600'
+                : 'text-slate-800'
+            }`}>
               {option}
             </Text>
-            )}
           </TouchableOpacity>
         ))}
       </View>
@@ -634,9 +903,9 @@ export default function DrillsScreen() {
     <View className="flex-1 items-center pt-5">
       {renderCharacter()}
       
-      <View className="flex-row items-center bg-white px-4 py-3 rounded-xl mb-4 gap-2 border border-gray-200">
+      <View className="flex-row items-center bg-white px-6 py-3 rounded-xl mb-4 gap-2 border border-gray-200">
         <TouchableOpacity 
-          className="p-2 mr-2 rounded-lg bg-violet-100 border border-indigo-600 mb-6"
+          className="p-2 mr-2 rounded-lg bg-violet-100 border border-indigo-600"
           onPress={() => playListeningAudio()}
           disabled={audioLoading}
         >
@@ -712,7 +981,7 @@ export default function DrillsScreen() {
               key={`left-${index}`}
               className={`bg-white py-4 px-3 rounded-xl border-2 items-center ${
                 isSelected 
-                  ? 'bg-purple-100 border-purple-600' 
+                  ? 'bg-violet-100 border-indigo-600' 
                   : isMatched 
                   ? 'bg-gray-100 border-gray-300' 
                   : 'border-gray-200'
@@ -722,7 +991,7 @@ export default function DrillsScreen() {
             >
               <Text className={`text-base font-inter-medium text-center ${
                 isSelected 
-                  ? 'text-purple-600 font-bold' 
+                  ? 'text-indigo-600' 
                   : isMatched 
                   ? 'text-gray-400' 
                   : 'text-slate-800'
@@ -744,7 +1013,7 @@ export default function DrillsScreen() {
               key={`right-${index}`}
               className={`bg-white py-4 px-3 rounded-xl border-2 items-center ${
                 isSelected 
-                  ? 'bg-purple-100 border-purple-600' 
+                  ? 'bg-violet-100 border-indigo-600' 
                   : isMatched 
                   ? 'bg-gray-100 border-gray-300' 
                   : 'border-gray-200'
@@ -754,7 +1023,7 @@ export default function DrillsScreen() {
             >
               <Text className={`text-base font-inter-medium text-center ${
                 isSelected 
-                  ? 'text-purple-600 font-bold' 
+                  ? 'text-indigo-600' 
                   : isMatched 
                   ? 'text-gray-400' 
                   : 'text-slate-800'
@@ -822,7 +1091,7 @@ export default function DrillsScreen() {
                     
                     return tokens.map((token, tokenIndex) => 
                       token.isPunctuation ? (
-                        // Render punctuation as plain text
+                        // Render punctuation as plain text without underline
                         <Text 
                           key={tokenIndex}
                           style={{
@@ -830,8 +1099,6 @@ export default function DrillsScreen() {
                             fontFamily: 'Inter-Medium',
                             color: '#1e293b',
                             backgroundColor: '#ffffff',
-                            borderBottomWidth: 1,
-                            borderBottomColor: '#d1d5db',
                             paddingHorizontal: 2,
                           }}
                         >
@@ -884,11 +1151,11 @@ export default function DrillsScreen() {
             >
               <Text className={`text-base font-inter-medium text-center ${
                 showResult && option === exercise.correctAnswer
-                  ? 'text-emerald-500 font-bold'
+                  ? 'text-emerald-500'
                   : showResult && selectedAnswer === option && selectedAnswer !== exercise.correctAnswer
-                  ? 'text-red-500 font-bold'
+                  ? 'text-red-500'
                   : selectedAnswer === option && !showResult
-                  ? 'text-indigo-600 font-bold'
+                  ? 'text-indigo-600'
                   : 'text-slate-800'
               }`}>
                 {option}
@@ -915,178 +1182,6 @@ export default function DrillsScreen() {
       default:
         return null;
     }
-  };
-
-  const renderResultSection = () => {
-    if (!showResult) return null;
-
-    // Randomized positive feedback messages
-    const positiveMessages = [
-      'Excellent!', 'Correct!', 'Perfect!', 'Brilliant!',
-    ];
-    const randomPositiveMessage = positiveMessages[Math.floor(Math.random() * positiveMessages.length)];
-
-    // Get the correct solution text based on exercise type
-    const getCorrectSolutionText = () => {
-      switch (exercise.type) {
-        case 'translation':
-          return exercise.correctAnswer;
-        case 'sentenceBuilder':
-          return Array.isArray(exercise.correctAnswer) 
-            ? exercise.correctAnswer.join(' ')
-            : exercise.correctAnswer;
-        case 'matching':
-          return 'All pairs matched correctly!';
-        default:
-          return exercise.correctAnswer;
-      }
-    };
-
-    return (
-      <Animated.View 
-        className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl px-5 pt-6"
-        style={[
-          { paddingBottom: Platform.OS === 'android' ? 60 : 32 },
-          {
-            transform: [
-              {
-                translateY: resultAnim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [height, 0],
-                })
-              }
-            ]
-          }
-        ]}
-      >
-        <View className={`rounded-xl p-5 mb-4 ${
-          isCorrect ? 'bg-emerald-100' : 'bg-red-100'
-        }`}>
-          <Text className={`text-lg font-bold font-inter-bold ${
-            isCorrect ? 'text-emerald-500' : 'text-red-500'
-          }`}>
-            {isCorrect ? randomPositiveMessage : 'Correct solution:'}
-            </Text>
-          
-          {!isCorrect && (
-            <Text className="text-sm text-gray-500 font-inter-regular leading-5">
-              {getCorrectSolutionText()}
-            </Text>
-          )}
-        </View>
-        
-        <TouchableOpacity
-          className={`py-4 rounded-xl items-center ${
-            isCorrect ? 'bg-emerald-500' : 'bg-red-500'
-          }`}
-          onPress={nextExercise}
-        >
-          <Text className="text-white text-base font-bold font-inter-bold">
-            Continue
-          </Text>
-        </TouchableOpacity>
-      </Animated.View>
-    );
-  };
-
-  const canContinue = () => {
-    switch (exercise.type) {
-      case 'listening':
-      case 'translation':
-      case 'fillBlank':
-        return selectedAnswer !== null;
-      case 'sentenceBuilder':
-        return selectedAnswers.length > 0;
-      case 'matching':
-        return matchedPairs.length === (exercise.pairs?.length || 0) * 2;
-      default:
-        return false;
-    }
-  };
-
-  const getButtonText = () => {
-    if (showResult) return currentExercise === exercises.length - 1 ? 'FINISH' : 'CONTINUE';
-    
-    switch (exercise.type) {
-      case 'matching':
-        return matchedPairs.length === (exercise.pairs?.length || 0) * 2 ? 'CONTINUE' : 'CHECK';
-      default:
-        return 'CHECK';
-    }
-  };
-
-  const renderCompletionScreen = () => {
-    if (!isComplete) return null;
-
-  return (
-      <Animated.View 
-        className="absolute top-0 left-0 right-0 bottom-0 bg-gray-50 justify-center items-center px-5 z-50"
-        style={{
-          opacity: completionAnim,
-          transform: [
-            {
-              scale: completionAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.8, 1],
-              })
-            }
-          ]
-        }}
-      >
-        <View className="bg-white w-full p-10 rounded-2xl items-center shadow-lg">
-          <View className="flex-row items-center mb-4">
-            <Text className="text-3xl font-bold text-emerald-500 mr-2">🎉</Text>
-            <Text className="text-3xl font-bold text-slate-800">Excellent!</Text>
-          </View>
-          
-          <Text className="text-3xl font-bold text-slate-800 font-inter-bold mb-2 text-center">
-            Great Work!
-          </Text>
-          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
-            You've completed your personalized drills
-          </Text>
-          
-          <View className="flex-row gap-3 w-full">
-            <View className="items-center">
-              <Text className="text-2xl font-bold text-emerald-500 font-inter-bold">
-                {exercises.length}
-              </Text>
-              <Text className="text-xs text-gray-500 font-inter-regular mt-1">
-                Drills Completed
-              </Text>
-            </View>
-            <View className="items-center">
-              <Text className="text-2xl font-bold text-emerald-500 font-inter-bold">
-                {xp}
-              </Text>
-              <Text className="text-xs text-gray-500 font-inter-regular mt-1">
-                XP Earned
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-row gap-3 w-full">
-            <TouchableOpacity
-              className="flex-1 py-4 px-6 rounded-xl bg-gray-100 border border-gray-300 items-center"
-              onPress={resetLesson}
-            >
-              <Text className="text-gray-600 text-base font-semibold font-inter-semibold">
-                Practice Again
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              className="flex-1 py-4 px-6 rounded-xl bg-indigo-600 items-center"
-              onPress={() => router.push('/(tabs)/practice')}
-            >
-              <Text className="text-white text-base font-semibold font-inter-semibold">
-                Done
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Animated.View>
-    );
   };
 
   return (
@@ -1127,28 +1222,28 @@ export default function DrillsScreen() {
         </View>
       
         <View className="flex-1 px-5">
-        {renderExercise()}
-      </View>
+          {renderExercise()}
+        </View>
 
         <View className="px-5 py-4 bg-white border-t border-gray-200" style={{ paddingBottom: Platform.OS === 'android' ? 60 : 16 }}>
-        <TouchableOpacity
+          <TouchableOpacity
             className={`py-4 rounded-xl items-center ${
               canContinue() && !showResult ? 'bg-indigo-600' : 'bg-gray-200'
             }`}
-          onPress={checkAnswer}
-          disabled={!canContinue() || showResult}
-        >
+            onPress={checkAnswer}
+            disabled={!canContinue() || showResult}
+          >
             <Text className={`text-base font-bold font-inter-bold ${
               canContinue() && !showResult ? 'text-white' : 'text-gray-400'
             }`}>
               {getButtonText()}
-          </Text>
-        </TouchableOpacity>
-      </View>
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {renderResultSection()}
+        {renderResultSection()}
         {renderCompletionScreen()}
-    </SafeAreaView>
+      </SafeAreaView>
     </>
   );
 }

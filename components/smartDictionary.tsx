@@ -187,16 +187,18 @@ const cacheMonitor = CacheMonitor.getInstance();
 const cacheInvalidation = {
  // Clear all caches for a specific term
  async invalidateTerm(language: string, term: string) {
-   const cacheKey = `${language}-${term.trim()}`;
+   // Normalize term for consistent cache invalidation
+   const normalizedTerm = term.toLowerCase().trim();
+   const cacheKey = `${language}-${normalizedTerm}`;
   
    // Clear component cache
    lookupLRUCache.clear();
   
    // Clear Redis caches
    try {
-     await dictionaryCache.set(language, term, []); // Clear by setting empty
-     await smartDictionaryCache.set(language, term, ''); // Clear AI cache
-     console.log(`🔄 [CACHE] Invalidated all caches for: ${language}:${term}`);
+     await dictionaryCache.set(language, normalizedTerm, []); // Clear by setting empty
+     await smartDictionaryCache.set(language, normalizedTerm, ''); // Clear AI cache
+     console.log(`🔄 [CACHE] Invalidated all caches for: ${language}:${normalizedTerm}`);
    } catch (error) {
      console.error('Failed to invalidate Redis cache:', error);
    }
@@ -296,67 +298,115 @@ For each object, include:
 
 Here is a sample output for the English word "command" (noun and verb):
 
-
 [
-{
-  "category": "word",
-  "term": "command",
-  "partOfSpeech": "noun",
-  "pronunciation": "kəˈmænd",
-  "translations": {
-     "en":   { "definition": "an order" },
-    "zh-CN":{ "definition": "命令" },
-     "hi":   { "definition": "आदेश" },
-     "es":   { "definition": "orden" },
-     "fr":   { "definition": "ordre" },
-     "ar":   { "definition": "أمر" },
-     "bn":   { "definition": "আদেশ" },
-     "pt":   { "definition": "ordem" },
-     "ru":   { "definition": "приказ" },
-     "ur":   { "definition": "حکم" },
-     "id":   { "definition": "perintah" },
-     "de":   { "definition": "Befehl" },
-     "ja":   { "definition": "命令" },
-     "mr":   { "definition": "आदेश" },
-     "te":   { "definition": "ఆదేశం" },
-     "tr":   { "definition": "emir" },
-     "ta":   { "definition": "கட்டளை" },
-     "vi":   { "definition": "mệnh lệnh" },
-     "th":   { "definition": "คำสั่ง" },
-     "it":   { "definition": "comando" }
+  {
+    "category": "word",
+    "term": "command",
+    "partOfSpeech": "noun",
+    "pronunciation": "kəˈmænd",
+    "translations": {
+      "ar":   { "definition": "أمر" },
+      "bn":   { "definition": "আদেশ" },
+      "zh-CN":{ "definition": "命令" },
+      "zh-TW":{ "definition": "命令" },
+      "cs":   { "definition": "příkaz" },
+      "da":   { "definition": "kommando" },
+      "nl":   { "definition": "bevel" },
+      "en":   { "definition": "an order" },
+      "et":   { "definition": "käsk" },
+      "fil":  { "definition": "utos" },
+      "fi":   { "definition": "käsky" },
+      "fr":   { "definition": "ordre" },
+      "de":   { "definition": "Befehl" },
+      "el":   { "definition": "εντολή" },
+      "gu":   { "definition": "આદેશ" },
+      "he":   { "definition": "פקודה" },
+      "hi":   { "definition": "आदेश" },
+      "hu":   { "definition": "parancs" },
+      "id":   { "definition": "perintah" },
+      "it":   { "definition": "comando" },
+      "ja":   { "definition": "命令" },
+      "kn":   { "definition": "ಆಜ್ಞೆ" },
+      "ko":   { "definition": "명령" },
+      "lv":   { "definition": "komanda" },
+      "lt":   { "definition": "įsakymas" },
+      "ms":   { "definition": "arahan" },
+      "ml":   { "definition": "ആജ്ഞ" },
+      "mr":   { "definition": "आदेश" },
+      "no":   { "definition": "kommando" },
+      "pl":   { "definition": "rozkaz" },
+      "pt":   { "definition": "ordem" },
+      "ro":   { "definition": "comandă" },
+      "ru":   { "definition": "приказ" },
+      "sk":   { "definition": "príkaz" },
+      "sl":   { "definition": "ukaz" },
+      "es":   { "definition": "orden" },
+      "sv":   { "definition": "kommando" },
+      "ta":   { "definition": "கட்டளை" },
+      "te":   { "definition": "ఆదేశం" },
+      "th":   { "definition": "คำสั่ง" },
+      "tr":   { "definition": "emir" },
+      "uk":   { "definition": "наказ" },
+      "ur":   { "definition": "حکم" },
+      "vi":   { "definition": "mệnh lệnh" }
+    },
+    "usage": "The general gave a command to the troops."
   },
-  "usage": "The general gave a command to the troops."
-},
-{
-  "category": "word",
-  "term": "command",
-  "partOfSpeech": "verb",
-  "pronunciation": "kəˈmænd",
-  "translations": {
-     "en":   { "definition": "to order" },
-    "zh-CN":{ "definition": "命令" },
-     "hi":   { "definition": "आदेश देना" },
-     "es":   { "definition": "ordenar" },
-     "fr":   { "definition": "ordonner" },
-     "ar":   { "definition": "يأمر" },
-     "bn":   { "definition": "আদেশ দেওয়া" },
-     "pt":   { "definition": "ordenar" },
-     "ru":   { "definition": "приказывать" },
-     "ur":   { "definition": "حکم دینا" },
-     "id":   { "definition": "memerintah" },
-     "de":   { "definition": "befehlen" },
-     "ja":   { "definition": "命じる" },
-     "mr":   { "definition": "आदेश देणे" },
-     "te":   { "definition": "ఆదేశించడం" },
-     "tr":   { "definition": "emretmek" },
-     "ta":   { "definition": "கட்டளையிடு" },
-     "vi":   { "definition": "ra lệnh" },
-     "th":   { "definition": "สั่ง" },
-     "it":   { "definition": "comandare" }
-  },
-  "usage": "He commands the army."
-}
+  {
+    "category": "word",
+    "term": "command",
+    "partOfSpeech": "verb",
+    "pronunciation": "kəˈmænd",
+    "translations": {
+      "ar":   { "definition": "يأمر" },
+      "bn":   { "definition": "আদেশ দেওয়া" },
+      "zh-CN":{ "definition": "命令" },
+      "zh-TW":{ "definition": "下令" },
+      "cs":   { "definition": "přikázat" },
+      "da":   { "definition": "befale" },
+      "nl":   { "definition": "bevelen" },
+      "en":   { "definition": "to order" },
+      "et":   { "definition": "käskima" },
+      "fil":  { "definition": "mag-utos" },
+      "fi":   { "definition": "käskeä" },
+      "fr":   { "definition": "ordonner" },
+      "de":   { "definition": "befehlen" },
+      "el":   { "definition": "διατάζω" },
+      "gu":   { "definition": "આદેશ આપવો" },
+      "he":   { "definition": "לצוות" },
+      "hi":   { "definition": "आदेश देना" },
+      "hu":   { "definition": "parancsolni" },
+      "id":   { "definition": "memerintah" },
+      "it":   { "definition": "comandare" },
+      "ja":   { "definition": "命じる" },
+      "kn":   { "definition": "ಆಜ್ಞೆ ನೀಡು" },
+      "ko":   { "definition": "명령하다" },
+      "lv":   { "definition": "komandēt" },
+      "lt":   { "definition": "įsakyti" },
+      "ms":   { "definition": "memerintah" },
+      "ml":   { "definition": "ആജ്ഞാപിക്കുക" },
+      "mr":   { "definition": "आदेश देणे" },
+      "no":   { "definition": "befale" },
+      "pl":   { "definition": "rozkazywać" },
+      "pt":   { "definition": "ordenar" },
+      "ro":   { "definition": "a comanda" },
+      "ru":   { "definition": "приказывать" },
+      "sk":   { "definition": "prikázať" },
+      "sl":   { "definition": "ukazati" },
+      "es":   { "definition": "ordenar" },
+      "sv":   { "definition": "befalla" },
+      "ta":   { "definition": "கட்டளையிடு" },
+      "te":   { "definition": "ఆదేశించడం" },
+      "th":   { "definition": "สั่ง" },
+      "tr":   { "definition": "emretmek" },
+      "uk":   { "definition": "наказувати" },
+      "ur":   { "definition": "حکم دینا" },
+      "vi":   { "definition": "ra lệnh" }
+    },
+    "usage": "He commands the army."
+  }
 ]
+
 
 
 ALWAYS include every language in translations, even if there is not a direct equivalent: use a concise descriptive definition.
@@ -419,6 +469,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
  const [userLoading, setUserLoading] = useState(true);
  const [userError, setUserError] = useState('');
  const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+ const [masterStates, setMasterStates] = useState<{ [key: string]: boolean }>({});
  const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
  const course: Course = courseRaw || {};
  const current_learn = course.current_learn || '';
@@ -523,7 +574,9 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
 
  // Only ONE lookup: if not found, generate ALL translations at once and save
  const handleLookup = async () => {
-   const cacheKey = `${current_learn}-${word.trim()}`;
+   // Normalize word to lowercase for consistent lookups across all cache layers
+   const normalizedWord = word.toLowerCase().trim();
+   const cacheKey = `${current_learn}-${normalizedWord}`;
   
    // Check LRU cache first to avoid redundant database calls
    if (lookupLRUCache.has(cacheKey)) {
@@ -553,7 +606,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
      setSaveStatus('idle');
      try {
        // Try Zustand dictionary store first
-       const dictionaryStoreDef = useDictionaryStore.getState().getDefinition(current_learn, word.trim());
+       const dictionaryStoreDef = useDictionaryStore.getState().getDefinition(current_learn, normalizedWord);
        if (dictionaryStoreDef) {
          cacheMonitor.recordHit('component');
          // Use dictionaryStoreDef as the definition (skip Redis/DB)
@@ -570,19 +623,19 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
 
 
        // Step 1: Check Redis cache for dictionary entries
-       const cachedEntries = await dictionaryCache.get(current_learn, word.trim());
+       const cachedEntries = await dictionaryCache.get(current_learn, normalizedWord);
        let foundArr = cachedEntries;
        let newAudioID = null;
       
        if (!foundArr || foundArr.length === 0) {
          // Step 2: Check database for existing entries
-         foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+         foundArr = await getDictionaryEntries({ language: current_learn, term: normalizedWord });
         
          if (foundArr && foundArr.length > 0) {
            cacheMonitor.recordHit('database');
            console.log('💾 [DB] Dictionary entries found in database, caching to Redis');
            // Cache the database results for future use
-           await dictionaryCache.set(current_learn, word.trim(), foundArr);
+           await dictionaryCache.set(current_learn, normalizedWord, foundArr);
          }
        } else {
          cacheMonitor.recordHit('redis');
@@ -595,7 +648,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
          newAudioID = foundArr[0]?.audioID;
        } else {
          // Step 3: Check Redis cache for AI-generated definition
-         const cachedDefinition = await smartDictionaryCache.get(current_learn, word.trim());
+         const cachedDefinition = await smartDictionaryCache.get(current_learn, normalizedWord);
         
          if (cachedDefinition) {
            cacheMonitor.recordHit('redis');
@@ -609,7 +662,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
                  await saveTermToAppwrite({
                    audioID,
                    language: current_learn,
-                   term: obj.term,
+                   term: obj.term.toLowerCase(), // Normalize term when saving
                    partOfSpeech: obj.partOfSpeech,
                    usage: obj.usage,
                    pronunciation: obj.pronunciation,
@@ -626,9 +679,9 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
                }
               
                // Fetch the newly saved entries and cache them
-               foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+               foundArr = await getDictionaryEntries({ language: current_learn, term: normalizedWord });
                if (foundArr && foundArr.length > 0) {
-                 await dictionaryCache.set(current_learn, word.trim(), foundArr);
+                 await dictionaryCache.set(current_learn, normalizedWord, foundArr);
                }
              }
            } catch (error) {
@@ -646,7 +699,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
            while (tries < 3 && !success) {
              tries++;
              try {
-               const prompt = buildPrompt(current_learn, word);
+               const prompt = buildPrompt(current_learn, normalizedWord);
                const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
                  method: 'POST',
                  headers: { 'Content-Type': 'application/json' },
@@ -661,7 +714,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
                  success = true;
                 
                  // Cache the AI response immediately
-                 await smartDictionaryCache.set(current_learn, word.trim(), cleaned);
+                 await smartDictionaryCache.set(current_learn, normalizedWord, cleaned);
                  console.log('📦 [CACHE] AI definition cached to Redis');
                  break;
                }
@@ -680,7 +733,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
              await saveTermToAppwrite({
                audioID,
                language: current_learn,
-               term: obj.term,
+               term: obj.term.toLowerCase(), // Normalize term when saving
                partOfSpeech: obj.partOfSpeech,
                usage: obj.usage,
                pronunciation: obj.pronunciation,
@@ -697,9 +750,9 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
            }
           
            // Fetch the newly saved entries and cache them
-           foundArr = await getDictionaryEntries({ language: current_learn, term: word.trim() });
+           foundArr = await getDictionaryEntries({ language: current_learn, term: normalizedWord });
            if (foundArr && foundArr.length > 0) {
-             await dictionaryCache.set(current_learn, word.trim(), foundArr);
+             await dictionaryCache.set(current_learn, normalizedWord, foundArr);
              console.log('📦 [CACHE] New dictionary entries cached to Redis');
            }
          }
@@ -802,33 +855,13 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
 
 
  // DictionaryCard: decodes translations object
- const DictionaryCard = ({ entry }: { entry: any }) => {
+ const DictionaryCard = ({ entry, isMaster, onMasterClick }: { entry: any; isMaster: boolean; onMasterClick: () => void }) => {
    const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
    const status = useAudioPlayerStatus(player);
-   const [isMaster, setIsMaster] = useState(false);
 
 
    const handleMasterClick = async () => {
-     try {
-       // Show immediate visual feedback
-       setIsMaster(true);
-      
-       // Delete the word from tracking database
-       await deleteTokenFromDatabase(userId, current_learn, entry.term);
-       console.log(`Word "${entry.term}" marked as mastered and removed from tracking`);
-      
-       // Notify parent component that token was deleted
-       onTokenDeleted?.();
-      
-       // Close the modal after a longer delay to show the green icon
-       setTimeout(() => {
-         setModalVisible(false);
-       }, 1000);
-     } catch (error) {
-       console.error('Failed to delete token from database:', error);
-       // Reset the visual state if there was an error
-       setIsMaster(false);
-     }
+     onMasterClick();
    };
 
 
@@ -889,6 +922,33 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
  };
 
 
+ // Handle master click for a specific entry
+ const handleMasterClick = async (entry: any) => {
+   try {
+     // Show immediate visual feedback
+     setMasterStates(prev => ({ ...prev, [entry.term]: true }));
+    
+     // Delete the word from tracking database
+     await deleteTokenFromDatabase(userId, current_learn, entry.term);
+     console.log(`Word "${entry.term}" marked as mastered and removed from tracking`);
+    
+     // Notify parent component that token was deleted
+     onTokenDeleted?.();
+    
+     // Close the modal after a longer delay to show the green icon
+     setTimeout(() => {
+       setModalVisible(false);
+       // Reset the master state after modal closes
+       setMasterStates(prev => ({ ...prev, [entry.term]: false }));
+     }, 1000);
+   } catch (error) {
+     console.error('Failed to delete token from database:', error);
+     // Reset the visual state if there was an error
+     setMasterStates(prev => ({ ...prev, [entry.term]: false }));
+   }
+ };
+
+
  return (
    <>
      {!hideClickableText && (
@@ -938,7 +998,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
                <Text className="text-red-500">{userError}</Text>
              ) : entries.length > 0 ? (
                entries.map((entry, idx) => (
-                 <DictionaryCard key={idx} entry={entry} />
+                 <DictionaryCard key={idx} entry={entry} isMaster={masterStates[entry.term] || false} onMasterClick={() => handleMasterClick(entry)} />
                ))
              ) : (
                <Text className="text-gray-500">No entry found.</Text>

@@ -3,7 +3,7 @@ import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, fetchWithJwt, storage } from '@/lib/appwrite';
+import { account, addSceneToUserCollection, APPWRITE_RESOURCE_DATABASE_ID, archiveUserScenario, databases, fetchWithJwt, getUserClickedScenes, removeScenarioFromUserCollection, storage, updateScenarioPrivacy } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import { Bot, MessageCircle, Trash2, Volume2 } from 'lucide-react-native';
+import LottieView from 'lottie-react-native';
+import { Bot, Eye, EyeOff, MessageCircle, Search, Trash2, Volume2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
@@ -126,7 +127,7 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
         >
           <View style={{ padding: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, marginRight: 12 }}>
                 {/* Main text should be the Chinese/learning language */}
                 <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: '#111827', marginBottom: 4 }}>
                   {item.text}
@@ -183,6 +184,212 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
           </View>
         </Animated.View>
       </PanGestureHandler>
+    </View>
+  );
+};
+
+// Separate component for scenario items to handle swipe gesture properly
+const ScenarioItem = ({ 
+  item, 
+  onPress, 
+  onDelete,
+  onPrivacyToggle, 
+  activeTab,
+  userId,
+  current_instruct,
+  current_learn,
+  showLearn,
+  getTranslation,
+  getScenarioFontSizes
+}: { 
+  item: any; 
+  onPress: (scenario: any) => void; 
+  onDelete: (scenario: any) => void; 
+  onPrivacyToggle: (scenario: any) => void;
+  activeTab: string;
+  userId: string;
+  current_instruct: string;
+  current_learn: string;
+  showLearn: boolean;
+  getTranslation: (translations: any, language: string) => string | null;
+  getScenarioFontSizes: (language: string) => any;
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isRevealed, setIsRevealed] = useState(false);
+  const isUserCreator = item.creator === userId;
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    { useNativeDriver: true }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationX } = event.nativeEvent;
+      
+      // Adjust threshold based on whether user is creator (2 buttons) or not (1 button)
+      const revealThreshold = isUserCreator ? -120 : -80;
+      const hideThreshold = 20;
+      
+      if (translationX < revealThreshold) {
+        // Swipe left to reveal action buttons
+        setIsRevealed(true);
+        Animated.spring(translateX, {
+          toValue: revealThreshold,
+          useNativeDriver: true,
+        }).start();
+      } else if (translationX > hideThreshold && isRevealed) {
+        // Swipe right to hide action buttons
+        setIsRevealed(false);
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        // Snap back to current state
+        Animated.spring(translateX, {
+          toValue: isRevealed ? revealThreshold : 0,
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+  };
+
+  // Get display text based on language toggle
+  const currentLangCode = showLearn ? current_instruct : current_learn;
+  const scenarioName = showLearn && item.scenario_translate 
+    ? (getTranslation(item.scenario_translate, current_instruct) || item.scenario)
+    : item.scenario;
+  const yourRole = showLearn && item.your_role_translate
+    ? (getTranslation(item.your_role_translate, current_instruct) || item.your_role)
+    : item.your_role;
+  const botRole = showLearn && item.bot_role_translate
+    ? (getTranslation(item.bot_role_translate, current_instruct) || item.bot_role)
+    : item.bot_role;
+
+  const ScenarioContent = (
+    <TouchableOpacity
+      onPress={() => onPress(item)}
+      activeOpacity={0.8}
+      className="flex-row items-center border-b border-gray-100"
+      style={{ minHeight: 100 }}
+    >
+      <Image
+        source={(() => {
+          // Check if scenario has an image ID
+          if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
+            const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
+            if (authenticatedUrl) {
+              return { 
+                uri: authenticatedUrl,
+                cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+              };
+            }
+          }
+          // Fallback to default image
+          return require('@/assets/images/interactive-chat.png');
+        })()}
+        style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+        resizeMode="cover"
+        defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
+        fadeDuration={Platform.OS === 'android' ? 300 : 0}
+        onError={(error) => {
+          console.log('Scenario image loading error:', error.nativeEvent.error);
+        }}
+        onLoadStart={() => {
+          if (Platform.OS === 'android') {
+            // Optional: Add loading state handling for Android
+          }
+        }}
+      />
+      <View className="flex-1 py-3 pr-2">
+        <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
+          {scenarioName}
+        </Text>
+        <View className="flex-row items-center mt-0.5">
+          <Ionicons name="person" size={16} color="#666" style={{ marginRight: 4 }} />
+          <Text className="text-gray-600 text-sm">
+            {yourRole}
+          </Text>
+        </View>
+        <View className="flex-row items-center mt-1">
+          <Bot size={16} color="#666" strokeWidth={2} style={{ marginRight: 4 }} />
+          <Text className="text-gray-600 text-sm">
+            {botRole}
+          </Text>
+        </View>
+        <View className="flex-row items-center mt-2">
+          {item.tags && item.tags.slice(0, 3).map((tag: string, index: number) => (
+            <View key={index} className="bg-gray-100 rounded px-2 py-1 mr-2">
+              <Text className="text-gray-600 text-xs">{tag}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+
+  // Only apply gesture handler for "Your Scenes" tab
+  if (activeTab === 'your') {
+    return (
+      <View style={{ position: 'relative', marginHorizontal: 3, marginVertical: 0 }} className="mt-1">
+        {/* Action buttons background */}
+        {isRevealed && (
+          <View className="absolute right-1 top-0 bottom-0 flex-row justify-center items-center z-10 ml-0.5">
+            {/* Privacy toggle button (only for user's own scenarios) */}
+            {isUserCreator && (
+              <View className="w-20 bg-yellow-500 rounded-xl justify-center items-center mr-1" style={{ height: '100%' }}>
+                <TouchableOpacity
+                  onPress={() => onPrivacyToggle(item)}
+                  className="w-full h-full justify-center items-center"
+                  style={{ height: '100%' }}
+                >
+                  {item.private ? (
+                    <EyeOff size={24} color="white" strokeWidth={2} />
+                  ) : (
+                    <Eye size={24} color="white" strokeWidth={2} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
+            
+            {/* Delete button */}
+            <View className="w-20 bg-red-500 rounded-xl justify-center items-center">
+              <TouchableOpacity
+                onPress={() => onDelete(item)}
+                className="w-full h-full justify-center items-center"
+                style={{ height: '100%' }}
+              >
+                <Trash2 size={24} color="white" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Main content */}
+        <PanGestureHandler
+          onGestureEvent={onGestureEvent}
+          onHandlerStateChange={onHandlerStateChange}
+        >
+          <Animated.View 
+            style={{ 
+              transform: [{ translateX }], 
+              backgroundColor: 'white',
+              zIndex: 2,
+              minHeight: 100
+            }}
+          >
+            {ScenarioContent}
+          </Animated.View>
+        </PanGestureHandler>
+      </View>
+    );
+  }
+
+  // For explore tab, return content without gesture handler
+  return (
+    <View className="mt-1">
+      {ScenarioContent}
     </View>
   );
 };
@@ -333,18 +540,57 @@ const Roleplay = () => {
     if (activeTab === 'your' && userId && APPWRITE_ROLEPLAY_COLLECTION_ID) {
       (async () => {
         try {
-          const queries = [
+          // Get user's clicked scenes from central collection
+          const clickedSceneIds = await getUserClickedScenes(userId);
+          
+          // Build queries for user's created scenarios
+          const createdScenariosQueries = [
             Query.equal('creator', userId),
             Query.orderDesc('$createdAt'),
           ];
           
-          const res = await databases.listDocuments(
+          // Fetch user's created scenarios
+          const createdScenariosRes = await databases.listDocuments(
             APPWRITE_RESOURCE_DATABASE_ID!,
             APPWRITE_ROLEPLAY_COLLECTION_ID,
-            queries
+            createdScenariosQueries
           );
-          setYourScenarios(res.documents);
-          setYourTotal(res.total);
+          
+          let allUserScenarios = [...createdScenariosRes.documents];
+          
+          // If user has clicked on scenarios, fetch those too
+          if (clickedSceneIds.length > 0) {
+            try {
+              const clickedScenariosQueries = [
+                Query.equal('$id', clickedSceneIds),
+                Query.orderDesc('$createdAt'),
+              ];
+              
+              const clickedScenariosRes = await databases.listDocuments(
+                APPWRITE_RESOURCE_DATABASE_ID!,
+                APPWRITE_ROLEPLAY_COLLECTION_ID,
+                clickedScenariosQueries
+              );
+              
+              // Combine created and clicked scenarios, removing duplicates
+              const clickedScenarios = clickedScenariosRes.documents.filter(
+                (clickedScenario: any) => !allUserScenarios.some((createdScenario: any) => createdScenario.$id === clickedScenario.$id)
+              );
+              
+              allUserScenarios = [...allUserScenarios, ...clickedScenarios];
+            } catch (error) {
+              console.error('Failed to fetch clicked scenarios:', error);
+              // Continue with just created scenarios
+            }
+          }
+          
+          // Sort all scenarios by creation date (newest first)
+          allUserScenarios.sort((a: any, b: any) => new Date(b.$createdAt).getTime() - new Date(a.$createdAt).getTime());
+          
+          setYourScenarios(allUserScenarios);
+          setYourTotal(allUserScenarios.length);
+          
+          console.log('✅ User scenarios (created + clicked) loaded:', allUserScenarios.length);
         } catch (err) {
           console.error('Failed to fetch user scenarios:', err);
           setYourScenarios([]);
@@ -458,86 +704,6 @@ const Roleplay = () => {
             source: 'roleplay',
             scenario_name: scenarioName,
             audioID: existingAudioIDs
-          });
-        }
-      }
-
-      // Fetch saved chat messages
-      if (APPWRITE_MESSAGE_COLLECTION_ID && APPWRITE_CHAT_DATABASE_ID) {
-        const chatResponse = await databases.listDocuments(
-          APPWRITE_CHAT_DATABASE_ID,
-          APPWRITE_MESSAGE_COLLECTION_ID,
-          [
-            Query.equal('saved', true),
-            Query.orderDesc('$createdAt'),
-            Query.limit(100)
-          ]
-        );
-
-        for (const doc of chatResponse.documents) {
-          // Get friend name for context
-          let friendName = 'Chat';
-          try {
-            // This would need to be implemented based on your friend/room structure
-            friendName = 'Chat'; // Placeholder for now
-          } catch (error) {
-            console.error('Failed to fetch friend name:', error);
-          }
-
-          // Get translation for current language
-          const findByLanguage = (array: string[], language: string) => {
-            if (!Array.isArray(array)) return null;
-            const item = array.find(item => item.startsWith(`${language}:`));
-            return item ? item.split(':').slice(1).join(':') : null;
-          };
-
-          const existingTranslations = Array.isArray(doc.translations) ? doc.translations : [];
-          
-          // Get both language versions
-          const instructTranslation = findByLanguage(existingTranslations, current_instruct);
-          const learnTranslation = findByLanguage(existingTranslations, current_learn);
-          
-          // Check if we have the required translations
-          const hasInstructTranslation = !!instructTranslation;
-          
-          // Determine which is the original and which is the translation
-          let originalText = doc.message;
-          let translatedText = instructTranslation || 'Translating...';
-          
-          // If we have both translations, determine the correct assignment
-          if (instructTranslation && learnTranslation) {
-            // If doc.message matches the instruction language translation, 
-            // then the original was in learning language
-            if (doc.message === instructTranslation) {
-              originalText = learnTranslation;
-              translatedText = instructTranslation;
-          } else {
-              // Otherwise, assume doc.message is in learning language
-              originalText = doc.message;
-              translatedText = instructTranslation;
-            }
-          } else if (learnTranslation) {
-            // If we only have learn translation, use it as original
-            originalText = learnTranslation;
-            translatedText = doc.message;
-          } else if (!hasInstructTranslation) {
-            // If no instruction translation exists, queue for background translation
-            phrasesToTranslate.push({
-              doc,
-              source: 'chat',
-              friendName,
-              missingLanguage: current_instruct
-            });
-          }
-
-          phrases.push({
-            id: doc.$id,
-            text: originalText, // This should be the Chinese/learning language text
-            translation: translatedText, // This should be the English/instruction language text
-            timestamp: new Date(doc.$createdAt).toLocaleDateString(),
-            source: 'chat',
-            friend_name: friendName,
-            audioID: Array.isArray(doc.audioID) ? doc.audioID : []
           });
         }
       }
@@ -831,8 +997,150 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     });
   };
 
+  // Handle scenario click - track if from explore tab
+  const handleScenarioClick = async (scenario: any) => {
+    // Add the scenario to the user's clicked scenarios
+    try {
+      await addSceneToUserCollection({ 
+        userId, 
+        sceneId: scenario.$id, 
+        sceneCreator: scenario.creator 
+      });
+      console.log('✅ Scenario added to user collection');
+    } catch (error) {
+      console.error('Failed to add scenario to user collection:', error);
+    }
+    
+    // Navigate to the scenario
+    router.push({
+      pathname: '/(features)/(roleplay)/[chatID]',
+      params: { chatID: scenario.$id }
+    });
+  };
+
+  // Handle scenario deletion
+  const handleDeleteScenario = async (scenario: any) => {
+    const isUserCreator = scenario.creator === userId;
+    
+    if (isUserCreator && !scenario.private) {
+      // Show prevention alert for public stories
+      setAlertConfig({
+        visible: true,
+        type: 'warning',
+        title: 'Cannot Delete Public Scenario',
+        text: 'You need to set this scenario to private before you can delete it.',
+      });
+      return;
+    }
+    
+    // Show confirmation dialog
+    setAlertConfig({
+      visible: true,
+      type: 'warning',
+      title: 'Delete Scenario',
+      text: isUserCreator 
+        ? 'Are you sure you want to delete this scenario? This action cannot be undone.'
+        : 'Are you sure you want to remove this scenario from your collection?',
+      onConfirm: async () => {
+        try {
+          if (isUserCreator) {
+            // Archive the scenario
+            await archiveUserScenario({ userId, scenarioId: scenario.$id });
+            console.log('✅ Scenario archived successfully');
+          } else {
+            // Remove the scenario from user's collection
+            await removeScenarioFromUserCollection({ userId, scenarioId: scenario.$id });
+            console.log('✅ Scenario removed from user collection');
+          }
+          
+          // Update UI optimistically
+          setYourScenarios(prev => prev.filter(s => s.$id !== scenario.$id));
+          
+          // Show success message
+          setAlertConfig({
+            visible: true,
+            type: 'success',
+            title: 'Success',
+            text: isUserCreator ? 'Scenario deleted successfully' : 'Scenario removed from your collection',
+          });
+        } catch (error) {
+          console.error('Failed to delete scenario:', error);
+          setAlertConfig({
+            visible: true,
+            type: 'error',
+            title: 'Error',
+            text: 'Failed to delete scenario. Please try again.',
+          });
+        }
+      },
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+    });
+  };
+
+  // Handle scenario privacy toggle
+  const handlePrivacyToggle = async (scenario: any) => {
+    const isUserCreator = scenario.creator === userId;
+    
+    if (!isUserCreator) {
+      // Only creators can toggle privacy
+      setAlertConfig({
+        visible: true,
+        type: 'warning',
+        title: 'Cannot Change Privacy',
+        text: 'You can only change privacy settings for scenarios you created.',
+      });
+      return;
+    }
+    
+    const newPrivacyState = !scenario.private;
+    const action = newPrivacyState ? 'private' : 'public';
+    
+    // Show confirmation dialog
+    setAlertConfig({
+      visible: true,
+      type: 'warning',
+      title: `Make Scenario ${action.charAt(0).toUpperCase() + action.slice(1)}`,
+      text: `Are you sure you want to make this scenario ${action}?`,
+      onConfirm: async () => {
+        try {
+          // Update optimistically
+          setYourScenarios(prev => prev.map(s => 
+            s.$id === scenario.$id ? { ...s, private: newPrivacyState } : s
+          ));
+          
+          // Update in database
+          await updateScenarioPrivacy({ scenarioId: scenario.$id, isPrivate: newPrivacyState });
+          
+          // Show success message
+          setAlertConfig({
+            visible: true,
+            type: 'success',
+            title: 'Success',
+            text: `Scenario is now ${action}`,
+          });
+        } catch (error) {
+          console.error('Failed to update scenario privacy:', error);
+          
+          // Revert optimistic update
+          setYourScenarios(prev => prev.map(s => 
+            s.$id === scenario.$id ? { ...s, private: !newPrivacyState } : s
+          ));
+          
+          setAlertConfig({
+            visible: true,
+            type: 'error',
+            title: 'Error',
+            text: 'Failed to update scenario privacy. Please try again.',
+          });
+        }
+      },
+      confirmText: 'OK',
+      cancelText: 'Cancel',
+    });
+  };
+
   return (
-    <GestureHandlerRootView className="flex-1">
     <View className="flex-1 bg-white">
       <SecondaryHeader
         icon={require('@/assets/features/roleplay.png')}
@@ -942,15 +1250,17 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       {/* Search bar */}
         {activeTab !== 'saved' && (
       <View className="mx-6 mt-4 mb-2">
-            <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
-                  style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
-          <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
+            <View className={`flex-row items-center rounded-full px-3 bg-white border border-gray-400`} 
+                  style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
+          <Search size={18} color="#6b7280" strokeWidth={2} />
           <TextInput
-            placeholder="Search"
+            placeholder="Search scenes..."
+            placeholderTextColor="#9ca3af"
+            className="flex-1 ml-3 text-gray-900 font-['Inter-Regular']"
             value={search}
             onChangeText={setSearch}
-            className="flex-1 text-base"
-            placeholderTextColor="#bbb"
+            blurOnSubmit={false}
+            returnKeyType="search"
                 style={Platform.OS === 'android' ? {
                   height: 30,
                   paddingVertical: 0,
@@ -958,6 +1268,15 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
                   includeFontPadding: false
                 } : {}}
           />
+          {search.length > 0 && (
+            <TouchableOpacity 
+              onPress={() => setSearch('')}
+              className="ml-2 p-1"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <X size={16} color="#6b7280" strokeWidth={2} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
         )}
@@ -993,122 +1312,83 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
 
       {/* Content */}
         {activeTab === 'saved' ? (
-          savedPhrasesLoading ? (
-            <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color="#4f46e5" />
-              <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
-            </View>
-          ) : savedPhrases.length > 0 ? (
-            <FlatList
-              data={savedPhrases}
-              keyExtractor={item => item.id}
-              renderItem={renderSavedPhrase}
-              contentContainerStyle={{ paddingVertical: 8, paddingBottom: 100 }}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <View className="flex-1 justify-center items-center mb-20">
-              <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
-                No saved phrases yet
-              </Text>
-              <Text className="text-gray-600 text-base text-center max-w-xs">
-                Save phrases from conversations to review them later
-              </Text>
-            </View>
-          )
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {savedPhrasesLoading ? (
+              <View className="flex-1 justify-center items-center">
+                <ActivityIndicator size="large" color="#4f46e5" />
+                <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
+              </View>
+            ) : savedPhrases.length > 0 ? (
+              <FlatList
+                data={savedPhrases}
+                keyExtractor={item => item.id}
+                renderItem={renderSavedPhrase}
+                contentContainerStyle={{ paddingVertical: 8, paddingBottom: 100 }}
+                showsVerticalScrollIndicator={false}
+              />
+            ) : (
+              <View className="flex-1 justify-center items-center mb-20">
+                <LottieView
+                  source={require('@/assets/lottie/empty-box.json')}
+                  autoPlay
+                  loop
+                  style={{ width: 200, height: 200 }}
+                />
+                <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+                  No saved phrases yet
+                </Text>
+                <Text className="text-gray-600 text-base text-center max-w-xs">
+                  Save phrases from conversations to review them later
+                </Text>
+              </View>
+            )}
+          </GestureHandlerRootView>
         ) : exploreLoading && activeTab === 'explore' ? (
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="#4f46e5" />
           <Text className="text-gray-600 mt-4">Loading scenarios...</Text>
         </View>
         ) : filteredScenarios.length > 0 ? (
-        <FlatList
-            data={filteredScenarios}
-          keyExtractor={item => item.$id || item.id}
-          contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
-            renderItem={({ item }) => {
-              // When showLearn is true, show in instruction language (current_instruct)
-              // When showLearn is false, show in learning language (current_learn)
-              const currentLangCode = showLearn ? current_instruct : current_learn;
-              
-              const scenarioName = getTranslation(item.scenario_translate, currentLangCode) || item.scenario;
-              const yourRole = getTranslation(item.your_role_translate, currentLangCode) || item.your_role;
-              const botRole = getTranslation(item.bot_role_translate, currentLangCode) || item.bot_role;
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <FlatList
+              data={filteredScenarios}
+              keyExtractor={item => item.$id || item.id}
+              contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
+              renderItem={({ item }) => {
+                // When showLearn is true, show in instruction language (current_instruct)
+                // When showLearn is false, show in learning language (current_learn)
+                const currentLangCode = showLearn ? current_instruct : current_learn;
+                
+                const scenarioName = getTranslation(item.scenario_translate, currentLangCode) || item.scenario;
+                const yourRole = getTranslation(item.your_role_translate, currentLangCode) || item.your_role;
+                const botRole = getTranslation(item.bot_role_translate, currentLangCode) || item.bot_role;
 
-              return (
-            <TouchableOpacity
-              onPress={() => {
-                    router.push({
-                      pathname: '/(features)/(roleplay)/[chatID]',
-                      params: { chatID: item.$id }
-                    });
+                return (
+                  <ScenarioItem
+                    item={item}
+                    onPress={handleScenarioClick}
+                    onDelete={handleDeleteScenario}
+                    onPrivacyToggle={handlePrivacyToggle}
+                    activeTab={activeTab}
+                    userId={userId}
+                    current_instruct={current_instruct}
+                    current_learn={current_learn}
+                    showLearn={showLearn}
+                    getTranslation={getTranslation}
+                    getScenarioFontSizes={getScenarioFontSizes}
+                  />
+                );
               }}
-              activeOpacity={0.8}
-              className="flex-row items-center border-b border-gray-100"
-              style={{ minHeight: 100 }}
-            >
-              <Image
-                source={(() => {
-                  // Check if scenario has an image ID
-                  if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
-                    const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
-                    if (authenticatedUrl) {
-                      return { 
-                        uri: authenticatedUrl,
-                        cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-                      };
-                    }
-                  }
-                  // Fallback to default image
-                  return require('@/assets/images/interactive-chat.png');
-                })()}
-                style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
-                resizeMode="cover"
-                defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
-                fadeDuration={Platform.OS === 'android' ? 300 : 0}
-                onError={(error) => {
-                  console.log('Scenario image loading error:', error.nativeEvent.error);
-                }}
-                onLoadStart={() => {
-                  if (Platform.OS === 'android') {
-                    // Optional: Add loading state handling for Android
-                  }
-                }}
-              />
-              <View className="flex-1 py-3 pr-2">
-                    <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
-                      {removeTrailingPunctuation(scenarioName)}
-                </Text>
-                <View className="flex-row items-center mt-0.5">
-                      <Ionicons name="person" size={16} color="#666" style={{ marginRight: 4 }} />
-                  <Text className="text-gray-600 text-sm">
-                        {yourRole}
-                  </Text>
-                </View>
-                <View className="flex-row items-center mt-1">
-                  <Bot size={16} color="#666" strokeWidth={2} style={{ marginRight: 4 }} />
-                  <Text className="text-gray-600 text-sm">
-                    {botRole}
-                  </Text>
-                </View>
-                <View className="flex-row items-center mt-2">
-                      {item.tags && item.tags.slice(0, 3).map((tag: string, index: number) => (
-                        <TouchableOpacity 
-                          key={index} 
-                          className="bg-gray-100 rounded px-2 py-1 mr-2"
-                          onPress={() => setSelectedTag(tag)}
-                        >
-                      <Text className="text-gray-600 text-xs">{tag}</Text>
-                        </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </TouchableOpacity>
-              );
-            }}
-        />
+            />
+          </GestureHandlerRootView>
       ) : (
         <View className="flex-1 justify-center items-center mb-20">
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 200, height: 200 }}
+          />
           <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
             {activeTab === 'explore' ? "No public scenes found" : "You don't have any scenes yet"}
           </Text>
@@ -1122,23 +1402,21 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       {activeTab === 'explore' && (
         <View className="flex-row items-center justify-center mb-10 mt-1">
           <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+            className={`p-2 bg-gray-100 rounded-lg mr-6 ${explorePage === 0 || exploreLoading ? 'opacity-50' : ''}`}
             disabled={explorePage === 0 || exploreLoading}
             onPress={() => setExplorePage(p => Math.max(0, p - 1))}
           >
-            <Ionicons name="chevron-back" size={20} color={explorePage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-            <Text className={`text-base font-semibold ${explorePage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+            <Ionicons name="chevron-back" size={20} color={explorePage === 0 || exploreLoading ? "#9ca3af" : "#4f46e5"} />
           </TouchableOpacity>
           <Text className="text-base text-gray-700 font-medium mx-2">
             Page {exploreTotal === 0 ? 1 : explorePage + 1} of {Math.max(1, Math.ceil(exploreTotal / 10))}
           </Text>
           <TouchableOpacity
-            className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+            className={`p-2 bg-gray-100 rounded-lg ml-6 ${exploreLoading || (explorePage + 1) * 10 >= exploreTotal ? 'opacity-50' : ''}`}
             disabled={exploreLoading || (explorePage + 1) * 10 >= exploreTotal}
             onPress={() => setExplorePage(p => p + 1)}
           >
-            <Text className={`text-base font-semibold ${(explorePage + 1) * 10 >= exploreTotal ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
-            <Ionicons name="chevron-forward" size={20} color={(explorePage + 1) * 10 >= exploreTotal ? '#eee' : '#6366f1'} />
+            <Ionicons name="chevron-forward" size={20} color={exploreLoading || (explorePage + 1) * 10 >= exploreTotal ? "#9ca3af" : "#4f46e5"} />
           </TouchableOpacity>
         </View>
       )}
@@ -1157,7 +1435,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
           type={alertConfig.type}
           title={alertConfig.title}
           text={alertConfig.text}
-          showCancel={true}
+          showCancel={alertConfig.type === 'warning' && !!alertConfig.onConfirm}
           onClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
           onConfirm={alertConfig.onConfirm}
           onCancel={alertConfig.onCancel}
@@ -1165,7 +1443,6 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
           cancelText={alertConfig.cancelText}
       />
     </View>
-    </GestureHandlerRootView>
   );
 };
 

@@ -1,51 +1,22 @@
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
+import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
-import { account, APPWRITE_RESOURCE_DATABASE_ID, databases, storage } from '@/lib/appwrite';
+import { account, addStoryToUserCollection, APPWRITE_RESOURCE_DATABASE_ID, archiveUserStory, databases, getUserClickedStories, getUserCourseDocument, removeStoryFromUserCollection, storage, updateStoryPrivacy } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { storyCache } from '@/lib/redis';
 import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import LottieView from 'lottie-react-native';
+import { Eye, EyeOff, Search, Trash2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
-
-const mockStories = [
-  {
-    id: '1',
-    title: 'The Aspiring Analyst',
-    description:
-      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
-    level: 'B1',
-    image: require('@/assets/images/story-handler.png'),
-    stats: { blue: 18, yellow: 7, green: '88%' },
-    duration: '1:16',
-  },
-  {
-    id: '2',
-    title: 'The Aspiring Analyst',
-    description:
-      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
-    level: 'B1',
-    image: require('@/assets/images/story-handler.png'),
-    stats: { blue: 18, yellow: 7, green: '88%' },
-    duration: '1:16',
-  },
-  {
-    id: '3',
-    title: 'The Aspiring Analyst',
-    description:
-      "Chen Hao prepares for a high-stakes job interview at a prestigious finance firm, hoping to land an entry-level analyst position. He's determined to showcase his skills and passion for the industry.",
-    level: 'B1',
-    image: require('@/assets/images/story-handler.png'),
-    stats: { blue: 18, yellow: 7, green: '88%' },
-    duration: '1:16',
-  },
-];
+import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1'; // Replace with your actual endpoint if different
 const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
@@ -94,6 +65,217 @@ const AnimatedText = ({ text, style, className }: { text: string, style?: any, c
     <Animated.Text style={[style, { opacity }]} className={className}>
       {currentText}
     </Animated.Text>
+  );
+};
+
+// Separate component for story items to handle swipe gesture properly
+const StoryItem = ({ 
+  item, 
+  onPress, 
+  onDelete,
+  onPrivacyToggle, 
+  showLearn, 
+  translatedStories, 
+  current_instruct, 
+  current_learn,
+  activeTab,
+  userId,
+  getStoryFontSizes,
+  removeTrailingPunctuation,
+  getAuthenticatedImageUrl,
+  APPWRITE_STORY_IMAGE_BUCKET_ID,
+  APPWRITE_PROJECT_ID,
+  LEVELS
+}: { 
+  item: any; 
+  onPress: (story: any) => void; 
+  onDelete: (story: any) => void; 
+  onPrivacyToggle: (story: any) => void;
+  showLearn: boolean;
+  translatedStories: any;
+  current_instruct: string;
+  current_learn: string;
+  activeTab: string;
+  userId: string;
+  getStoryFontSizes: (language: string) => any;
+  removeTrailingPunctuation: (text: string) => string;
+  getAuthenticatedImageUrl: (imageID: string) => string | null;
+  APPWRITE_STORY_IMAGE_BUCKET_ID: string | undefined;
+  APPWRITE_PROJECT_ID: string | undefined;
+  LEVELS: any;
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isRevealed, setIsRevealed] = useState(false);
+  const isUserCreator = item.creator === userId;
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    { useNativeDriver: true }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationX } = event.nativeEvent;
+      
+      // Adjust threshold based on whether user is creator (2 buttons) or not (1 button)
+      const revealThreshold = isUserCreator ? -120 : -80;
+      const hideThreshold = 20;
+      
+      if (translationX < revealThreshold) {
+        // Swipe left to reveal action buttons
+        setIsRevealed(true);
+        Animated.spring(translateX, {
+          toValue: revealThreshold,
+          useNativeDriver: true,
+        }).start();
+      } else if (translationX > hideThreshold && isRevealed) {
+        // Swipe right to hide action buttons
+        setIsRevealed(false);
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        // Snap back to current state
+        Animated.spring(translateX, {
+          toValue: isRevealed ? revealThreshold : 0,
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+  };
+
+  const StoryContent = (
+    <TouchableOpacity
+      onPress={() => onPress(item)}
+      activeOpacity={0.8}
+      className="flex-row items-center border-b border-gray-100"
+      style={{ minHeight: 100 }}
+    >
+      <Image
+        source={(() => {
+          if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
+            const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
+            if (authenticatedUrl) {
+              return { 
+                uri: authenticatedUrl,
+                cache: Platform.OS === 'android' ? 'force-cache' : 'default'
+              };
+            }
+          }
+          return require('@/assets/images/creative-writing.png');
+        })()}
+        style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+        resizeMode="cover"
+        defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
+        fadeDuration={Platform.OS === 'android' ? 300 : 0}
+        onError={(error) => {
+          console.log('Image loading error:', error.nativeEvent.error);
+        }}
+        onLoadStart={() => {
+          if (Platform.OS === 'android') {
+            // Optional: Add loading state handling for Android
+          }
+        }}
+      />
+      <View className="flex-1 py-3 pr-2">
+        <View className="flex-row items-center mb-1">
+          <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
+            <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
+          </View>
+          <AnimatedText
+            text={removeTrailingPunctuation(showLearn && translatedStories[item.$id || item.id]?.name 
+              ? translatedStories[item.$id || item.id].name 
+              : (item.name || 'Untitled'))}
+            className={`font-bold text-gray-800 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}
+          />
+        </View>
+        <AnimatedText
+          text={showLearn && translatedStories[item.$id || item.id]?.description 
+            ? translatedStories[item.$id || item.id].description 
+            : item.description}
+          className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}
+        />
+        <View className="flex-row items-center mt-0.5">
+          <View className="flex-row items-center mr-4">
+            <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
+            <Text className="text-sky-400 font-semibold text-sm">18</Text>
+          </View>
+          <View className="flex-row items-center mr-4">
+            <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
+            <Text className="text-yellow-400 font-semibold text-sm">7</Text>
+          </View>
+          <View className="flex-row items-center mr-4">
+            <View className="w-4 h-2 bg-green-500 rounded mr-1" />
+            <Text className="text-green-500 font-semibold text-sm">88%</Text>
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+
+  // Only apply gesture handler for "Your Stories" tab
+  if (activeTab === 'your') {
+    return (
+      <View style={{ position: 'relative', marginHorizontal: 3, marginVertical: 0 }} className="mt-1">
+        {/* Action buttons background */}
+        {isRevealed && (
+          <View className="absolute right-1 top-0 bottom-0 flex-row justify-center items-center z-10 ml-0.5">
+            {/* Privacy toggle button (only for user's own stories) */}
+            {isUserCreator && (
+              <View className="w-20 bg-yellow-500 rounded-xl justify-center items-center mr-1" style={{ height: '100%' }}>
+                <TouchableOpacity
+                  onPress={() => onPrivacyToggle(item)}
+                  className="w-full h-full justify-center items-center"
+                  style={{ height: '100%' }}
+                >
+                  {item.private ? (
+                    <EyeOff size={24} color="white" strokeWidth={2} />
+                  ) : (
+                    <Eye size={24} color="white" strokeWidth={2} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
+            
+            {/* Delete button */}
+            <View className="w-20 bg-red-500 rounded-xl justify-center items-center">
+              <TouchableOpacity
+                onPress={() => onDelete(item)}
+                className="w-full h-full justify-center items-center"
+                style={{ height: '100%' }}
+              >
+                <Trash2 size={24} color="white" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Main content */}
+        <PanGestureHandler
+          onGestureEvent={onGestureEvent}
+          onHandlerStateChange={onHandlerStateChange}
+        >
+          <Animated.View 
+            style={{ 
+              transform: [{ translateX }], 
+              backgroundColor: 'white',
+              zIndex: 2,
+              minHeight: 100
+            }}
+          >
+            {StoryContent}
+          </Animated.View>
+        </PanGestureHandler>
+      </View>
+    );
+  }
+
+  // For explore tab, return content without gesture handler
+  return (
+    <View className="mt-1">
+      {StoryContent}
+    </View>
   );
 };
 
@@ -151,6 +333,19 @@ const MiniStories = () => {
   const [isTranslating, setIsTranslating] = useState(false);
   const [initialTranslationDone, setInitialTranslationDone] = useState(false);
 
+  // Alert states for delete functionality
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    text: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    onConfirm?: () => void;
+  }>({
+    title: '',
+    text: '',
+    type: 'info'
+  });
+
   // Helper function to determine font size based on language
   const getStoryFontSizes = (language: string) => {
     // Languages with shorter tokens (keep current size)
@@ -189,6 +384,175 @@ const MiniStories = () => {
     }
   };
 
+  // Handle story click - track if from explore tab
+  const handleStoryClick = async (story: any) => {
+    try {
+      // If user is clicking on a story from explore tab, add it to their collection
+      if (activeTab === 'explore' && userId && current_learn) {
+        await addStoryToUserCollection({
+          userId,
+          language: current_learn,
+          storyId: story.$id,
+          storyCreator: story.creator
+        });
+      }
+      
+      // Navigate to the story
+      router.push(`../(miniStories)/${story.$id}`);
+    } catch (error) {
+      console.error('Failed to handle story click:', error);
+      // Still navigate even if tracking fails
+      router.push(`../(miniStories)/${story.$id}`);
+    }
+  };
+
+  // Handle story deletion with confirmation
+  const handleDeleteStory = (story: any) => {
+    const isUserCreator = story.creator === userId;
+    
+    if (isUserCreator) {
+      // Check if story is public - prevent deletion
+      if (!story.private) {
+        setAlertConfig({
+          title: 'Cannot Delete Public Story',
+          text: 'You need to set this story to private before you can delete it.',
+          type: 'warning',
+          onConfirm: undefined // No confirm button, just OK to dismiss
+        });
+        setShowAlert(true);
+        return;
+      }
+      
+      // User is the creator and story is private - allow archiving
+      setAlertConfig({
+        title: 'Archive Story',
+        text: 'This will archive your story for 24 hours before permanent deletion. Are you sure?',
+        type: 'warning',
+        onConfirm: async () => {
+          try {
+            // Immediately remove from UI
+            setYourStories(prev => prev.filter(s => s.$id !== story.$id));
+            
+            await archiveUserStory({
+              userId,
+              language: current_learn,
+              storyId: story.$id
+            });
+            
+            setAlertConfig({
+              title: 'Story Archived',
+              text: 'Your story has been archived and will be deleted in 24 hours.',
+              type: 'success',
+              onConfirm: undefined // No confirm button for success
+            });
+            setShowAlert(true);
+          } catch (error) {
+            console.error('Failed to archive story:', error);
+            // Restore the story in UI on error
+            setYourStories(prev => [...prev, story]);
+            setAlertConfig({
+              title: 'Error',
+              text: 'Failed to archive story. Please try again.',
+              type: 'error',
+              onConfirm: undefined // No confirm button for error
+            });
+            setShowAlert(true);
+          }
+        }
+      });
+    } else {
+      // User is not the creator - remove from collection
+      setAlertConfig({
+        title: 'Remove Story',
+        text: 'Remove this story from your collection?',
+        type: 'warning',
+        onConfirm: async () => {
+          try {
+            // Immediately remove from UI
+            setYourStories(prev => prev.filter(s => s.$id !== story.$id));
+            
+            await removeStoryFromUserCollection({
+              userId,
+              language: current_learn,
+              storyId: story.$id
+            });
+            
+            setAlertConfig({
+              title: 'Story Removed',
+              text: 'Story has been removed from your collection.',
+              type: 'success',
+              onConfirm: undefined // No confirm button for success
+            });
+            setShowAlert(true);
+          } catch (error) {
+            console.error('Failed to remove story:', error);
+            // Restore the story in UI on error
+            setYourStories(prev => [...prev, story]);
+            setAlertConfig({
+              title: 'Error',
+              text: 'Failed to remove story. Please try again.',
+              type: 'error',
+              onConfirm: undefined // No confirm button for error
+            });
+            setShowAlert(true);
+          }
+        }
+      });
+    }
+    
+    setShowAlert(true);
+  };
+
+  // Handle privacy toggle with confirmation
+  const handlePrivacyToggle = (story: any) => {
+    const currentPrivacy = story.private;
+    const newPrivacy = !currentPrivacy;
+    
+    setAlertConfig({
+      title: newPrivacy ? 'Make Story Private' : 'Make Story Public',
+      text: newPrivacy 
+        ? 'This story will be hidden from the explore tab and only visible to you.'
+        : 'This story will be visible to everyone in the explore tab.',
+      type: 'warning',
+      onConfirm: async () => {
+        try {
+          // Immediately update UI
+          setYourStories(prev => prev.map(s => 
+            s.$id === story.$id ? { ...s, private: newPrivacy } : s
+          ));
+          
+          await updateStoryPrivacy({
+            storyId: story.$id,
+            isPrivate: newPrivacy
+          });
+          
+          setAlertConfig({
+            title: 'Privacy Updated',
+            text: `Story is now ${newPrivacy ? 'private' : 'public'}.`,
+            type: 'success',
+            onConfirm: undefined // No confirm button for success
+          });
+          setShowAlert(true);
+        } catch (error) {
+          console.error('Failed to update story privacy:', error);
+          // Restore the original privacy state in UI on error
+          setYourStories(prev => prev.map(s => 
+            s.$id === story.$id ? { ...s, private: currentPrivacy } : s
+          ));
+          setAlertConfig({
+            title: 'Error',
+            text: 'Failed to update story privacy. Please try again.',
+            type: 'error',
+            onConfirm: undefined // No confirm button for error
+          });
+          setShowAlert(true);
+        }
+      }
+    });
+    
+    setShowAlert(true);
+  };
+
   // Fetch current user ID on mount
   useEffect(() => {
     (async () => {
@@ -211,16 +575,27 @@ const MiniStories = () => {
           console.log('🔍 [REDIS] Checking cache for user stories in language:', current_learn);
           const cachedStoriesByLanguage = await storyCache.getStoriesByLanguage(current_learn);
           
+          // Get user's clicked stories and archived stories from course collection
+          const clickedStoryIds = await getUserClickedStories(userId, current_learn);
+          const courseDoc = await getUserCourseDocument(userId, current_learn);
+          const archivedStories = courseDoc.archived_stories || [];
+          
+          // Extract archived story IDs (format: "storyID:timestamp")
+          const archivedStoryIds = archivedStories.map((entry: string) => entry.split(':')[0]);
+          
           if (cachedStoriesByLanguage) {
-            // Filter cached stories for current user and level
+            // Filter cached stories for current user (created) and clicked stories, plus level filter
+            // Also exclude archived stories
             const filteredUserStories = cachedStoriesByLanguage.filter((story: any) => {
-              const isUserStory = story.creator === userId;
+              const isUserCreatedStory = story.creator === userId;
+              const isClickedStory = clickedStoryIds.includes(story.$id);
               const isLevelMatch = selectedLevel === -1 || story.level === selectedLevel;
-              return isUserStory && isLevelMatch;
+              const isNotArchived = !archivedStoryIds.includes(story.$id);
+              return (isUserCreatedStory || isClickedStory) && isLevelMatch && isNotArchived;
             });
             
             if (filteredUserStories.length > 0 || cachedStoriesByLanguage.length === 0) {
-              console.log('🚀 [REDIS] User stories loaded from language cache:', filteredUserStories.length);
+              console.log('🚀 [REDIS] User stories (created + clicked, excluding archived) loaded from language cache:', filteredUserStories.length);
               setYourStories(filteredUserStories);
               setYourLoading(false);
               return;
@@ -229,7 +604,9 @@ const MiniStories = () => {
 
           // Cache miss - fetch from database
           console.log('💾 [DB] Loading user stories from database');
-          const queries = [
+          
+          // Build queries for user's created stories
+          const createdStoriesQueries = [
             Query.equal('creator', userId),
             Query.equal('language', current_learn),
             Query.orderDesc('$createdAt'),
@@ -237,25 +614,68 @@ const MiniStories = () => {
           
           // Only add level filter if not "All" (selectedLevel !== -1)
           if (selectedLevel !== -1) {
-            queries.push(Query.equal('level', selectedLevel));
+            createdStoriesQueries.push(Query.equal('level', selectedLevel));
           }
           
-          const res = await databases.listDocuments(
+          // Fetch user's created stories
+          const createdStoriesRes = await databases.listDocuments(
             APPWRITE_RESOURCE_DATABASE_ID,
             APPWRITE_STORY_COLLECTION_ID,
-            queries
+            createdStoriesQueries
           );
           
-          const stories = res.documents || [];
-          setYourStories(stories);
+          let allUserStories = [...createdStoriesRes.documents];
+          
+          // If user has clicked on stories, fetch those too
+          if (clickedStoryIds.length > 0) {
+            // Build queries for clicked stories
+            const clickedStoriesQueries = [
+              Query.equal('$id', clickedStoryIds),
+              Query.equal('language', current_learn),
+              Query.orderDesc('$createdAt'),
+            ];
+            
+            // Only add level filter if not "All"
+            if (selectedLevel !== -1) {
+              clickedStoriesQueries.push(Query.equal('level', selectedLevel));
+            }
+            
+            try {
+              const clickedStoriesRes = await databases.listDocuments(
+                APPWRITE_RESOURCE_DATABASE_ID,
+                APPWRITE_STORY_COLLECTION_ID,
+                clickedStoriesQueries
+              );
+              
+              // Combine created and clicked stories, removing duplicates
+              const clickedStories = clickedStoriesRes.documents.filter(
+                (clickedStory: any) => !allUserStories.some((createdStory: any) => createdStory.$id === clickedStory.$id)
+              );
+              
+              allUserStories = [...allUserStories, ...clickedStories];
+            } catch (error) {
+              console.error('Failed to fetch clicked stories:', error);
+              // Continue with just created stories
+            }
+          }
+          
+          // Filter out archived stories
+          const filteredUserStories = allUserStories.filter((story: any) => {
+            return !archivedStoryIds.includes(story.$id);
+          });
+          
+          // Sort all stories by creation date (newest first)
+          filteredUserStories.sort((a: any, b: any) => new Date(b.$createdAt).getTime() - new Date(a.$createdAt).getTime());
+          
+          setYourStories(filteredUserStories);
           
           // Cache stories by language in background
           // This will help with both explore and user stories caching
-          storyCache.setStoriesByLanguage(current_learn, stories).catch((error: any) => {
+          storyCache.setStoriesByLanguage(current_learn, filteredUserStories).catch((error: any) => {
             console.error('Failed to cache stories by language:', error);
           });
           
-          console.log('✅ [DB] User stories loaded and cached:', stories.length);
+          console.log('✅ [DB] User stories (created + clicked, excluding archived) loaded and cached:', filteredUserStories.length);
         } catch (err) {
           console.error('Failed to load user stories:', err);
           setYourStories([]);
@@ -642,11 +1062,11 @@ const MiniStories = () => {
           </TouchableOpacity>
           <View className="ml-auto relative">
             <TouchableOpacity className="border border-gray-300 rounded px-3 py-1 flex-row items-center" onPress={() => setShowLevelDropdown(v => !v)}>
-              <Text className="font-semibold text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
+              <Text className="text-base">{selectedLevel === -1 ? '' : LEVELS[selectedLevel].slice(0, 2)}</Text>
               <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={18} color="#888" style={{ marginLeft: 4 }} />
             </TouchableOpacity>
             {showLevelDropdown && (
-              <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+              <View className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg z-50">
                 <TouchableOpacity
                   key="all"
                   className={`px-4 py-2 ${selectedLevel === -1 ? 'bg-indigo-50' : ''}`}
@@ -677,15 +1097,17 @@ const MiniStories = () => {
         </View>
         {/* Search bar */}
         <View className="mx-6 mt-4 mb-2">
-          <View className={`flex-row items-center border border-gray-300 rounded-full px-4 bg-white`} 
-                style={{ borderWidth: 1, paddingVertical: Platform.OS === 'android' ? 8 : 12 }}>
-            <Ionicons name="search" size={22} color="#bbb" style={{ marginRight: 8 }} />
+          <View className={`flex-row items-center rounded-full px-3 bg-white border border-gray-400`} 
+                style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
+            <Search size={18} color="#6b7280" strokeWidth={2} />
             <TextInput
-              placeholder="Search"
+              placeholder="Search stories..."
+              placeholderTextColor="#9ca3af"
+              className="flex-1 ml-3 text-gray-900 font-['Inter-Regular']"
               value={search}
               onChangeText={setSearch}
-              className="flex-1 text-base"
-              placeholderTextColor="#bbb"
+              blurOnSubmit={false}
+              returnKeyType="search"
               style={Platform.OS === 'android' ? {
                 height: 30,
                 paddingVertical: 0,
@@ -693,6 +1115,15 @@ const MiniStories = () => {
                 includeFontPadding: false
               } : {}}
             />
+            {search.length > 0 && (
+              <TouchableOpacity 
+                onPress={() => setSearch('')}
+                className="ml-2 p-1"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <X size={16} color="#6b7280" strokeWidth={2} />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
         {/* Create a story button for 'Your Stories' tab */}
@@ -714,82 +1145,43 @@ const MiniStories = () => {
             <Text className="text-gray-600 mt-4">Loading stories...</Text>
           </View>
         ) : displayStories.length > 0 ? (
-          <FlatList
-            data={displayStories}
-            keyExtractor={item => item.$id || item.id}
-            contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                onPress={() => router.push(`../(miniStories)/${item.$id}`)}
-                activeOpacity={0.8}
-                className="flex-row items-center border-b border-gray-100"
-                style={{ minHeight: 100 }}
-              >
-                <Image
-                  source={(() => {
-                    if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-                      const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
-                      if (authenticatedUrl) {
-                        return { 
-                          uri: authenticatedUrl,
-                          cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-                        };
-                      }
-                    }
-                    return require('@/assets/images/creative-writing.png');
-                  })()}
-                  style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
-                  resizeMode="cover"
-                  defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
-                  fadeDuration={Platform.OS === 'android' ? 300 : 0}
-                  onError={(error) => {
-                    console.log('Image loading error:', error.nativeEvent.error);
-                  }}
-                  onLoadStart={() => {
-                    if (Platform.OS === 'android') {
-                      // Optional: Add loading state handling for Android
-                    }
-                  }}
-                />
-                <View className="flex-1 py-3 pr-2">
-                  <View className="flex-row items-center mb-1">
-                    <View className="bg-indigo-600 rounded px-2 py-0.5 mr-2">
-                      <Text className="text-white font-bold text-base">{LEVELS[item.level]?.slice(0, 2) || 'A1'}</Text>
-                    </View>
-                    <AnimatedText
-                      text={removeTrailingPunctuation(showLearn && translatedStories[item.$id || item.id]?.name 
-                        ? translatedStories[item.$id || item.id].name 
-                        : (item.name || 'Untitled'))}
-                      className={`font-bold text-gray-800 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).nameClass}`}
-                    />
-                  </View>
-                  <AnimatedText
-                    text={showLearn && translatedStories[item.$id || item.id]?.description 
-                      ? translatedStories[item.$id || item.id].description 
-                      : item.description}
-                    className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <FlatList
+              data={displayStories}
+              keyExtractor={item => item.$id || item.id}
+              contentContainerStyle={{ paddingHorizontal: 3, paddingTop: 2, paddingBottom: 6 }}
+              renderItem={({ item }) => {
+                return (
+                  <StoryItem
+                    item={item}
+                    onPress={handleStoryClick}
+                    onDelete={handleDeleteStory}
+                    onPrivacyToggle={handlePrivacyToggle}
+                    showLearn={showLearn}
+                    translatedStories={translatedStories}
+                    current_instruct={current_instruct}
+                    current_learn={current_learn}
+                    activeTab={activeTab}
+                    userId={userId}
+                    getStoryFontSizes={getStoryFontSizes}
+                    removeTrailingPunctuation={removeTrailingPunctuation}
+                    getAuthenticatedImageUrl={getAuthenticatedImageUrl}
+                    APPWRITE_STORY_IMAGE_BUCKET_ID={APPWRITE_STORY_IMAGE_BUCKET_ID}
+                    APPWRITE_PROJECT_ID={APPWRITE_PROJECT_ID}
+                    LEVELS={LEVELS}
                   />
-                  <View className="flex-row items-center mt-0.5">
-                    <View className="flex-row items-center mr-4">
-                      <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
-                      <Text className="text-sky-400 font-semibold text-sm">18</Text>
-                    </View>
-                    <View className="flex-row items-center mr-4">
-                      <View className="w-4 h-2 bg-yellow-400 rounded mr-1" />
-                      <Text className="text-yellow-400 font-semibold text-sm">7</Text>
-                    </View>
-                    <View className="flex-row items-center mr-4">
-                      <Ionicons name="school" size={16} color="#1DBF73" style={{ marginRight: 2 }} />
-                      <Text className="text-green-500 font-semibold text-sm">88%</Text>
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            )}
-          />
+                );
+              }}
+            />
+          </GestureHandlerRootView>
         ) : (
           <View className="flex-1 justify-center items-center mb-20">
-            <ActivityIndicator size="large" color="#4f46e5" />
+            <LottieView
+              source={require('@/assets/lottie/empty-box.json')}
+              autoPlay
+              loop
+              style={{ width: 200, height: 200 }}
+            />
             <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
               {activeTab === 'explore' ? "No public stories found" : "You don't have any stories yet"}
             </Text>
@@ -802,23 +1194,21 @@ const MiniStories = () => {
         {activeTab === 'explore' && (
           <View className="flex-row items-center justify-center mb-10 mt-1">
             <TouchableOpacity
-              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+              className={`p-2 bg-gray-100 rounded-lg mr-6 ${explorePage === 0 || exploreLoading ? 'opacity-50' : ''}`}
               disabled={explorePage === 0 || exploreLoading}
               onPress={() => setExplorePage(p => Math.max(0, p - 1))}
             >
-              <Ionicons name="chevron-back" size={20} color={explorePage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-              <Text className={`text-base font-semibold ${explorePage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+              <Ionicons name="chevron-back" size={20} color={explorePage === 0 || exploreLoading ? "#9ca3af" : "#4f46e5"} />
             </TouchableOpacity>
             <Text className="text-base text-gray-700 font-medium mx-2">
               Page {exploreTotal === 0 ? 1 : explorePage + 1} of {Math.max(1, Math.ceil(exploreTotal / 10))}
             </Text>
             <TouchableOpacity
-              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+              className={`p-2 bg-gray-100 rounded-lg ml-6 ${exploreLoading || (explorePage + 1) * 10 >= exploreTotal ? 'opacity-50' : ''}`}
               disabled={exploreLoading || (explorePage + 1) * 10 >= exploreTotal}
               onPress={() => setExplorePage(p => p + 1)}
             >
-              <Text className={`text-base font-semibold ${(explorePage + 1) * 10 >= exploreTotal ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
-              <Ionicons name="chevron-forward" size={20} color={(explorePage + 1) * 10 >= exploreTotal ? '#eee' : '#6366f1'} />
+              <Ionicons name="chevron-forward" size={20} color={exploreLoading || (explorePage + 1) * 10 >= exploreTotal ? "#9ca3af" : "#4f46e5"} />
             </TouchableOpacity>
           </View>
         )}
@@ -826,23 +1216,21 @@ const MiniStories = () => {
         {activeTab === 'your' && (
           <View className="flex-row items-center justify-center mb-10 mt-1">
             <TouchableOpacity 
-              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+              className={`p-2 bg-gray-100 rounded-lg mr-6 ${yourPage === 0 ? 'opacity-50' : ''}`}
               disabled={yourPage === 0}
               onPress={() => setYourPage(p => Math.max(0, p - 1))}
             >
-              <Ionicons name="chevron-back" size={20} color={yourPage === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-              <Text className={`text-base font-semibold ${yourPage === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+              <Ionicons name="chevron-back" size={20} color={yourPage === 0 ? "#9ca3af" : "#4f46e5"} />
             </TouchableOpacity>
             <Text className="text-base text-gray-700 font-medium mx-2">
               Page {totalYourStories === 0 ? 1 : yourPage + 1} of {totalYourPages}
             </Text>
             <TouchableOpacity 
-              className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+              className={`p-2 bg-gray-100 rounded-lg ml-6 ${yourPage >= totalYourPages - 1 ? 'opacity-50' : ''}`}
               disabled={yourPage >= totalYourPages - 1}
               onPress={() => setYourPage(p => Math.min(totalYourPages - 1, p + 1))}
             >
-              <Text className={`text-base font-semibold ${yourPage >= totalYourPages - 1 ? 'text-gray-300' : 'text-indigo-600'} mr-1`}>Next</Text>
-              <Ionicons name="chevron-forward" size={20} color={yourPage >= totalYourPages - 1 ? '#eee' : '#6366f1'} />
+              <Ionicons name="chevron-forward" size={20} color={yourPage >= totalYourPages - 1 ? "#9ca3af" : "#4f46e5"} />
             </TouchableOpacity>
           </View>
         )}
@@ -852,6 +1240,16 @@ const MiniStories = () => {
         onClose={() => setDrawerVisible(false)}
         onNavigate={() => setDrawerVisible(false)}
         username="@impossibleSunrise"
+      />
+      <CustomAlert
+        visible={showAlert}
+        title={alertConfig.title}
+        text={alertConfig.text}
+        type={alertConfig.type}
+        showCancel={alertConfig.type === 'warning' && !!alertConfig.onConfirm}
+        onConfirm={alertConfig.onConfirm}
+        onCancel={() => setShowAlert(false)}
+        onClose={() => setShowAlert(false)}
       />
     </View>
   );

@@ -299,18 +299,21 @@ export function usePrefetchUserCourses() {
  * This implements: TanStack Query -> Redis -> Database flow
  */
 export async function fetchDictionaryEntries(language: string, term: string): Promise<any[]> {
+  // Normalize term for consistent caching
+  const normalizedTerm = term.toLowerCase().trim();
+  
   // Step 1: Check Redis cache
-  const cachedEntries = await dictionaryCache.get(language, term);
+  const cachedEntries = await dictionaryCache.get(language, normalizedTerm);
   if (cachedEntries && cachedEntries.length > 0) {
     console.log('📦 [REDIS] Dictionary entries found in Redis cache');
     return cachedEntries;
   }
   
   // Step 2: Check database and cache result
-  const foundArr = await getDictionaryEntries({ language, term });
+  const foundArr = await getDictionaryEntries({ language, term: normalizedTerm });
   if (foundArr && foundArr.length > 0) {
     console.log('💾 [DB] Dictionary entries found in database, caching to Redis');
-    await dictionaryCache.set(language, term, foundArr);
+    await dictionaryCache.set(language, normalizedTerm, foundArr);
     return foundArr;
   }
   
@@ -343,7 +346,9 @@ export function useDictionaryEntries(language: string, term: string, enabled = t
  * Check if AI definition exists in cache (Redis only, no generation)
  */
 export async function checkSmartDictionaryCache(language: string, term: string): Promise<string | null> {
-  return await smartDictionaryCache.get(language, term);
+  // Normalize term for consistent caching
+  const normalizedTerm = term.toLowerCase().trim();
+  return await smartDictionaryCache.get(language, normalizedTerm);
 }
 
 /**
@@ -379,7 +384,9 @@ export function useCacheSmartDictionary() {
       term: string; 
       definition: string; 
     }) => {
-      await smartDictionaryCache.set(language, term, definition);
+      // Normalize term for consistent caching
+      const normalizedTerm = term.toLowerCase().trim();
+      await smartDictionaryCache.set(language, normalizedTerm, definition);
       return definition;
     },
     onSuccess: (definition, variables) => {
@@ -405,7 +412,9 @@ export function useCacheDictionary() {
       term: string; 
       entries: any[]; 
     }) => {
-      await dictionaryCache.set(language, term, entries);
+      // Normalize term for consistent caching
+      const normalizedTerm = term.toLowerCase().trim();
+      await dictionaryCache.set(language, normalizedTerm, entries);
       return entries;
     },
     onSuccess: (entries, variables) => {

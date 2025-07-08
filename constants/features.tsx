@@ -14,9 +14,9 @@ export const MAIN_FEATURES = [
     color: '#FFF389',
   },
   {
-    key: 'smartDictionary',
+    key: 'dictionary',
     icon: require('../assets/features/smart-dictionary.png'),
-    name: 'Smart Dictionary',
+    name: 'Dictionary',
     description: 'Easily search and save words into your personalized lessons',
   },
   {
@@ -60,7 +60,7 @@ export const MAIN_FEATURES = [
   {
     key: 'grammar',
     icon: require('../assets/features/grammar.png'),
-    name: 'Grammar Lessons',
+    name: 'Grammar',
     description: "Master grammar with bite-sized lessons and practice tailored to you.",
     color: '#BEE5A6',
   },

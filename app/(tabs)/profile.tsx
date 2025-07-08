@@ -164,7 +164,7 @@ export default function ProfileScreen() {
   const subscriptionInfo = getSubscriptionInfo();
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f7f7fa]">
+    <SafeAreaView className="flex-1 bg-[#f7f7fa]" edges={['top']}>
       {/* Header */}
       <View style={{ backgroundColor: '#F8D63A', height: 120, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
       {/* Avatar - overlaps header */}

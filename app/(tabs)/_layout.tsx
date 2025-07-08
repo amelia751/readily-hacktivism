@@ -17,8 +17,8 @@ export default function TabLayout() {
           backgroundColor: '#ffffff', // Clean white background
           borderTopWidth: 1,
           borderTopColor: '#e5e7eb', // Light gray border
-          paddingBottom: Platform.OS === 'ios' ? 20 : 5,
           paddingTop: 5,
+          paddingBottom: Platform.OS === 'ios' ? 20 : 5,
           height: Platform.OS === 'ios' ? 85 : 60,
         },
       }}>
@@ -34,6 +34,13 @@ export default function TabLayout() {
         options={{
           title: 'Chat',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="bubble.left.and.bubble.right.fill" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="read"
+        options={{
+          title: 'Read',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="book.fill" color={color} />,
         }}
       />
       <Tabs.Screen

@@ -81,7 +81,7 @@ export default function LiveKitCallScreen() {
     const [connectionStatus, setConnectionStatus] = useState('Connecting...');
     const [callDuration, setCallDuration] = useState(0);
     const [isCallActive, setIsCallActive] = useState(false);
-
+    
          // Call timer
      useEffect(() => {
        let interval: any;
@@ -251,25 +251,25 @@ export default function LiveKitCallScreen() {
           </View>
         )}
       </View>
-
+  
       {/* Call Controls */}
-      <View style={styles.controlsContainer}>
+        <View style={styles.controlsContainer}>
         {/* Microphone Toggle */}
-        <Pressable
+          <Pressable
           style={[
             styles.controlButton,
             { backgroundColor: isMicrophoneEnabled ? '#00ff00' : '#ff6b6b' }
-          ]}
-          onPress={() => {
-            localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled);
-          }}
-        >
+            ]}
+            onPress={() => {
+              localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled);
+            }}
+          >
           {isMicrophoneEnabled ? (
             <Mic size={32} color="white" strokeWidth={2} />
           ) : (
             <MicOff size={32} color="white" strokeWidth={2} />
           )}
-        </Pressable>
+          </Pressable>
 
         {/* End Call */}
         <Pressable
@@ -291,7 +291,7 @@ export default function LiveKitCallScreen() {
           • Speak clearly for the best experience{'\n'}
           • Use the red button to end the call{'\n'}
           • Your tutor can hear you when mic is green
-        </Text>
+          </Text>
       </View>
     </View>
     );
@@ -344,7 +344,7 @@ export default function LiveKitCallScreen() {
     backgroundColor: '#FF0000',
     alignItems: 'center',
     justifyContent: 'center',
-  },
+    },
   statusContainer: {
     backgroundColor: '#111',
     borderRadius: 12,
@@ -366,7 +366,7 @@ export default function LiveKitCallScreen() {
     color: '#ccc',
     fontSize: 16,
     marginLeft: 10,
-  },
+    },
   callContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -374,7 +374,7 @@ export default function LiveKitCallScreen() {
     paddingHorizontal: 20,
   },
   waitingContainer: {
-    alignItems: 'center',
+      alignItems: 'center',
     backgroundColor: '#1a1a1a',
     padding: 40,
     borderRadius: 20,
@@ -387,13 +387,13 @@ export default function LiveKitCallScreen() {
     marginTop: 20,
     marginBottom: 15,
     textAlign: 'center',
-  },
+    },
   waitingText: {
     color: '#fff',
     fontSize: 16,
     textAlign: 'center',
     lineHeight: 24,
-  },
+    },
   activeCallContainer: {
     alignItems: 'center',
     backgroundColor: '#1a1a1a',
@@ -401,7 +401,7 @@ export default function LiveKitCallScreen() {
     borderRadius: 20,
     marginVertical: 20,
     minWidth: '90%',
-  },
+    },
   tutorInfo: {
     alignItems: 'center',
     marginBottom: 20,
@@ -452,7 +452,7 @@ export default function LiveKitCallScreen() {
     paddingVertical: 30,
     paddingHorizontal: 20,
     gap: 40,
-  },
+    },
   controlButton: {
     width: 70,
     height: 70,
@@ -490,7 +490,7 @@ export default function LiveKitCallScreen() {
     borderRadius: 12,
     marginHorizontal: 20,
     marginBottom: 20,
-  },
+    },
   instructionsTitle: {
     color: '#4ECDC4',
     fontSize: 18,
@@ -502,4 +502,4 @@ export default function LiveKitCallScreen() {
     fontSize: 14,
     lineHeight: 20,
   },
-});
+  });

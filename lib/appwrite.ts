@@ -24,6 +24,8 @@ export const APPWRITE_USAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_USA
 export const APPWRITE_USAGE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USAGE_AUDIO_BUCKET_ID!;
 export const APPWRITE_TRANSLATE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_COLLECTION_ID!;
 export const APPWRITE_TRANSLATE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_AUDIO_BUCKET_ID!;
+export const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID || process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID || '';
+export const APPWRITE_CENTRAL_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CENTRAL_COLLECTION_ID!;
 
 const client = new Client();
 client
@@ -414,6 +416,9 @@ export async function saveTermToAppwrite({
   pronunciation: string;
   translations: Record<string, { definition: string }>;
 }) {
+  // Normalize term to lowercase for consistent database storage
+  const normalizedTerm = term.toLowerCase().trim();
+  
   return await databases.createDocument(
     APPWRITE_RESOURCE_DATABASE_ID,
     APPWRITE_DICTIONARY_COLLECTION_ID,
@@ -421,7 +426,7 @@ export async function saveTermToAppwrite({
     {
       audioID,
       language,
-      term,
+      term: normalizedTerm,
       partOfSpeech,
       usage,
       pronunciation,
@@ -457,12 +462,15 @@ export async function getDictionaryEntries({ language, term }: { language: strin
       return [];
     }
 
+    // Normalize term to lowercase for consistent database queries
+    const normalizedTerm = term.toLowerCase().trim();
+
     const result = await databases.listDocuments(
       APPWRITE_RESOURCE_DATABASE_ID,
       APPWRITE_DICTIONARY_COLLECTION_ID,
       [
         Query.equal('language', language),
-        Query.equal('term', term.trim()),
+        Query.equal('term', normalizedTerm),
       ]
     );
     return result.documents || [];
@@ -682,12 +690,7 @@ export async function updateUserProfile(id: string, updates: Partial<{ username:
 
     return profileUpdate;
   } catch (error) {
-    console.error('updateUserProfile failed:', error);
-    console.error('Error details:', {
-      id,
-      updates,
-      error: error instanceof Error ? error.message : error
-    });
+    console.error('Failed to update user profile:', error);
     throw error;
   }
 }
@@ -1135,4 +1138,504 @@ export async function updateTranslateWithNewLanguage({
       audioID: updatedAudioIDs
     }
   );
+}
+
+// ===============================
+// COURSE COLLECTION FUNCTIONS
+// ===============================
+
+/**
+ * Get user's course document by user ID and language
+ */
+export async function getUserCourseDocument(userId: string, language: string) {
+  try {
+    const result = await databases.listDocuments(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_COURSE_COLLECTION_ID,
+      [
+        Query.equal('uid', userId),
+        Query.equal('learn_lang', language)
+      ]
+    );
+    
+    if (result.documents.length > 0) {
+      return result.documents[0];
+    }
+    
+    // If no document exists, create one with empty arrays
+    const newDoc = await databases.createDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_COURSE_COLLECTION_ID,
+      ID.unique(),
+      {
+        uid: userId,
+        learn_lang: language,
+        level: 0,
+        mini_stories: [],
+        archived_stories: []
+      }
+    );
+    
+    return newDoc;
+  } catch (error) {
+    console.error('Failed to get/create user course document:', error);
+    throw error;
+  }
+}
+
+/**
+ * Add a story ID to user's mini_stories array
+ */
+export async function addStoryToUserCollection({
+  userId,
+  language,
+  storyId,
+  storyCreator
+}: {
+  userId: string;
+  language: string;
+  storyId: string;
+  storyCreator: string;
+}) {
+  try {
+    // Don't add if user is the creator
+    if (userId === storyCreator) {
+      console.log('Story creator clicked their own story - not adding to collection');
+      return;
+    }
+    
+    const courseDoc = await getUserCourseDocument(userId, language);
+    const existingStories = courseDoc.mini_stories || [];
+    
+    // Check if story is already in the collection
+    if (existingStories.includes(storyId)) {
+      console.log('Story already in user collection');
+      return;
+    }
+    
+    // Add story ID to the array
+    const updatedStories = [...existingStories, storyId];
+    
+    await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_COURSE_COLLECTION_ID,
+      courseDoc.$id,
+      {
+        mini_stories: updatedStories
+      }
+    );
+    
+    console.log(`✅ Added story ${storyId} to user's collection`);
+  } catch (error) {
+    console.error('Failed to add story to user collection:', error);
+    throw error;
+  }
+}
+
+/**
+ * Add a scene ID to user's roleplay array in central collection
+ */
+export async function addSceneToUserCollection({
+  userId,
+  sceneId,
+  sceneCreator
+}: {
+  userId: string;
+  sceneId: string;
+  sceneCreator: string;
+}) {
+  try {
+    // Don't add if user is the creator
+    if (userId === sceneCreator) {
+      console.log('Scene creator clicked their own scene - not adding to collection');
+      return;
+    }
+    
+    console.log('🔍 [CENTRAL COLLECTION] Attempting to add scene to user collection:', { userId, sceneId });
+    
+    // Try to get existing central document for user
+    let centralDoc;
+    try {
+      console.log('🔍 [CENTRAL COLLECTION] Checking if document exists for user:', userId);
+      centralDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_CENTRAL_COLLECTION_ID,
+        userId
+      );
+      console.log('✅ [CENTRAL COLLECTION] Found existing document:', centralDoc);
+    } catch (error: any) {
+      console.log('📝 [CENTRAL COLLECTION] Document not found, creating new one. Error:', error?.message);
+      
+      if (error?.code === 404 || error?.message?.includes('not found')) {
+        // Document doesn't exist, create it
+        console.log('🆕 [CENTRAL COLLECTION] Creating new document for user:', userId);
+        
+        try {
+          centralDoc = await databases.createDocument(
+            APPWRITE_USER_DATABASE_ID,
+            APPWRITE_CENTRAL_COLLECTION_ID,
+            userId,
+            {
+              id: userId,
+              roleplay: []
+            }
+          );
+          console.log('✅ [CENTRAL COLLECTION] Successfully created document:', centralDoc);
+        } catch (createError: any) {
+          console.error('❌ [CENTRAL COLLECTION] Failed to create document:', createError);
+          
+          // If creation failed due to document already existing, try to get it again
+          if (createError?.message?.includes('already exists') || createError?.code === 409) {
+            console.log('🔄 [CENTRAL COLLECTION] Document already exists, fetching it...');
+            centralDoc = await databases.getDocument(
+              APPWRITE_USER_DATABASE_ID,
+              APPWRITE_CENTRAL_COLLECTION_ID,
+              userId
+            );
+            console.log('✅ [CENTRAL COLLECTION] Retrieved existing document:', centralDoc);
+          } else {
+            throw createError;
+          }
+        }
+      } else {
+        throw error;
+      }
+    }
+    
+    const existingScenes = centralDoc.roleplay || [];
+    console.log('📋 [CENTRAL COLLECTION] Current scenes in collection:', existingScenes);
+    
+    // Check if scene is already in the collection
+    if (existingScenes.includes(sceneId)) {
+      console.log('⚠️ [CENTRAL COLLECTION] Scene already in user collection');
+      return;
+    }
+    
+    // Add scene ID to the array
+    const updatedScenes = [...existingScenes, sceneId];
+    console.log('📝 [CENTRAL COLLECTION] Updating with new scenes:', updatedScenes);
+    
+    try {
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_CENTRAL_COLLECTION_ID,
+        userId,
+        {
+          roleplay: updatedScenes
+        }
+      );
+      
+      console.log(`✅ [CENTRAL COLLECTION] Added scene ${sceneId} to user's central collection`);
+    } catch (updateError: any) {
+      console.error('❌ [CENTRAL COLLECTION] Failed to update document:', updateError);
+      console.error('Update details:', {
+        userId,
+        collectionId: APPWRITE_CENTRAL_COLLECTION_ID,
+        databaseId: APPWRITE_USER_DATABASE_ID,
+        updateData: { roleplay: updatedScenes }
+      });
+      throw updateError;
+    }
+  } catch (error) {
+    console.error('❌ [CENTRAL COLLECTION] Failed to add scene to user collection:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get user's clicked stories for a specific language
+ */
+export async function getUserClickedStories(userId: string, language: string): Promise<string[]> {
+  try {
+    const courseDoc = await getUserCourseDocument(userId, language);
+    return courseDoc.mini_stories || [];
+  } catch (error) {
+    console.error('Failed to get user clicked stories:', error);
+    return [];
+  }
+}
+
+/**
+ * Get user's clicked scenes from central collection
+ */
+export async function getUserClickedScenes(userId: string): Promise<string[]> {
+  try {
+    const centralDoc = await databases.getDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_CENTRAL_COLLECTION_ID,
+      userId
+    );
+    return centralDoc.roleplay || [];
+  } catch (error: any) {
+    if (error?.code === 404 || error?.message?.includes('not found')) {
+      // Document doesn't exist yet, return empty array
+      return [];
+    }
+    console.error('Failed to get user clicked scenes:', error);
+    return [];
+  }
+}
+
+/**
+ * Remove a story from user's mini_stories array (for stories they didn't create)
+ */
+export async function removeStoryFromUserCollection({
+  userId,
+  language,
+  storyId
+}: {
+  userId: string;
+  language: string;
+  storyId: string;
+}) {
+  try {
+    const courseDoc = await getUserCourseDocument(userId, language);
+    const existingStories = courseDoc.mini_stories || [];
+    
+    // Remove story ID from the array
+    const updatedStories = existingStories.filter((id: string) => id !== storyId);
+    
+    await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_COURSE_COLLECTION_ID,
+      courseDoc.$id,
+      {
+        mini_stories: updatedStories
+      }
+    );
+    
+    console.log(`✅ Removed story ${storyId} from user's collection`);
+  } catch (error) {
+    console.error('Failed to remove story from user collection:', error);
+    throw error;
+  }
+}
+
+/**
+ * Archive a story created by the user (adds to archived_stories with timestamp)
+ */
+export async function archiveUserStory({
+  userId,
+  language,
+  storyId
+}: {
+  userId: string;
+  language: string;
+  storyId: string;
+}) {
+  try {
+    const courseDoc = await getUserCourseDocument(userId, language);
+    const existingArchivedStories = courseDoc.archived_stories || [];
+    
+    // Create timestamp in UTC
+    const timestamp = new Date().toISOString();
+    const archivedEntry = `${storyId}:${timestamp}`;
+    
+    // Add to archived stories
+    const updatedArchivedStories = [...existingArchivedStories, archivedEntry];
+    
+    await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_COURSE_COLLECTION_ID,
+      courseDoc.$id,
+      {
+        archived_stories: updatedArchivedStories
+      }
+    );
+    
+    console.log(`✅ Archived story ${storyId} with timestamp ${timestamp}`);
+  } catch (error) {
+    console.error('Failed to archive user story:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update the privacy state of a story
+ */
+export async function updateStoryPrivacy({
+  storyId,
+  isPrivate
+}: {
+  storyId: string;
+  isPrivate: boolean;
+}) {
+  try {
+    await databases.updateDocument(
+      APPWRITE_RESOURCE_DATABASE_ID,
+      process.env.EXPO_PUBLIC_APPWRITE_STORY_COLLECTION_ID!,
+      storyId,
+      {
+        private: isPrivate
+      }
+    );
+    
+    console.log(`✅ Updated story ${storyId} privacy to ${isPrivate ? 'private' : 'public'}`);
+  } catch (error) {
+    console.error('Failed to update story privacy:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update the privacy state of a roleplay scenario
+ */
+export async function updateScenarioPrivacy({
+  scenarioId,
+  isPrivate
+}: {
+  scenarioId: string;
+  isPrivate: boolean;
+}) {
+  try {
+    await databases.updateDocument(
+      APPWRITE_RESOURCE_DATABASE_ID,
+      process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID!,
+      scenarioId,
+      {
+        private: isPrivate
+      }
+    );
+    
+    console.log(`✅ Updated scenario ${scenarioId} privacy to ${isPrivate ? 'private' : 'public'}`);
+  } catch (error) {
+    console.error('Failed to update scenario privacy:', error);
+    throw error;
+  }
+}
+
+/**
+ * Archive a scenario created by the user (adds to archived_roleplay with timestamp in central collection)
+ */
+export async function archiveUserScenario({
+  userId,
+  scenarioId
+}: {
+  userId: string;
+  scenarioId: string;
+}) {
+  try {
+    // Try to get existing central document for user
+    let centralDoc;
+    try {
+      centralDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_CENTRAL_COLLECTION_ID,
+        userId
+      );
+    } catch (error: any) {
+      if (error?.code === 404 || error?.message?.includes('not found')) {
+        // Document doesn't exist, create one
+        centralDoc = await databases.createDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_CENTRAL_COLLECTION_ID,
+          userId,
+          {
+            id: userId,
+            roleplay: [],
+            archived_roleplay: []
+          }
+        );
+      } else {
+        throw error;
+      }
+    }
+    
+    const existingArchivedScenarios = centralDoc.archived_roleplay || [];
+    
+    // Create timestamp in UTC
+    const timestamp = new Date().toISOString();
+    const archivedEntry = `${scenarioId}:${timestamp}`;
+    
+    // Add to archived scenarios
+    const updatedArchivedScenarios = [...existingArchivedScenarios, archivedEntry];
+    
+    await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_CENTRAL_COLLECTION_ID,
+      centralDoc.$id,
+      {
+        archived_roleplay: updatedArchivedScenarios
+      }
+    );
+    
+    console.log(`✅ Archived scenario ${scenarioId} with timestamp ${timestamp}`);
+  } catch (error) {
+    console.error('Failed to archive user scenario:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get user's archived scenarios from central collection
+ */
+export async function getUserArchivedScenarios(userId: string): Promise<string[]> {
+  try {
+    const centralDoc = await databases.getDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_CENTRAL_COLLECTION_ID,
+      userId
+    );
+    const archivedScenarios = centralDoc.archived_roleplay || [];
+    
+    // Extract scenario IDs (format: "scenarioID:timestamp")
+    return archivedScenarios.map((entry: string) => entry.split(':')[0]);
+  } catch (error: any) {
+    if (error?.code === 404 || error?.message?.includes('not found')) {
+      // Document doesn't exist yet, return empty array
+      return [];
+    }
+    console.error('Failed to get user archived scenarios:', error);
+    return [];
+  }
+}
+
+/**
+ * Remove a scenario from the user's collection (for non-creator scenarios)
+ */
+export async function removeScenarioFromUserCollection({
+  userId,
+  scenarioId
+}: {
+  userId: string;
+  scenarioId: string;
+}) {
+  try {
+    // Try to get existing central document for user
+    let centralDoc;
+    try {
+      centralDoc = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_CENTRAL_COLLECTION_ID,
+        userId
+      );
+    } catch (error: any) {
+      if (error?.code === 404 || error?.message?.includes('not found')) {
+        // Document doesn't exist, nothing to remove
+        console.log('No central document found for user, nothing to remove');
+        return;
+      } else {
+        throw error;
+      }
+    }
+    
+    const existingScenarios = centralDoc.roleplay || [];
+    
+    // Remove the scenario from the array
+    const updatedScenarios = existingScenarios.filter((id: string) => id !== scenarioId);
+    
+    await databases.updateDocument(
+      APPWRITE_USER_DATABASE_ID,
+      APPWRITE_CENTRAL_COLLECTION_ID,
+      centralDoc.$id,
+      {
+        roleplay: updatedScenarios
+      }
+    );
+    
+    console.log(`✅ Removed scenario ${scenarioId} from user collection`);
+  } catch (error) {
+    console.error('Failed to remove scenario from user collection:', error);
+    throw error;
+  }
 }

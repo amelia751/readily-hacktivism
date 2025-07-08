@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 
-import ConvAiDOMComponent from '@/components/ConvAI';
+import ConvAiDOMComponent from '@/components/TutorAI';
 
 export default function App() {
   return (

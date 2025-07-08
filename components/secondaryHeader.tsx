@@ -36,10 +36,6 @@ const SecondaryHeader: React.FC<SecondaryHeaderProps> = ({
             padding: 8,
             borderWidth: 1,
             borderColor: '#e5e7eb',
-            shadowColor: '#000',
-            shadowOpacity: 0.06,
-            shadowRadius: 4,
-            shadowOffset: { width: 0, height: 2 },
             alignItems: 'center',
             justifyContent: 'center',
           }}

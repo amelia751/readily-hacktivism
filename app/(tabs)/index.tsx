@@ -72,10 +72,10 @@ export default function HomeScreen() {
 
 
  return (
-   <SafeAreaView className="flex-1 bg-white">
+   <SafeAreaView className="flex-1 bg-white" edges={['top']}>
 
      <PrimaryHeader />
-     <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+     <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
        {/* Daily Lesson Card */}
        <View className="bg-indigo-600 px-5 pt-7 pb-8 mb-4">
          <Text className="text-white text-3xl font-bold mb-2">Daily Lesson</Text>

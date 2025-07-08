@@ -363,15 +363,36 @@ export const generatePersonalizedDrills = async (
       return [];
     }
 
+    // Shuffle the prioritized tokens to avoid predictable order
+    const shuffledTokens = [...prioritizedTokens].sort(() => 0.5 - Math.random());
+    console.log(`🔀 [DRILL GENERATION] Shuffled ${shuffledTokens.length} tokens for variety`);
+
     const drills: PersonalizedDrill[] = [];
     const drillTypes: Array<'listening' | 'translation' | 'fillBlank' | 'sentenceBuilder'> = [
       'listening', 'translation', 'fillBlank', 'sentenceBuilder'
     ];
 
-    // Generate individual drills
-    for (let i = 0; i < Math.min(drillCount - 1, prioritizedTokens.length); i++) {
-      const token = prioritizedTokens[i];
-      const drillType = drillTypes[i % drillTypes.length];
+    // Create a shuffled pool of drill types for balanced variety
+    const createShuffledDrillPool = (count: number): string[] => {
+      const pool: string[] = [];
+      const typesPerCycle = drillTypes.length;
+      
+      // Fill pool with complete cycles of all drill types
+      for (let cycle = 0; cycle < Math.ceil(count / typesPerCycle); cycle++) {
+        const shuffledTypes = [...drillTypes].sort(() => 0.5 - Math.random());
+        pool.push(...shuffledTypes);
+      }
+      
+      // Shuffle the entire pool and trim to exact count needed
+      return pool.sort(() => 0.5 - Math.random()).slice(0, count);
+    };
+
+    // Generate individual drills with smart randomized distribution
+    const drillPool = createShuffledDrillPool(Math.min(drillCount - 1, shuffledTokens.length));
+    
+    for (let i = 0; i < Math.min(drillCount - 1, shuffledTokens.length); i++) {
+      const token = shuffledTokens[i];
+      const drillType = drillPool[i] as 'listening' | 'translation' | 'fillBlank' | 'sentenceBuilder';
       
       let drill: PersonalizedDrill | null = null;
       
@@ -396,9 +417,9 @@ export const generatePersonalizedDrills = async (
     }
 
     // Add one matching drill if we have enough tokens
-    if (prioritizedTokens.length >= 4) {
+    if (shuffledTokens.length >= 4) {
       const matchingDrill = await generateMatchingDrill(
-        prioritizedTokens.slice(0, 4), 
+        shuffledTokens.slice(0, 4), 
         userId, 
         languageCode, 
         instructLanguage

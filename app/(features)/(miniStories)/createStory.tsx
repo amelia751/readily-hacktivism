@@ -263,9 +263,12 @@ const CreateStory = () => {
             .catch(err => ({ type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` }));
         });
 
+        // Skip audio generation for B2+ levels (level 3 and above)
+        const shouldGenerateAudio = level < 3; // A1=0, A2=1, B1=2, B2=3, C1=4, C2=5
+        
         const [results, audio, translatedDescription, translatedName] = await Promise.all([
           Promise.all(sentencePromises),
-          generateStoryAudio(parsed.story, currentLearn).catch(() => null),
+          shouldGenerateAudio ? generateStoryAudio(parsed.story, currentLearn).catch(() => null) : Promise.resolve(null),
           descriptionPromise,
           namePromise,
         ]);
@@ -279,7 +282,12 @@ const CreateStory = () => {
             level: level,
           };
           
-          if (audio && audio.audioID) docData.audioID = audio.audioID;
+          // Set audioID based on level and audio generation result
+          if (shouldGenerateAudio && audio && audio.audioID) {
+            docData.audioID = audio.audioID;
+          } else {
+            docData.audioID = "unavailable"; // Set to unavailable for B2+ levels or failed audio generation
+          }
           if (userId) docData.creator = userId;
           if (audio && audio.voiceName) docData.voice = audio.voiceName;
           if (currentLearn) docData.language = currentLearn;
@@ -308,10 +316,8 @@ const CreateStory = () => {
   if (loading) {
     return <LoadingStory 
       currentStage="preparing"
-      onStageComplete={(stage) => {
-        if (stage === 'complete') {
-          // This will be handled by the redirect in generateStoryConfirmed
-        }
+      onStageComplete={() => {
+        // This will be handled by the redirect in generateStoryConfirmed
       }} 
     />;
   }
@@ -342,30 +348,51 @@ const CreateStory = () => {
               <Text className="text-2xl font-bold text-center mb-2">What kind of stories do you need help creating?</Text>
               <Text className="text-lg font-bold mt-4 mb-1">Level</Text>
               <Text className="text-gray-500 mb-2">Choose the difficult level of the story.</Text>
+              
               <TouchableOpacity
                 className="border border-gray-300 rounded-lg px-4 py-3 flex-row items-center justify-between mb-2 bg-white"
-                onPress={() => setShowLevelDropdown(v => !v)}
+                onPress={() => setShowLevelDropdown(!showLevelDropdown)}
                 activeOpacity={0.8}
               >
                 <Text className="text-base">{LEVELS[level]}</Text>
                 <Ionicons name={showLevelDropdown ? 'chevron-up' : 'chevron-down'} size={20} color="#888" />
               </TouchableOpacity>
+
+              {/* Dropdown options */}
               {showLevelDropdown && (
-                <View className="border border-gray-200 rounded-lg bg-white mb-2">
+                <View className="border border-gray-200 rounded-lg bg-white mb-2 shadow-sm">
                   {LEVELS.map((lvl, idx) => (
                     <TouchableOpacity
                       key={lvl}
-                      className={`px-4 py-2 ${level === idx ? 'bg-indigo-50' : ''}`}
+                      className={`px-4 py-3 flex-row items-center justify-between ${
+                        idx !== LEVELS.length - 1 ? 'border-b border-gray-100' : ''
+                      } ${level === idx ? 'bg-indigo-50' : ''}`}
                       onPress={() => {
                         setLevel(idx);
                         setShowLevelDropdown(false);
                       }}
+                      activeOpacity={0.7}
                     >
-                      <Text className="text-base">{lvl}</Text>
+                      <Text className={`text-base ${level === idx ? 'text-indigo-600 font-medium' : 'text-gray-700'}`}>
+                        {lvl}
+                      </Text>
+                      {level === idx && (
+                        <Ionicons name="checkmark" size={20} color="#4f46e5" />
+                      )}
                     </TouchableOpacity>
                   ))}
                 </View>
               )}
+
+              {/* Note about audio availability for B2+ levels */}
+              {level >= 3 && (
+                <View className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-2">
+                  <Text className="text-sm text-amber-800">
+                    📢 Story audio is not available for B2 and higher levels.
+                  </Text>
+                </View>
+              )}
+
               <Text className="text-lg font-bold mt-4 mb-1">Privacy</Text>
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-base font-medium text-gray-500">{privacy ? 'Private' : 'Public'}</Text>

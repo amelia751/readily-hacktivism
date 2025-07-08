@@ -15,17 +15,13 @@ export default function PracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      {/* Header */}
+      {/* Header - matching Chat With Anyone style */}
       <View className="pt-4 pb-3 bg-white border-b border-gray-200">
-        <View className="flex-row items-center justify-between px-4 pb-2">
+        <View className="flex-row items-center justify-between px-4 mb-2">
           <View className="flex-1">
-            <Text className="text-lg font-semibold text-[#393B3C]" style={{ fontFamily: 'Inter-SemiBold' }}>
-              Practice
-            </Text>
-            <Text className="text-sm text-gray-500 mt-0.5" style={{ fontFamily: 'Inter-Regular' }}>
-              Choose your practice method
-            </Text>
-      </View>
+            <Text className="text-[18px] font-semibold text-[#393B3C]">Practice</Text>
+            <Text className="text-sm text-gray-500 mt-1">Choose your practice method</Text>
+          </View>
           <View className={Platform.OS === 'android' ? 'mr-3' : 'mr-1'}>
             <CourseToggle />
           </View>
@@ -38,12 +34,12 @@ export default function PracticeScreen() {
         <View className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
           <View className="flex-row items-start p-5 gap-4">
             <View className="w-15 h-15 bg-slate-50 rounded-xl items-center justify-center border border-slate-200">
-        <Image 
+              <Image 
                 source={require('@/assets/images/organized-learning.png')} 
                 className="w-9 h-9" 
                 resizeMode="contain" 
-        />
-        </View>
+              />
+            </View>
             <View className="flex-1">
               <Text className="text-xl font-bold text-gray-900 mb-1.5" style={{ fontFamily: 'Inter-Bold' }}>
                 Custom Drills
@@ -51,15 +47,15 @@ export default function PracticeScreen() {
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
                 Practice words you're actively learning with personalized exercises
               </Text>
-        </View>
-      </View>
+            </View>
+          </View>
 
           <View className="flex-row items-center justify-between px-5 pb-5 pt-3 border-t border-gray-100">
             <View className="bg-amber-100 rounded-lg px-3 py-1.5 border border-amber-200">
               <Text className="text-xs font-semibold text-amber-800" style={{ fontFamily: 'Inter-SemiBold' }}>
                 +20 XP
               </Text>
-        </View>
+            </View>
             <TouchableOpacity
               className="bg-indigo-600 rounded-xl px-5 py-3 shadow-sm"
               onPress={navigateToDrills}
@@ -87,16 +83,16 @@ export default function PracticeScreen() {
                 className="w-9 h-9" 
                 resizeMode="contain" 
               />
-      </View>
+            </View>
             <View className="flex-1">
               <Text className="text-xl font-bold text-gray-900 mb-1.5" style={{ fontFamily: 'Inter-Bold' }}>
                 Flashcards
               </Text>
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
                 Review vocabulary with interactive flashcards to reinforce memory
-                </Text>
+              </Text>
             </View>
-              </View>
+          </View>
               
           <View className="flex-row items-center justify-between px-5 pb-5 pt-3 border-t border-gray-100">
             <View className="bg-indigo-100 rounded-lg px-3 py-1.5 border border-indigo-200">
@@ -104,7 +100,7 @@ export default function PracticeScreen() {
                 Review Mode
               </Text>
             </View>
-          <TouchableOpacity
+            <TouchableOpacity
               className="bg-white rounded-xl px-5 py-3 border-2 border-indigo-600 shadow-sm"
               onPress={navigateToFlashcard}
               style={{
@@ -118,7 +114,7 @@ export default function PracticeScreen() {
               <Text className="text-sm font-semibold text-indigo-600" style={{ fontFamily: 'Inter-SemiBold' }}>
                 Start Review
               </Text>
-          </TouchableOpacity>
+            </TouchableOpacity>
           </View>
         </View>
       </View>

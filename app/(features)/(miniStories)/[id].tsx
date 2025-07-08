@@ -14,7 +14,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Image, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Image, LayoutAnimation, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const { height } = Dimensions.get('window');
 
@@ -189,6 +189,16 @@ const ReadStory = () => {
   const [readingStartTime, setReadingStartTime] = useState<number | null>(null);
   const [totalReadingTime, setTotalReadingTime] = useState(0);
 
+  // Add translation animation with better timing and scale
+  const translationOpacity = useRef(new Animated.Value(showTranslation ? 1 : 0)).current;
+  const translationScale = useRef(new Animated.Value(showTranslation ? 1 : 0.95)).current;
+
+  // Sync translation opacity with showTranslation state
+  useEffect(() => {
+    translationOpacity.setValue(showTranslation ? 1 : 0);
+    translationScale.setValue(showTranslation ? 1 : 0.95);
+  }, [showTranslation, translationOpacity, translationScale]);
+
   // Helper function to determine font size based on language
   const getStoryFontSizes = (language: string) => {
     // Languages with shorter tokens (keep current size)
@@ -318,7 +328,7 @@ const ReadStory = () => {
   };
 
   const handleStoryAudioPlay = async () => {
-    if (!story?.audioID) {
+    if (!story?.audioID || story.audioID === "unavailable") {
       setStoryAudioError('No audio available for this story');
       return;
     }
@@ -660,7 +670,12 @@ const ReadStory = () => {
         
         // Handle audio
         let audioUriVal = null, audioLabelVal = null, audioNameVal = null;
-        if (storyDoc.audioID && storyDoc.voice && storyDoc.language) {
+        
+        // Check if audio is unavailable for B2+ levels or if audioID is explicitly set to unavailable
+        const isB2OrHigher = storyDoc.level >= 3; // B2=3, C1=4, C2=5
+        const isAudioUnavailable = storyDoc.audioID === "unavailable";
+        
+        if (storyDoc.audioID && storyDoc.audioID !== "unavailable" && storyDoc.voice && storyDoc.language) {
           try {
             const { audioUri } = await retrieveStoryAudio(storyDoc.audioID);
             audioUriVal = audioUri;
@@ -669,7 +684,8 @@ const ReadStory = () => {
           } catch (err) {
             console.error('Failed to retrieve existing audio:', err);
           }
-        } else if (storyDoc.story && storyDoc.language) {
+        } else if (!isAudioUnavailable && !isB2OrHigher && storyDoc.story && storyDoc.language) {
+          // Only generate audio for A1, A2, B1 levels (0, 1, 2) and when not explicitly unavailable
           try {
             const audio = await generateStoryAudio(storyDoc.story, storyDoc.language);
             audioUriVal = audio.audioUri;
@@ -679,6 +695,8 @@ const ReadStory = () => {
             updatedFields.voice = audio.voiceLabel;
           } catch (err) {
             console.error('Failed to generate story audio:', err);
+            // Set audioID to unavailable if generation fails
+            updatedFields.audioID = "unavailable";
           }
         }
         
@@ -979,6 +997,64 @@ const ReadStory = () => {
     </Modal>
   );
 
+  // Enhanced translation toggle with smoother animation
+  const toggleTranslationWithAnimation = () => {
+    // Configure layout animation for smooth content changes
+    LayoutAnimation.configureNext({
+      duration: 400,
+      create: {
+        type: LayoutAnimation.Types.easeInEaseOut,
+        property: LayoutAnimation.Properties.opacity,
+      },
+      update: {
+        type: LayoutAnimation.Types.easeInEaseOut,
+        property: LayoutAnimation.Properties.opacity,
+      },
+      delete: {
+        type: LayoutAnimation.Types.easeInEaseOut,
+        property: LayoutAnimation.Properties.opacity,
+      },
+    });
+
+    const newShowTranslation = !showTranslation;
+    
+    if (newShowTranslation) {
+      // Show translation with smooth fade in and scale
+      toggleTranslation();
+      translationOpacity.setValue(0);
+      translationScale.setValue(0.95);
+      
+      Animated.parallel([
+        Animated.timing(translationOpacity, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translationScale, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        })
+      ]).start();
+    } else {
+      // Hide translation with smooth fade out and scale
+      Animated.parallel([
+        Animated.timing(translationOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(translationScale, {
+          toValue: 0.95,
+          duration: 300,
+          useNativeDriver: true,
+        })
+      ]).start(() => {
+        toggleTranslation();
+      });
+    }
+  };
+
   if (loading || !story) {
     return (
       <View style={styles.loadingContainer}>
@@ -1064,13 +1140,25 @@ const ReadStory = () => {
             <View className="bg-indigo-600 rounded-md px-2 py-0.5 mr-2">
               <Text className="text-white font-bold text-base">{(LEVELS[Number(story.level)] || 'A1').slice(0, 2)}</Text>
             </View>
-            <Text className={`font-bold text-gray-800 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).nameClass}`}>
+            <Animated.Text 
+              className={`font-bold text-gray-800 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).nameClass}`}
+              style={{ 
+                opacity: showTranslation ? translationOpacity : 1,
+                transform: [{ scale: showTranslation ? translationScale : 1 }]
+              }}
+            >
               {removeTrailingPunctuation(showTranslation && translatedName ? translatedName : (story.name || 'Untitled'))}
-            </Text>
+            </Animated.Text>
           </View>
-          <Text className={`text-gray-500 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).descriptionClass}`}>
+          <Animated.Text 
+            className={`text-gray-500 ${getStoryFontSizes(showTranslation ? current_instruct : (story.language || current_instruct)).descriptionClass}`}
+            style={{ 
+              opacity: showTranslation ? translationOpacity : 1,
+              transform: [{ scale: showTranslation ? translationScale : 1 }]
+            }}
+          >
             {showTranslation && translatedDescription ? translatedDescription : story.description}
-          </Text>
+          </Animated.Text>
         </View>
       </View>
 
@@ -1079,7 +1167,7 @@ const ReadStory = () => {
         <View className="flex-row items-center gap-3">
           <Text className="text-sm text-gray-900 font-medium">Translation</Text>
           <TouchableOpacity
-            onPress={toggleTranslation}
+            onPress={toggleTranslationWithAnimation}
             style={{
               width: 44,
               height: 24,
@@ -1107,48 +1195,50 @@ const ReadStory = () => {
           </TouchableOpacity>
         </View>
         <View className="flex-row items-center gap-2">
-          <TouchableOpacity 
-            style={[
-              { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' },
-              (showAudioPlayer || storyAudioStatus?.playing) && { backgroundColor: '#ede9fe', borderColor: '#4f46e5' },
-            ]}
-            onPress={async () => {
-              if (!story?.audioID) {
-                setStoryAudioError('No audio available for this story');
-                return;
-              }
-
-              // If audio player is not shown, show it and load/play audio
-              if (!showAudioPlayer) {
-                setShowAudioPlayer(true);
-                Animated.timing(audioPlayerAnim, {
-                  toValue: 1,
-                  duration: 300,
-                  useNativeDriver: false,
-                }).start();
-
-                // If we don't have audio URI yet, load it
-                if (!storyAudioUri) {
-                  await handleStoryAudioPlay();
-                } else {
-                  // If we have audio URI, just play it
-                  await storyPlayer.play();
+          {/* Only show audio button if audioID is available (not "unavailable" or missing) */}
+          {story?.audioID && story.audioID !== "unavailable" && (
+            <TouchableOpacity 
+              style={[
+                { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' },
+                (showAudioPlayer || storyAudioStatus?.playing) && { backgroundColor: '#ede9fe', borderColor: '#4f46e5' },
+              ]}
+              onPress={async () => {
+                if (!story?.audioID || story.audioID === "unavailable") {
+                  setStoryAudioError('No audio available for this story');
+                  return;
                 }
-              } else {
-                // If audio player is shown, toggle play/pause
-                if (storyAudioStatus?.playing) {
-                  await storyPlayer.pause();
-                } else {
-                  if (storyAudioUri) {
-                    await storyPlayer.play();
-                  } else {
+
+                // If audio player is not shown, show it and load/play audio
+                if (!showAudioPlayer) {
+                  setShowAudioPlayer(true);
+                  Animated.timing(audioPlayerAnim, {
+                    toValue: 1,
+                    duration: 300,
+                    useNativeDriver: false,
+                  }).start();
+
+                  // If we don't have audio URI yet, load it
+                  if (!storyAudioUri) {
                     await handleStoryAudioPlay();
+                  } else {
+                    // If we have audio URI, just play it
+                    await storyPlayer.play();
+                  }
+                } else {
+                  // If audio player is shown, toggle play/pause
+                  if (storyAudioStatus?.playing) {
+                    await storyPlayer.pause();
+                  } else {
+                    if (storyAudioUri) {
+                      await storyPlayer.play();
+                    } else {
+                      await handleStoryAudioPlay();
+                    }
                   }
                 }
-              }
-            }}
-            disabled={storyAudioLoading}
-          >
+              }}
+              disabled={storyAudioLoading}
+            >
             {storyAudioLoading ? (
               <ActivityIndicator size={16} color="#4f46e5" />
             ) : (
@@ -1163,6 +1253,7 @@ const ReadStory = () => {
               />
             )}
           </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[
               { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' },
@@ -1220,7 +1311,16 @@ const ReadStory = () => {
                 if (!translation) return null;
                 
                 return (
-                  <View key={`translation-${item.sentenceIdx}`} style={{ width: '100%', marginTop: 4, marginBottom: fontSize * 0.5 }}>
+                  <Animated.View 
+                    key={`translation-${item.sentenceIdx}`} 
+                    style={{ 
+                      width: '100%', 
+                      marginTop: 4, 
+                      marginBottom: fontSize * 0.5,
+                      opacity: translationOpacity,
+                      transform: [{ scale: translationScale }]
+                    }}
+                  >
                     <Text
                       style={{
                         fontSize: 14,
@@ -1233,24 +1333,25 @@ const ReadStory = () => {
                     >
                       {translation}
                     </Text>
-                  </View>
+                  </Animated.View>
                 );
               };
 
               if (PUNCTUATION_SET.has(item.token)) {
                 return (
                   <React.Fragment key={`fragment-${item.key}`}>
-                    <Text
-                      key={item.key}
-                      style={{
-                        fontSize,
-                        fontFamily: fontFamily === 'System' ? undefined : fontFamily,
-                        lineHeight: fontSize * lineSpacing,
-                        color: '#222'
-                      }}
-                    >
-                      {item.token}
-                    </Text>
+                    <SmartToken
+                      token={item.token}
+                      userId={userId}
+                      languageCode={current_learn}
+                      onTokenClick={handleTokenClickCallback}
+                      fontSize={fontSize}
+                      fontFamily={fontFamily}
+                      textStyle={{ lineHeight: fontSize * lineSpacing }}
+                      index={idx}
+                      tokens={pageTokens.map(t => t.token)}
+                      preventOrphanPunctuation={true}
+                    />
                     {renderTranslation()}
                   </React.Fragment>
                 );
@@ -1259,30 +1360,18 @@ const ReadStory = () => {
               // Replace SmartDictionary with SmartToken
               return (
                 <React.Fragment key={`fragment-${item.key}`}>
-                  <View key={item.key} style={{ marginVertical: fontSize * (lineSpacing - 1) / 2 }}>
-                    {userId ? (
-                      <SmartToken 
-                        token={item.token}
-                        userId={userId}
-                        languageCode={current_learn}
-                        onTokenClick={handleTokenClickCallback}
-                        fontSize={fontSize}
-                        fontFamily={fontFamily}
-                        textStyle={{ lineHeight: fontSize * lineSpacing }}
-                      />
-                    ) : (
-                      <Text
-                        style={{
-                          fontSize,
-                          fontFamily: fontFamily === 'System' ? undefined : fontFamily,
-                          lineHeight: fontSize * lineSpacing,
-                          color: '#222'
-                        }}
-                      >
-                        {item.token}
-                      </Text>
-                    )}
-                  </View>
+                  <SmartToken
+                    token={item.token}
+                    userId={userId}
+                    languageCode={current_learn}
+                    onTokenClick={handleTokenClickCallback}
+                    fontSize={fontSize}
+                    fontFamily={fontFamily}
+                    textStyle={{ lineHeight: fontSize * lineSpacing }}
+                    index={idx}
+                    tokens={pageTokens.map(t => t.token)}
+                    preventOrphanPunctuation={true}
+                  />
                   {renderTranslation()}
                 </React.Fragment>
               );
@@ -1295,18 +1384,18 @@ const ReadStory = () => {
       <View className={`flex-row items-center justify-center mb-2 mt-1`} 
             style={{ paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <TouchableOpacity
-          className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 mr-6"
+          className={`p-2 bg-gray-100 rounded-lg mr-6 ${page === 0 ? 'opacity-50' : ''}`}
           disabled={page === 0}
           onPress={() => setPage(p => Math.max(0, p - 1))}
         >
-          <Ionicons name="chevron-back" size={20} color={page === 0 ? '#eee' : '#bbb'} style={{ marginRight: 4 }} />
-          <Text className={`text-base font-semibold ${page === 0 ? 'text-gray-300' : 'text-gray-400'}`}>Previous</Text>
+          <Ionicons name="chevron-back" size={20} color={page === 0 ? "#9ca3af" : "#4f46e5"} />
         </TouchableOpacity>
         <Text className="text-base text-gray-700 font-medium mx-2">
           Page {page + 1} of {totalPages}
         </Text>
         <TouchableOpacity
-          className="flex-row items-center border border-gray-200 rounded-xl px-4 py-1.5 ml-6"
+          className={`p-2 bg-gray-100 rounded-lg ml-6 ${page === totalPages - 1 ? 'opacity-50' : ''}`}
+          disabled={page === totalPages - 1}
           onPress={() => {
             if (page === totalPages - 1) {
               // On last page, navigate back or show completion
@@ -1316,21 +1405,7 @@ const ReadStory = () => {
             }
           }}
         >
-          {page === totalPages - 1 ? (
-            <>
-              <Text className="text-base font-semibold text-indigo-600 mr-1">Finish</Text>
-              <Image
-                source={require('@/assets/icons/finish.png')}
-                style={{ width: 20, height: 20, tintColor: '#6366f1' }}
-                resizeMode="contain"
-              />
-            </>
-          ) : (
-            <>
-              <Text className="text-base font-semibold text-indigo-600 mr-1">Next</Text>
-              <Ionicons name="chevron-forward" size={20} color="#6366f1" />
-            </>
-          )}
+          <Ionicons name="chevron-forward" size={20} color={page === totalPages - 1 ? "#9ca3af" : "#4f46e5"} />
         </TouchableOpacity>
       </View>
 
@@ -1510,7 +1585,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   storyContentWithAudio: {
-    marginBottom: 200,
+    marginBottom: 160,
   },
   storyTextContainer: {
     paddingVertical: 20,
@@ -1536,8 +1611,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#e5e7eb',
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    paddingBottom: Platform.OS === 'android' ? 64 : 40,
+    paddingVertical: 12,
+    paddingBottom: Platform.OS === 'android' ? 48 : 32,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,

@@ -18,12 +18,16 @@ export const useDictionaryStore = create<DictionaryStore>((set, get) => ({
   setDefinitions: (defs) => {
     const newDefs: Record<string, any> = { ...get().definitions };
     defs.forEach(({ language, term, definition }) => {
-      newDefs[`${language}:${term}`] = definition;
+      // Normalize term to lowercase for consistent storage
+      const normalizedTerm = term.toLowerCase().trim();
+      newDefs[`${language}:${normalizedTerm}`] = definition;
     });
     set({ definitions: newDefs });
   },
   getDefinition: (language, term) => {
-    return get().definitions[`${language}:${term}`];
+    // Normalize term to lowercase for consistent lookup
+    const normalizedTerm = term.toLowerCase().trim();
+    return get().definitions[`${language}:${normalizedTerm}`];
   },
   clearDefinitions: () => set({ definitions: {} }),
 })); 

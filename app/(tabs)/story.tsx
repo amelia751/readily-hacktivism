@@ -1,7 +1,7 @@
 import CustomAlert from '@/components/ui/CustomAlert';
 import { databases, getCurrentUser, getValidJwt, ID } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
-import { Search, Sparkles } from 'lucide-react-native';
+import { Search, Sparkles, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -379,6 +379,15 @@ const CommonStories = () => {
             onChangeText={setSearchQuery}
             placeholderTextColor="#9CA3AF"
           />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity 
+              onPress={() => setSearchQuery('')}
+              className="ml-2 p-1"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <X size={16} color="#6B7280" strokeWidth={2} />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Level Filter */}

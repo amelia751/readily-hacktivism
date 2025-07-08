@@ -129,9 +129,10 @@ export default function ChatBubble({ message, onWordPress, onAudioPress, isPlayi
             onTokenClick={handleTokenClickCallback}
             tokenizeFunction={customTokenizer}
             fontSize={16}
-                    fontFamily="Inter-Regular"
+            fontFamily="Inter-Regular"
             textStyle={{ lineHeight: 16 * 1.35, color: '#111827' }}
             containerStyle={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}
+            preventOrphanPunctuation={true}
           />
               );
             } else {

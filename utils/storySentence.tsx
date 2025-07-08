@@ -1,8 +1,8 @@
 import {
-  arrayToTranslations,
-  fetchWithJwt,
-  getStorySentenceEntry,
-  saveStorySentenceToAppwrite,
+    arrayToTranslations,
+    fetchWithJwt,
+    getStorySentenceEntry,
+    saveStorySentenceToAppwrite,
 } from '@/lib/appwrite';
 
 const GEMINI_FUNCTION_URL = "https://readily-geminiai.deno.dev";
@@ -52,7 +52,7 @@ You are an expert multilingual language assistant.
 Given the following sentence in the language ${language}, do the following:
 1. Tokenize the sentence into the most natural language units (tokens), output as an array of strings, e.g. for Chinese: ["我", "每天", "吃", "一个", "苹果", "。"]
 2. Translate the sentence into ALL of these languages, as natural as possible:
-  en, zh-CN, hi, es, fr, ar, bn, pt, ru, ur, id, de, ja, mr, te, tr, ta, vi, th, it
+  ar, bn, zh-CN, zh-TW, cs, da, nl, en, et, fil, fi, fr, de, el, gu, he, hi, hu, id, it, ja, kn, ko, lv, lt, ms, ml, mr, no, pl, pt, ro, ru, sk, sl, es, sv, ta, te, th, tr, uk, ur, vi
 
 Return your result as a JSON object in this structure (replace all values with real content):
 
@@ -61,26 +61,50 @@ Return your result as a JSON object in this structure (replace all values with r
  "language": "LANGUAGE_CODE",
  "tokens": ["TOKEN1", "TOKEN2", "..."],
  "translations": {
-   "en": "English translation.",
-   "zh-CN": "Chinese translation.",
-   "hi": "Hindi translation.",
-   "es": "Spanish translation.",
-   "fr": "French translation.",
    "ar": "Arabic translation.",
    "bn": "Bengali translation.",
-   "pt": "Portuguese translation.",
-   "ru": "Russian translation.",
-   "ur": "Urdu translation.",
-   "id": "Indonesian translation.",
+   "zh-CN": "Chinese (Simplified) translation.",
+   "zh-TW": "Chinese (Traditional) translation.",
+   "cs": "Czech translation.",
+   "da": "Danish translation.",
+   "nl": "Dutch translation.",
+   "en": "English translation.",
+   "et": "Estonian translation.",
+   "fil": "Filipino translation.",
+   "fi": "Finnish translation.",
+   "fr": "French translation.",
    "de": "German translation.",
+   "el": "Greek translation.",
+   "gu": "Gujarati translation.",
+   "he": "Hebrew translation.",
+   "hi": "Hindi translation.",
+   "hu": "Hungarian translation.",
+   "id": "Indonesian translation.",
+   "it": "Italian translation.",
    "ja": "Japanese translation.",
+   "kn": "Kannada translation.",
+   "ko": "Korean translation.",
+   "lv": "Latvian translation.",
+   "lt": "Lithuanian translation.",
+   "ms": "Malay translation.",
+   "ml": "Malayalam translation.",
    "mr": "Marathi translation.",
-   "te": "Telugu translation.",
-   "tr": "Turkish translation.",
+   "no": "Norwegian translation.",
+   "pl": "Polish translation.",
+   "pt": "Portuguese translation.",
+   "ro": "Romanian translation.",
+   "ru": "Russian translation.",
+   "sk": "Slovak translation.",
+   "sl": "Slovenian translation.",
+   "es": "Spanish translation.",
+   "sv": "Swedish translation.",
    "ta": "Tamil translation.",
-   "vi": "Vietnamese translation.",
+   "te": "Telugu translation.",
    "th": "Thai translation.",
-   "it": "Italian translation."
+   "tr": "Turkish translation.",
+   "uk": "Ukrainian translation.",
+   "ur": "Urdu translation.",
+   "vi": "Vietnamese translation."
  }
 }
 
