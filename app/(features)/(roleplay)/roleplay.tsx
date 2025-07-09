@@ -1,3 +1,4 @@
+import ContinueOrStartOverSheet from '@/components/ContinueOrStartOverSheet';
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
@@ -419,6 +420,8 @@ const Roleplay = () => {
   const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
   const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
   const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
+  const [continueSheetVisible, setContinueSheetVisible] = useState(false);
+  const [pendingScenario, setPendingScenario] = useState<any>(null);
   
   // Monitor audio status to reset playing state when audio finishes
   useEffect(() => {
@@ -997,25 +1000,50 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     });
   };
 
-  // Handle scenario click - track if from explore tab
   const handleScenarioClick = async (scenario: any) => {
-    // Add the scenario to the user's clicked scenarios
-    try {
-      await addSceneToUserCollection({ 
-        userId, 
-        sceneId: scenario.$id, 
-        sceneCreator: scenario.creator 
+    setPendingScenario(scenario);
+    setContinueSheetVisible(true);
+  };
+
+  const handleContinue = async () => {
+    setContinueSheetVisible(false);
+    if (pendingScenario) {
+      try {
+        await addSceneToUserCollection({ 
+          userId, 
+          sceneId: pendingScenario.$id, 
+          sceneCreator: pendingScenario.creator 
+        });
+      } catch (error) {
+        // Optionally handle error
+      }
+      router.push({
+        pathname: '/(features)/(roleplay)/[chatID]',
+        params: { chatID: pendingScenario.$id }
       });
-      console.log('✅ Scenario added to user collection');
-    } catch (error) {
-      console.error('Failed to add scenario to user collection:', error);
+      setPendingScenario(null);
     }
-    
-    // Navigate to the scenario
-    router.push({
-      pathname: '/(features)/(roleplay)/[chatID]',
-      params: { chatID: scenario.$id }
-    });
+  };
+
+  const handleStartOver = async () => {
+    // After deletion is handled in the sheet, just navigate
+    setContinueSheetVisible(false);
+    if (pendingScenario) {
+      try {
+        await addSceneToUserCollection({ 
+          userId, 
+          sceneId: pendingScenario.$id, 
+          sceneCreator: pendingScenario.creator 
+        });
+      } catch (error) {
+        // Optionally handle error
+      }
+      router.push({
+        pathname: '/(features)/(roleplay)/[chatID]',
+        params: { chatID: pendingScenario.$id }
+      });
+      setPendingScenario(null);
+    }
   };
 
   // Handle scenario deletion
@@ -1441,6 +1469,14 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
           onCancel={alertConfig.onCancel}
           confirmText={alertConfig.confirmText}
           cancelText={alertConfig.cancelText}
+      />
+      <ContinueOrStartOverSheet
+        visible={continueSheetVisible}
+        onContinue={handleContinue}
+        onStartOver={handleStartOver}
+        onClose={() => { setContinueSheetVisible(false); setPendingScenario(null); }}
+        userID={userId}
+        scenarioID={pendingScenario ? pendingScenario.$id : ''}
       />
     </View>
   );

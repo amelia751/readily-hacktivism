@@ -1,0 +1,187 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+This is a React Native language learning app called "Readily" built with Expo 53. The app provides multiple language learning features including AI conversations, stories, roleplay scenarios, translations, and practice exercises.
+
+## Development Commands
+
+### Essential Commands
+- `npm install` - Install dependencies
+- `npm run start` or `npx expo start` - Start the development server
+- `npm run android` - Run on Android emulator
+- `npm run ios` - Run on iOS simulator  
+- `npm run web` - Run on web browser
+- `npm run lint` - Run ESLint for code quality checks
+
+### Build Commands
+- `npx prebuild` - Generate native code for development builds
+- `npx expo dev client` - Start development client
+- `eas build --platform ios --profile development` - Build iOS development client
+- `eas build --platform android --profile development` - Build Android development client
+- `eas build --platform ios --profile preview` - Build iOS preview/distribution
+- `eas build --platform android --profile preview` - Build Android preview/distribution
+
+## Architecture Overview
+
+### Core Technology Stack
+- **Framework**: React Native with Expo 53
+- **Navigation**: Expo Router (file-based routing)
+- **UI Framework**: NativeWind (Tailwind CSS for React Native)
+- **State Management**: Zustand stores + React Query for server state
+- **Backend**: Appwrite (BaaS) + Supabase for additional data
+- **Real-time**: LiveKit for voice/video calls
+- **Audio**: Expo Audio + Speech Recognition + Text-to-Speech
+- **Internationalization**: i18next + react-i18next
+- **Storage**: Appwrite Storage + Expo FileSystem for caching
+
+### File Structure
+- `app/` - Main application screens using Expo Router
+- `components/` - Reusable UI components
+- `lib/` - Core utilities (Appwrite, Supabase, queries)
+- `store/` - Zustand state management stores
+- `hooks/` - Custom React hooks
+- `utils/` - Utility functions
+- `constants/` - App constants and configurations
+- `lessons/` - Language lesson content
+- `locales/` - Translation files for i18n
+
+### Key App Structure
+The app uses Expo Router with grouped routes:
+- `(auth)/` - Authentication screens
+- `(tabs)/` - Main tab navigation
+- `(features)/` - Feature-specific screens (roleplay, stories, etc.)
+- `(onboarding)/` - User onboarding flow
+- `(settings)/` - User settings
+- `(upgrade)/` - Premium features
+
+## Backend Architecture
+
+### Appwrite Integration
+- **User Database**: Stores user profiles, courses, tokens
+- **Resource Database**: Stores dictionary, sentences, stories, roleplay scenarios
+- **Storage**: Audio files, user avatars, story images
+- **Authentication**: OAuth (Google, Facebook) + Email OTP
+- **Real-time**: WebSocket subscriptions for live features
+
+### Key Collections
+- `course` - User language courses and progress
+- `profile` - User profile data
+- `dictionary` - Vocabulary entries with translations
+- `sentence` - Sentence translations and audio
+- `story_sentence` - Story-specific sentences
+- `usage` - Usage examples for words
+- `translate` - Translation history
+- `central` - Central user data (roleplay scenarios)
+
+### Database Patterns
+- Use `lib/appwrite.ts` for all database operations
+- JWT tokens are cached for API calls (`getValidJwt()`)
+- Translation data stored as arrays with language prefixes
+- Audio files stored with UUIDs in Appwrite Storage
+
+## Development Patterns
+
+### State Management
+- **Global State**: Zustand stores in `store/` directory
+- **Server State**: React Query with 5-minute stale time
+- **Local State**: React hooks for component-level state
+
+### Audio Handling
+- Audio files cached locally in `FileSystem.cacheDirectory`
+- TTS generated via Google Cloud TTS API
+- Audio playback managed through Expo Audio
+
+### Error Handling
+- Appwrite realtime errors suppressed via `suppressAppwriteErrors()`
+- Network status monitored via `useOnlineStatus` hook
+- User session validation in `_layout.tsx`
+
+### Language Support
+- Multi-language support via i18next
+- Language codes follow ISO standards (zh-CN, en, etc.)
+- TTS voices configured in `constants/googleTTSChirpCodes.ts`
+
+## Testing and Quality
+
+### Code Quality
+- ESLint configuration extends `eslint-config-expo`
+- TypeScript with strict mode enabled
+- Path aliases configured: `@/*` maps to project root
+
+### Environment Variables
+Key environment variables (set in `.env` or Expo config):
+- `EXPO_PUBLIC_APPWRITE_ENDPOINT`
+- `EXPO_PUBLIC_APPWRITE_PROJECT_ID`
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+
+## Key Features
+
+### Core Learning Features
+- **AI Conversations**: Real-time voice chat with AI tutors
+- **Stories**: Interactive mini-stories with vocabulary
+- **Roleplay**: Scenario-based conversation practice
+- **Translation**: Text translation with pronunciation
+- **Dictionary**: Smart vocabulary with usage examples
+- **Practice**: Drills and flashcards
+
+### Technical Features
+- **Real-time Audio**: LiveKit integration for voice calls
+- **Offline Caching**: Audio and data caching for offline use
+- **Multi-language**: Support for multiple learning languages
+- **User Profiles**: Avatar, progress tracking, course management
+- **Premium Features**: RevenueCat integration for subscriptions
+
+## Task Management Workflow
+
+### TODO.md Integration
+When working on this project, always follow this workflow:
+
+1. **Check TODO.md** - Read the `TODO.md` file to see current tasks
+2. **Work on Tasks** - Complete tasks from the TODO list in priority order
+3. **Delete Completed Tasks** - When a task is finished, delete it from `TODO.md`
+4. **Add New Tasks** - Add new discovered tasks to `TODO.md` during development
+5. **Use Claude 4 Sonnet** - Always use Claude 4 Sonnet model for development work
+
+### Task Format in TODO.md
+```markdown
+## High Priority
+- [ ] Task description here
+- [ ] Another important task
+
+## Medium Priority  
+- [ ] Secondary task
+- [ ] Feature enhancement
+
+## Low Priority
+- [ ] Nice-to-have feature
+- [ ] Code cleanup
+```
+
+## Common Development Tasks
+
+### Adding New Features
+1. Create screens in appropriate `app/` subdirectory
+2. Add components to `components/` directory
+3. Create database functions in `lib/appwrite.ts`
+4. Add state management in `store/` if needed
+5. Update constants for new configurations
+
+### Working with Audio
+- Use `utils/storyAudio.ts` for TTS generation
+- Cache audio files using `FileSystem.cacheDirectory`
+- Audio IDs stored as UUIDs in Appwrite Storage
+
+### Database Operations
+- All database operations go through `lib/appwrite.ts`
+- Use `Query` helpers for filtering and sorting
+- Handle authentication with `getCurrentUser()`
+- Cache JWT tokens using `getValidJwt()`
+
+### Adding Translations
+- Add new language keys to `locales/[lang].json`
+- Use `useTranslation()` hook in components
+- Update language constants in `constants/`
