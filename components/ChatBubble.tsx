@@ -1,6 +1,7 @@
-import { Bookmark, Languages, Volume2 } from 'lucide-react-native';
+import { Asterisk, Bookmark, Languages, Volume2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCourse } from '../lib/queries';
 import { SmartTokenizedText } from '../utils/smartToken';
 import { CalculatedTokenData, getCurrentUserId } from '../utils/tokenTracking';
@@ -19,6 +20,10 @@ interface Message {
   isLastMessage?: boolean;
   audioID?: string[]; // For roleplay messages
   saved?: boolean; // For bookmark functionality
+  // Grammar feedback fields
+  originalUserMessage?: string;
+  grammarFeedback?: string;
+  hasGrammarIssues?: boolean;
 }
 
 interface ChatBubbleProps {
@@ -28,6 +33,8 @@ interface ChatBubbleProps {
   isPlayingAudio?: boolean; // To show audio playing state
   isRoleplayChat?: boolean; // To show voice button only in roleplay
   onBookmarkPress?: (messageId: string, currentSaved: boolean) => void; // For bookmark functionality
+  onFeedbackToggle?: (messageId: string) => void; // For grammar feedback toggle
+  isFeedbackExpanded?: boolean; // Whether feedback is expanded
 }
 
 // List of common punctuation in many languages
@@ -58,15 +65,52 @@ const CJK_PUNCTUATION_SET = new Set([
   '﹙', '﹚', '﹛', '﹜', '﹝', '﹞'   // Small form brackets
 ]);
 
-export default function ChatBubble({ message, onWordPress, onAudioPress, isPlayingAudio, isRoleplayChat, onBookmarkPress }: ChatBubbleProps) {
+export default function ChatBubble({ 
+  message, 
+  onWordPress, 
+  onAudioPress, 
+  isPlayingAudio, 
+  isRoleplayChat, 
+  onBookmarkPress,
+  onFeedbackToggle,
+  isFeedbackExpanded 
+}: ChatBubbleProps) {
   const [showOriginal, setShowOriginal] = useState(false);
   const [userId, setUserId] = useState<string>('');
   const [recentTokenClicks, setRecentTokenClicks] = useState<CalculatedTokenData[]>([]);
   const isMe = message.sender === 'me';
 
+  // Animation values
+  const animatedScale = useSharedValue(0);
+  const animatedOpacity = useSharedValue(0);
+
   // Get course data for current language
   const { data: course = {} } = useCourse();
   const currentLanguage = course.current_learn || '';
+
+  // Animate feedback expansion/collapse
+  useEffect(() => {
+    if (isFeedbackExpanded) {
+      animatedScale.value = withTiming(1, { duration: 250 });
+      animatedOpacity.value = withTiming(1, { duration: 250 });
+    } else {
+      animatedScale.value = withTiming(0, { duration: 200 });
+      animatedOpacity.value = withTiming(0, { duration: 150 });
+    }
+  }, [isFeedbackExpanded]);
+
+  // Animated styles
+  const animatedFeedbackStyle = useAnimatedStyle(() => {
+    return {
+      maxHeight: animatedScale.value * 150, // 0 when collapsed, 150px when expanded
+      opacity: animatedOpacity.value,
+      transform: [
+        { scale: animatedScale.value },
+        { translateX: (1 - animatedScale.value) * 30 }, // Slide from right
+        { translateY: (1 - animatedScale.value) * -15 }, // Slide from top
+      ],
+    };
+  });
 
   // Get current user ID for token tracking
   useEffect(() => {
@@ -177,66 +221,163 @@ export default function ChatBubble({ message, onWordPress, onAudioPress, isPlayi
 
   return (
     <View style={[styles.container, isMe ? styles.myMessage : styles.otherMessage]}>
-      <View style={[styles.bubble, isMe ? styles.myBubble : styles.otherBubble]}>
-        {/* Main text: Translation (target language for learning) with proper token styling */}
-        <View style={styles.mainMessage}>
-          {renderTokenizedText(message.tokens, message.clickableTokens, message.staticTokens, message.translation)}
-        </View>
-        
-        {/* Secondary text: Original message (shown when toggled) */}
-        {showOriginal && (
-          <View style={[styles.originalMessage, isMe ? styles.myOriginal : styles.otherOriginal]}>
-            <Text style={[styles.originalText, { color: '#6b7280' }]}>
-              {message.text}
-            </Text>
-          </View>
-        )}
-        
-        <View style={styles.messageFooter}>
-          <Text style={[styles.timestamp, { color: '#6b7280' }]}>
-            {message.timestamp}
-          </Text>
+      {/* User messages with grammar feedback - asterisk on the left */}
+      {isMe ? (
+        <View style={styles.myMessageWithAsterisk}>
+                     {/* Grammar feedback asterisk button - positioned on the left */}
+           {message.hasGrammarIssues && onFeedbackToggle && (
+             <TouchableOpacity 
+               onPress={() => onFeedbackToggle(message.id)}
+               style={[
+                 styles.asteriskButton, 
+                 isFeedbackExpanded ? styles.asteriskButtonExpanded : styles.asteriskButtonCollapsed
+               ]}
+               activeOpacity={1}
+             >
+               <Asterisk 
+                 size={10} 
+                 color={isFeedbackExpanded ? "#ffffff" : "#4f46e5"} 
+                 strokeWidth={2} 
+               />
+             </TouchableOpacity>
+           )}
           
-          <View style={styles.actions}>
-            {/* Bookmark button */}
-            {onBookmarkPress && (
+          {/* Chat bubble */}
+          <View style={[styles.bubble, styles.myBubble, { flex: 1 }]}>
+            {/* Main text: Translation (target language for learning) with proper token styling */}
+            <View style={styles.mainMessage}>
+              {renderTokenizedText(message.tokens, message.clickableTokens, message.staticTokens, message.translation)}
+            </View>
+            
+            {/* Secondary text: Original message (shown when toggled) */}
+            {showOriginal && (
+              <View style={[styles.originalMessage, styles.myOriginal]}>
+                <Text style={[styles.originalText, { color: '#6b7280' }]}>
+                  {message.text}
+                </Text>
+              </View>
+            )}
+            
+            <View style={styles.messageFooter}>
+              <Text style={[styles.timestamp, { color: '#6b7280' }]}>
+                {message.timestamp}
+              </Text>
+              
+              <View style={styles.actions}>
+                {/* Bookmark button */}
+                {onBookmarkPress && (
+                  <TouchableOpacity 
+                    onPress={() => onBookmarkPress(message.id, message.saved || false)}
+                    style={styles.actionButton}
+                  >
+                    <Bookmark 
+                      size={14} 
+                      color={message.saved ? "#facc15" : "#6b7280"} 
+                      fill={message.saved ? "#facc15" : "none"}
+                      strokeWidth={2} 
+                    />
+                  </TouchableOpacity>
+                )}
+                
+                {/* Voice button for roleplay messages with audio */}
+                {isRoleplayChat && message.audioID && message.audioID.length > 0 && onAudioPress && (
+                  <TouchableOpacity 
+                    onPress={() => onAudioPress(message.id, message.audioID!)}
+                    style={[styles.actionButton, { opacity: isPlayingAudio ? 0.6 : 1 }]}
+                  >
+                    <Volume2 
+                      size={14} 
+                      color={isPlayingAudio ? "#4f46e5" : "#6b7280"} 
+                      strokeWidth={2} 
+                    />
+                  </TouchableOpacity>
+                )}
+                
+                {/* Language toggle button */}
+                <TouchableOpacity 
+                  onPress={() => setShowOriginal(!showOriginal)}
+                  style={styles.actionButton}
+                >
+                  <Languages size={14} color="#6b7280" strokeWidth={2} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : (
+        /* AI messages - normal layout */
+        <View style={[styles.bubble, styles.otherBubble]}>
+          {/* Main text: Translation (target language for learning) with proper token styling */}
+          <View style={styles.mainMessage}>
+            {renderTokenizedText(message.tokens, message.clickableTokens, message.staticTokens, message.translation)}
+          </View>
+          
+          {/* Secondary text: Original message (shown when toggled) */}
+          {showOriginal && (
+            <View style={[styles.originalMessage, styles.otherOriginal]}>
+              <Text style={[styles.originalText, { color: '#6b7280' }]}>
+                {message.text}
+              </Text>
+            </View>
+          )}
+          
+          <View style={styles.messageFooter}>
+            <Text style={[styles.timestamp, { color: '#6b7280' }]}>
+              {message.timestamp}
+            </Text>
+            
+            <View style={styles.actions}>
+              {/* Bookmark button */}
+              {onBookmarkPress && (
+                <TouchableOpacity 
+                  onPress={() => onBookmarkPress(message.id, message.saved || false)}
+                  style={styles.actionButton}
+                >
+                  <Bookmark 
+                    size={14} 
+                    color={message.saved ? "#facc15" : "#6b7280"} 
+                    fill={message.saved ? "#facc15" : "none"}
+                    strokeWidth={2} 
+                  />
+                </TouchableOpacity>
+              )}
+              
+              {/* Voice button for roleplay messages with audio */}
+              {isRoleplayChat && message.audioID && message.audioID.length > 0 && onAudioPress && (
+                <TouchableOpacity 
+                  onPress={() => onAudioPress(message.id, message.audioID!)}
+                  style={[styles.actionButton, { opacity: isPlayingAudio ? 0.6 : 1 }]}
+                >
+                  <Volume2 
+                    size={14} 
+                    color={isPlayingAudio ? "#4f46e5" : "#6b7280"} 
+                    strokeWidth={2} 
+                  />
+                </TouchableOpacity>
+              )}
+              
+              {/* Language toggle button */}
               <TouchableOpacity 
-                onPress={() => onBookmarkPress(message.id, message.saved || false)}
+                onPress={() => setShowOriginal(!showOriginal)}
                 style={styles.actionButton}
               >
-                <Bookmark 
-                  size={14} 
-                  color={message.saved ? "#facc15" : "#6b7280"} 
-                  fill={message.saved ? "#facc15" : "none"}
-                  strokeWidth={2} 
-                />
+                <Languages size={14} color="#6b7280" strokeWidth={2} />
               </TouchableOpacity>
-            )}
-            
-            {/* Voice button for roleplay messages with audio */}
-            {isRoleplayChat && message.audioID && message.audioID.length > 0 && onAudioPress && (
-              <TouchableOpacity 
-                onPress={() => onAudioPress(message.id, message.audioID!)}
-                style={[styles.actionButton, { opacity: isPlayingAudio ? 0.6 : 1 }]}
-              >
-                <Volume2 
-                  size={14} 
-                  color={isPlayingAudio ? "#4f46e5" : "#6b7280"} 
-                  strokeWidth={2} 
-                />
-              </TouchableOpacity>
-            )}
-            
-            {/* Language toggle button */}
-            <TouchableOpacity 
-              onPress={() => setShowOriginal(!showOriginal)}
-              style={styles.actionButton}
-            >
-              <Languages size={14} color="#6b7280" strokeWidth={2} />
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </View>
+      )}
+      
+      {/* Grammar feedback section - collapsible with animation */}
+      {message.sender === 'me' && message.hasGrammarIssues && (
+        <Animated.View style={[styles.feedbackContainer, animatedFeedbackStyle]}>
+          <View style={styles.feedbackBubble}>
+            <Text style={styles.originalUserMessageText}>{message.originalUserMessage}</Text>
+            <View style={styles.feedbackDivider} />
+            <Text style={styles.feedbackText}>{message.grammarFeedback}</Text>
+          </View>
+        </Animated.View>
+      )}
       
       {/* Read status indicator for sent messages - outside the bubble */}
       {isMe && message.isLastMessage && (
@@ -259,6 +400,25 @@ const styles = StyleSheet.create({
   },
   otherMessage: {
     alignItems: 'flex-start',
+  },
+  myMessageWithAsterisk: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  asteriskButton: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  asteriskButtonExpanded: {
+    backgroundColor: '#4f46e5', // indigo-600
+  },
+  asteriskButtonCollapsed: {
+    backgroundColor: '#f8fafc', // slate-50
   },
   bubble: {
     maxWidth: '80%',
@@ -330,5 +490,38 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginLeft: 8,
+  },
+  feedbackContainer: {
+    marginTop: 8,
+    marginLeft: 28, // Offset to align with chat bubble (20px button + 8px gap)
+    overflow: 'hidden', // Needed for smooth animation
+  },
+  feedbackBubble: {
+    backgroundColor: '#eef2ff', // indigo-50
+    borderRadius: 12,
+    padding: 12,
+  },
+  feedbackLabel: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    fontWeight: 'bold',
+    color: '#4338ca', // Indigo color
+  },
+  originalUserMessageText: {
+    fontSize: 13, // Reduced from 14
+    fontFamily: 'Inter-Regular',
+    color: '#4f46e5', // indigo-600
+    lineHeight: 18,
+  },
+  feedbackDivider: {
+    height: 1,
+    backgroundColor: '#4f46e5', // indigo-600
+    marginVertical: 8,
+  },
+  feedbackText: {
+    fontSize: 13, // Reduced from 14
+    fontFamily: 'Inter-Regular',
+    color: '#4f46e5', // indigo-600
+    lineHeight: 18,
   },
 });

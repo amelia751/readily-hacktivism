@@ -77,6 +77,10 @@ interface RoleplayMessage {
   sender_role: 'user' | 'bot';
   audioID?: string[];
   saved?: boolean;
+  // Grammar feedback fields
+  originalUserMessage?: string; // Store user's original message when corrected
+  grammarFeedback?: string; // AI feedback about grammar mistakes
+  hasGrammarIssues?: boolean; // Whether message has grammar issues
 }
 
 // Helper function to strip code fences from LLM output
@@ -292,6 +296,8 @@ export default function RolePlayChat() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [expandedFeedback, setExpandedFeedback] = useState<{ [messageId: string]: boolean }>({});
+  const [isFromSuggestion, setIsFromSuggestion] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
   
@@ -608,8 +614,22 @@ export default function RolePlayChat() {
         language: current_learn,
         sender_role: newMessage.sender_role,
         audioID: newMessage.audioID || [],
-        saved: newMessage.saved || false
+        saved: newMessage.saved || false,
+        // Grammar feedback fields (with safe fallbacks)
+        originalUserMessage: newMessage.originalUserMessage || undefined,
+        grammarFeedback: newMessage.grammarFeedback || undefined,
+        hasGrammarIssues: Boolean(newMessage.hasGrammarIssues)
       };
+
+      // Debug logging for realtime grammar feedback
+      if (newMessage.sender_role === 'user' && newMessage.hasGrammarIssues) {
+        console.log('🔍 [REALTIME GRAMMAR DEBUG] Received message with grammar issues:', {
+          id: newMessage.$id,
+          hasGrammarIssues: newMessage.hasGrammarIssues,
+          originalUserMessage: newMessage.originalUserMessage,
+          grammarFeedback: newMessage.grammarFeedback
+        });
+      }
 
       setMessages(prev => {
         const exists = prev.some(msg => msg.id === messageObj.id);
@@ -622,6 +642,15 @@ export default function RolePlayChat() {
         
         return [...prev, messageObj];
       });
+
+      // Auto-expand feedback if user message has grammar issues
+      if (messageObj.sender_role === 'user' && messageObj.hasGrammarIssues) {
+        setExpandedFeedback(prev => ({
+          ...prev,
+          [messageObj.id]: true
+        }));
+        console.log('✨ [REALTIME GRAMMAR] Auto-expanding feedback for corrected message:', messageObj.id);
+      }
     } catch (error) {
       console.error('Failed to handle new real-time message:', error);
     }
@@ -792,7 +821,11 @@ export default function RolePlayChat() {
         language: current_learn,
         sender_role: doc.sender_role,
         audioID: doc.audioID || [],
-        saved: doc.saved || false
+        saved: doc.saved || false,
+        // Grammar feedback fields (with safe fallbacks)
+        originalUserMessage: doc.originalUserMessage || undefined,
+        grammarFeedback: doc.grammarFeedback || undefined,
+        hasGrammarIssues: Boolean(doc.hasGrammarIssues)
       };
     });
   };
@@ -873,6 +906,115 @@ export default function RolePlayChat() {
     }
   }, [status?.isLoaded, playingAudioId]);
 
+  // Grammar feedback function with conversation context
+  async function checkGrammarAndGetFeedback(userMessage: string, isFromSuggestion: boolean): Promise<{
+    hasIssues: boolean;
+    correctedMessage: string;
+    feedback: string;
+  }> {
+    // If message is from a suggestion, consider it correct
+    if (isFromSuggestion) {
+      return {
+        hasIssues: false,
+        correctedMessage: userMessage,
+        feedback: ''
+      };
+    }
+
+    try {
+      // Get conversation context
+      const scenarioName = scenario ? (getTranslation(scenario.scenario_translate, current_learn) || scenario.scenario) : '';
+      const yourRole = scenario ? (getTranslation(scenario.your_role_translate, current_learn) || scenario.your_role) : '';
+      const botRole = scenario ? (getTranslation(scenario.bot_role_translate, current_learn) || scenario.bot_role) : '';
+      
+      // Get recent conversation history for context
+      const recentMessages = messages.slice(-4).map(msg => 
+        `${msg.sender_role === 'user' ? yourRole : botRole}: ${msg.translation}`
+      ).join('\n');
+
+      const prompt = `You are a language learning assistant helping a user practice ${current_learn} in a roleplay scenario.
+
+ROLEPLAY CONTEXT:
+- Scenario: ${scenarioName}
+- User's role: ${yourRole}
+- AI's role: ${botRole}
+
+RECENT CONVERSATION:
+${recentMessages}
+
+USER'S NEW MESSAGE: "${userMessage}"
+LANGUAGE: ${current_learn}
+
+TASK: Analyze the user's message for:
+1. Grammar mistakes and spelling errors
+2. Contextual appropriateness for this roleplay scenario
+3. Whether the response makes sense given the conversation flow
+4. If it fits their role as "${yourRole}"
+
+Instructions:
+- If the message is perfect (correct grammar AND contextually appropriate), respond with: PERFECT
+- If there are issues (grammar OR contextual), provide:
+  - A corrected/improved version that fits the context better
+  - Brief feedback in ${current_instruct} explaining what was wrong (max 2 sentences)
+
+CRITICAL: Your response must be in this EXACT format:
+- If perfect: PERFECT
+- If issues: CORRECTED: [corrected/improved message]###FEEDBACK: [brief feedback in ${current_instruct}]
+
+Examples:
+- PERFECT
+- CORRECTED: 我想要一杯咖啡，请问有什么推荐的吗？###FEEDBACK: Made the request more polite and contextually appropriate for a customer-server interaction.
+- CORRECTED: 我不太明白你的意思。###FEEDBACK: Grammar correction and more natural expression.
+
+Your response:`;
+
+      const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+
+      const data = await response.json();
+      const aiResponse = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+      const cleanResponse = stripCodeFences(aiResponse.trim());
+
+      if (cleanResponse === 'PERFECT') {
+        return {
+          hasIssues: false,
+          correctedMessage: userMessage,
+          feedback: ''
+        };
+      }
+
+      // Parse the corrected response
+      if (cleanResponse.includes('CORRECTED:') && cleanResponse.includes('FEEDBACK:')) {
+        const parts = cleanResponse.split('###');
+        const correctedPart = parts[0].replace('CORRECTED:', '').trim();
+        const feedbackPart = parts[1].replace('FEEDBACK:', '').trim();
+
+        return {
+          hasIssues: true,
+          correctedMessage: correctedPart || userMessage,
+          feedback: feedbackPart || 'Grammar issues detected.'
+        };
+      }
+
+      // Fallback if format is unexpected
+      return {
+        hasIssues: false,
+        correctedMessage: userMessage,
+        feedback: ''
+      };
+    } catch (error) {
+      console.error('Grammar check failed:', error);
+      return {
+        hasIssues: false,
+        correctedMessage: userMessage,
+        feedback: ''
+      };
+    }
+  }
+
   const startConversation = async () => {
     if (!scenario || conversationStarted || !currentUserId) {
       console.log('🚫 [CONVERSATION] Blocking conversation start:', {
@@ -950,22 +1092,28 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
     console.log('🎭 [USER MSG] Scenario voices - user:', scenario.your_voice, 'bot:', scenario.bot_voice);
     console.log('🌍 [USER MSG] Languages - learn:', current_learn, 'instruct:', current_instruct);
     
-      setMessage('');
+    setMessage('');
     setSending(true);
 
     try {
+      // Check for grammar issues before processing
+      const grammarCheck = await checkGrammarAndGetFeedback(messageToSend, isFromSuggestion);
+      
+      // Use corrected message if there are issues, otherwise use original
+      const finalMessage = grammarCheck.hasIssues ? grammarCheck.correctedMessage : messageToSend;
+      
       // For user messages: translate from current_learn to current_instruct
       // The user types in learning language, we store instruction language as original message
-      const { translation: instructTranslation } = await translateAndTokenize(messageToSend, current_learn, current_instruct);
+      const { translation: instructTranslation } = await translateAndTokenize(finalMessage, current_learn, current_instruct);
       
       // Also get tokenization for the learning language version (for display)
-      const { translation: learnTranslation, allTokens, clickableTokens, staticTokens } = await translateAndTokenize(messageToSend, current_learn, current_learn);
+      const { translation: learnTranslation, allTokens, clickableTokens, staticTokens } = await translateAndTokenize(finalMessage, current_learn, current_learn);
       
       console.log('📝 [USER MSG] Translations completed');
       console.log('🎵 [USER MSG] Starting TTS generation for user message...');
       
       // Generate TTS audio for user message (in learning language)
-      const userAudioID = await generateTTSAudio(messageToSend, scenario.your_voice, current_learn);
+      const userAudioID = await generateTTSAudio(finalMessage, scenario.your_voice, current_learn);
       console.log('🎵 [USER MSG] User TTS result:', userAudioID);
       
       const audioArray = userAudioID ? [`${current_learn}:${userAudioID}`] : [];
@@ -987,12 +1135,16 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
               scenarioID: chatID,
               sender_role: 'user',
               message: instructTranslation, // Store instruction language version as original
-              translations: [`${current_learn}:${messageToSend}`], // Store learning language version in translations
+              translations: [`${current_learn}:${finalMessage}`], // Store corrected learning language version in translations
               all_tokens: [`${current_learn}:${JSON.stringify(allTokens)}`],
               clickable_tokens: [`${current_learn}:${JSON.stringify(clickableTokens)}`],
               static_tokens: [`${current_learn}:${JSON.stringify(staticTokens)}`],
               audioID: audioArray,
-              saved: false
+              saved: false,
+              // Grammar feedback fields
+              originalUserMessage: grammarCheck.hasIssues ? messageToSend : undefined,
+              grammarFeedback: grammarCheck.hasIssues ? grammarCheck.feedback : undefined,
+              hasGrammarIssues: grammarCheck.hasIssues
             }
           );
         }, retryConfig.database);
@@ -1003,7 +1155,7 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
         const messageObj: RoleplayMessage = {
           id: docId,
           text: instructTranslation,
-          translation: messageToSend,
+          translation: finalMessage,
           tokens: allTokens,
           clickableTokens,
           staticTokens,
@@ -1015,7 +1167,11 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
           language: current_learn,
           sender_role: 'user',
           audioID: audioArray,
-          saved: false
+          saved: false,
+          // Grammar feedback fields
+          originalUserMessage: grammarCheck.hasIssues ? messageToSend : undefined,
+          grammarFeedback: grammarCheck.hasIssues ? grammarCheck.feedback : undefined,
+          hasGrammarIssues: grammarCheck.hasIssues
         };
         
         setMessages(prev => {
@@ -1027,11 +1183,23 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
           return [...prev, messageObj];
         });
 
-        // Generate AI response
+        // Auto-expand feedback if message has grammar issues
+        if (grammarCheck.hasIssues) {
+          setExpandedFeedback(prev => ({
+            ...prev,
+            [docId]: true
+          }));
+          console.log('✨ [GRAMMAR] Auto-expanding feedback for corrected message:', docId);
+        }
+
+        // Generate AI response using the final corrected message
         setTimeout(() => {
           console.log('🤖 [USER MSG] Triggering AI response generation...');
-          generateAIResponse(messageToSend);
+          generateAIResponse(finalMessage);
         }, 1000);
+        
+        // Reset the suggestion flag
+        setIsFromSuggestion(false);
       }
     } catch (error) {
       console.error('💥 [USER MSG] Failed to send message:', error);
@@ -1300,6 +1468,14 @@ Your response:`;
     setMessage(suggestion);
     setShowSuggestions(false);
     setSuggestions([]);
+    setIsFromSuggestion(true);
+  };
+
+  const toggleFeedback = (messageId: string) => {
+    setExpandedFeedback(prev => ({
+      ...prev,
+      [messageId]: !prev[messageId]
+    }));
   };
 
   const handleBookmarkPress = async (messageId: string, currentSaved: boolean) => {
@@ -1401,8 +1577,22 @@ Your response:`;
           language: language,
           sender_role: doc.sender_role,
           audioID: audioArray.length > 0 ? audioArray : undefined,
-          saved: doc.saved || false
+          saved: doc.saved || false,
+          // Grammar feedback fields (with safe fallbacks)
+          originalUserMessage: doc.originalUserMessage || undefined,
+          grammarFeedback: doc.grammarFeedback || undefined,
+          hasGrammarIssues: Boolean(doc.hasGrammarIssues)
         };
+
+        // Debug logging for grammar feedback
+        if (doc.sender_role === 'user' && doc.hasGrammarIssues) {
+          console.log('🔍 [GRAMMAR DEBUG] Found message with grammar issues:', {
+            id: doc.$id,
+            hasGrammarIssues: doc.hasGrammarIssues,
+            originalUserMessage: doc.originalUserMessage,
+            grammarFeedback: doc.grammarFeedback
+          });
+        }
 
         formattedMessages.push(formattedMessage);
 
@@ -1715,6 +1905,8 @@ Your response:`;
               isPlayingAudio={playingAudioId === msg.id}
               isRoleplayChat={true}
               onBookmarkPress={handleBookmarkPress}
+              onFeedbackToggle={toggleFeedback}
+              isFeedbackExpanded={expandedFeedback[msg.id] || false}
             />
           </View>
         ))}
@@ -1794,6 +1986,10 @@ Your response:`;
             if (showSuggestions && text.length > 0) {
               setShowSuggestions(false);
               setSuggestions([]);
+            }
+            // Reset suggestion flag when user types manually
+            if (isFromSuggestion && text !== message) {
+              setIsFromSuggestion(false);
             }
           }}
           placeholder="Type a message..."
