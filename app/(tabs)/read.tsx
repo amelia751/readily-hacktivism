@@ -1,4 +1,5 @@
 import { CourseToggle } from '@/components/courseToggle';
+import SuggestBookModal from '@/components/suggestBook';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { databases, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
@@ -188,6 +189,7 @@ export default function ReadScreen() {
   const [fontSize, setFontSize] = useState(18);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const [showSuggestModal, setShowSuggestModal] = useState(false);
   
   // User state
   const [userId, setUserId] = useState<string>('');
@@ -1039,33 +1041,45 @@ export default function ReadScreen() {
         <View className={`mx-0 my-6 flex-row items-center rounded-xl px-3 bg-white border border-gray-400`} 
               style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
           <Search size={18} color="#6b7280" strokeWidth={2} />
-          <TextInput
+        <TextInput
             placeholder="Search books..."
-            placeholderTextColor="#9ca3af"
+          placeholderTextColor="#9ca3af"
             className="flex-1 ml-3 text-gray-900 font-['Inter-Regular']"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
             style={Platform.OS === 'android' ? {
               height: 30,
               paddingVertical: 0,
               textAlignVertical: 'center',
               includeFontPadding: false
             } : {}}
-          />
-          {searchQuery.length > 0 && (
+        />
+        {searchQuery.length > 0 && (
             <TouchableOpacity 
               onPress={() => setSearchQuery('')}
               className="ml-2 p-1"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <X size={16} color="#6b7280" strokeWidth={2} />
-            </TouchableOpacity>
-          )}
-        </View>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Suggest Book Link */}
+      <View className="mx-0 mb-4">
+        <TouchableOpacity onPress={() => setShowSuggestModal(true)}>
+          <Text className="text-center text-gray-600 text-sm">
+            Can't find your favorite book?{' '}
+            <Text className="text-indigo-600 underline font-medium">
+              Suggest it to us
+            </Text>
+          </Text>
+        </TouchableOpacity>
+      </View>
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-          {searchQuery.length > 0 ? (
-            <>
+        {searchQuery.length > 0 ? (
+          <>
               <Text className="text-lg font-semibold text-gray-900 mb-4">Search Results ({searchTotal})</Text>
               <View className="mb-5">
                 {searchBooks.map(book => (
@@ -1082,13 +1096,13 @@ export default function ReadScreen() {
               {/* Pagination for Search */}
               {totalSearchPages > 1 && (
                 <View className="flex-row items-center justify-center mb-10 mt-1">
-                  <TouchableOpacity
+                <TouchableOpacity
                     className={`p-2 bg-gray-100 rounded-lg mr-6 ${searchPage === 0 ? 'opacity-50' : ''}`}
                     disabled={searchPage === 0}
                     onPress={() => setSearchPage(p => Math.max(0, p - 1))}
                   >
                     <ChevronLeft size={20} color={searchPage === 0 ? "#9ca3af" : "#4f46e5"} strokeWidth={2} />
-                  </TouchableOpacity>
+                </TouchableOpacity>
                   <Text className="text-base text-gray-700 font-medium mx-2">
                     Page {searchPage + 1} of {totalSearchPages}
                   </Text>
@@ -1099,7 +1113,7 @@ export default function ReadScreen() {
                   >
                     <ChevronRight size={20} color={searchPage >= totalSearchPages - 1 ? "#9ca3af" : "#4f46e5"} strokeWidth={2} />
                   </TouchableOpacity>
-                </View>
+            </View>
               )}
             </>
           ) : searchBooks.length === 0 && searchQuery.length > 0 && !searchLoading ? (
@@ -1117,8 +1131,8 @@ export default function ReadScreen() {
                 Try adjusting your search terms or explore our recommended books below
               </Text>
               </View>
-          ) : (
-            <>
+        ) : (
+          <>
               <Text className="text-xl font-bold text-gray-900 mb-4">Popular Categories</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-6">
                 {categoriesLoading ? (
@@ -1128,7 +1142,7 @@ export default function ReadScreen() {
                   </View>
                 ) : popularCategories.length > 0 ? (
                   popularCategories.map(category => (
-                    <TouchableOpacity 
+                <TouchableOpacity 
                       key={category.$id} 
                       className="bg-gray-100 px-4 py-2 rounded-full mr-2"
                       onPress={() => {
@@ -1141,12 +1155,12 @@ export default function ReadScreen() {
                       <Text className="text-gray-700 text-sm font-medium">
                         {getTagTranslation(category.tag_translations, current_learn)}
                       </Text>
-            </TouchableOpacity>
+                </TouchableOpacity>
                   ))
                 ) : (
                   <Text className="text-gray-500 text-sm">No categories available</Text>
                 )}
-        </ScrollView>
+            </ScrollView>
 
               <Text className="text-xl font-bold text-gray-900 mb-4">Books for You</Text>
               {searchLoading ? (
@@ -1164,8 +1178,8 @@ export default function ReadScreen() {
                       onDelete={handleDeleteBook}
                       activeTab={activeTab}
                     />
-                  ))}
-                  </View>
+              ))}
+            </View>
               ) : (
                 <View className="flex-1 justify-center items-center py-20">
                   <LottieView
@@ -1182,9 +1196,9 @@ export default function ReadScreen() {
                   </Text>
                   </View>
                 )}
-            </>
-          )}
-        </ScrollView>
+          </>
+        )}
+      </ScrollView>
               </View>
     );
   };
@@ -1197,13 +1211,13 @@ export default function ReadScreen() {
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
           <View className="flex-row items-center justify-between mb-4 mt-4">
             <Text className="text-2xl mt-2 font-bold text-gray-900">My Library</Text>
-                  </View>
+        </View>
 
           {libraryLoading ? (
             <View className="flex-1 justify-center items-center py-10">
               <ActivityIndicator size="large" color="#4f46e5" />
               <Text className="text-gray-600 mt-4">Loading your library...</Text>
-                </View>
+                  </View>
           ) : libraryBooks.length > 0 ? (
             <View className="mb-5">
               {libraryBooks.map(book => (
@@ -1215,7 +1229,7 @@ export default function ReadScreen() {
                   activeTab={activeTab}
                 />
               ))}
-              </View>
+                  </View>
           ) : (
             <View className="flex-1 justify-center items-center py-20">
               <LottieView
@@ -1230,7 +1244,7 @@ export default function ReadScreen() {
               <Text className="text-gray-600 text-base text-center max-w-xs">
                 Explore books and start building your personal reading collection
               </Text>
-            </View>
+              </View>
           )}
 
           {/* Pagination for Library */}
@@ -1428,6 +1442,12 @@ export default function ReadScreen() {
           onConfirm={alertConfig.onConfirm}
           onCancel={() => setShowAlert(false)}
           onClose={() => setShowAlert(false)}
+        />
+
+        {/* Suggest Book Modal */}
+        <SuggestBookModal
+          visible={showSuggestModal}
+          onClose={() => setShowSuggestModal(false)}
         />
       </GestureHandlerRootView>
 

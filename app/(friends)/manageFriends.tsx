@@ -1,10 +1,11 @@
 import CustomAlert from '@/components/ui/CustomAlert';
 import { avatarMap } from '@/constants/preloadedAvatars';
 import { account, databases, ID, Query } from '@/lib/appwrite';
+import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { TriangleAlert as AlertTriangle, Check, ChevronLeft, MessageCircle, MoveVertical as MoreVertical, Search, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
@@ -14,6 +15,9 @@ const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_CO
 const APPWRITE_PROFILE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PROFILE_COLLECTION_ID;
 const APPWRITE_CHAT_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAT_DATABASE_ID;
 const APPWRITE_ROOM_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROOM_COLLECTION_ID;
+const APPWRITE_ENDPOINT = process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID!;
+const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID!;
 
 // Debug environment variables
 console.log('Environment Variables Check:');
@@ -644,12 +648,19 @@ export default function FriendsScreen() {
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'online': return 'Online';
-      case 'away': return 'Away';
-      case 'busy': return 'Do Not Disturb';
-      case 'offline': return 'Offline';
-      default: return 'Unknown';
+      case 'online':
+        return 'Online';
+      case 'offline':
+        return 'Offline';
+      default:
+        return 'Unknown';
     }
+  };
+
+  // Helper function to check if avatar is user-uploaded (UUID format)
+  const isUserUploadedAvatar = (avatarId: string) => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return uuidPattern.test(avatarId);
   };
 
   const filteredFriends = friends.filter(friend => {
@@ -670,17 +681,15 @@ export default function FriendsScreen() {
   const allRequests = [...pendingRequests, ...sentRequests];
 
   const handleAddFriend = () => {
-    const trimmedInput = addFriendInput.trim();
-    if (trimmedInput && trimmedInput.length > 0) {
-      sendFriendRequest(trimmedInput);
-    } else {
-      Alert.alert('Invalid Username', 'Please enter a valid username');
-    }
+    sendFriendRequest(addFriendInput.trim());
+    setAddFriendInput('');
+    setShowAddFriendModal(false);
   };
 
   const handleUnfriend = () => {
     if (selectedFriend) {
       removeFriend(selectedFriend.id);
+      setShowUnfriendModal(false);
     }
   };
 
@@ -701,13 +710,20 @@ export default function FriendsScreen() {
   );
 
   const renderAvatarImage = (avatar: string) => {
-    if (avatar && avatarMap[avatar]) {
-      return <Image source={avatarMap[avatar]} className="w-12 h-12 rounded-full" />;
-    } else if (avatar && !avatarMap[avatar]) {
-      return <Image source={{ uri: avatar }} className="w-12 h-12 rounded-full" />;
-    } else {
-      return <View className="w-12 h-12 rounded-full bg-slate-200" />;
+    if (avatar) {
+      if (avatarMap[avatar]) {
+        // Use Expo Image for preloaded assets
+        return <ExpoImage source={avatarMap[avatar]} style={{ width: 48, height: 48, borderRadius: 24 }} />;
+      } else if (avatar.includes('.') || isUserUploadedAvatar(avatar)) {
+        // Use React Native Image for fetched/uploaded images
+        const imageUrl = `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_USER_AVATAR_BUCKET_ID}/files/${avatar}/view?project=${APPWRITE_PROJECT_ID}`;
+        return <Image source={{ uri: imageUrl }} className="w-12 h-12 rounded-full" />;
+      } else {
+        // Fallback for any other avatar format
+        return <Image source={{ uri: avatar }} className="w-12 h-12 rounded-full" />;
+      }
     }
+    return <View className="w-12 h-12 rounded-full bg-slate-200" />;
   };
 
   const renderFriendCard = (friend: Friend) => (

@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>readily</string>
+    <string>Readily</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -54,9 +54,11 @@
       <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>$(PRODUCT_NAME) requires camera access in order to capture and transmit video</string>
+    <string>Readily requires camera access in order to capture and transmit video</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>$(PRODUCT_NAME) requires microphone access in order to capture and transmit audio</string>
+    <string>Readily requires microphone access in order to capture and transmit audio</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>This app needs access to your photo library to let you upload profile pictures.</string>
     <key>NSUserActivityTypes</key>
     <array>
       <string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>

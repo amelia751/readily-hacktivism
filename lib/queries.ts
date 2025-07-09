@@ -5,6 +5,7 @@ import { getCurrentUser, getDictionaryEntries, getUserCourses, getUserProfile, r
 export type User = { 
   id?: string; 
   username?: string; 
+  displayName?: string;
   avatar?: string; 
   email?: string; 
   role?: string;
@@ -50,6 +51,7 @@ export async function fetchUser(): Promise<User> {
     email: user.email, 
     id: user.$id, 
     username: profile.username || '', 
+    displayName: user.name || '',
     avatar: profile.avatar || '', 
     role: profile.role 
   };
@@ -60,6 +62,33 @@ export async function fetchCourse(): Promise<Course> {
   if (!user || !user.$id) throw new Error('No user');
   const profile = await getUserProfile(user.$id);
   if (!profile) throw new Error('No profile');
+  
+  // Check if current_learn course still exists
+  if (profile.current_learn) {
+    const courses = await getUserCourses(user.$id);
+    const currentCourseExists = courses.some((course: any) => course.learn_lang === profile.current_learn);
+    
+    if (!currentCourseExists && courses.length > 0) {
+      // Current course was deleted, fallback to most recently updated course
+      const fallbackCourse = courses.sort((a: any, b: any) => 
+        new Date(b.$updatedAt).getTime() - new Date(a.$updatedAt).getTime()
+      )[0];
+      
+      // Update profile with fallback course
+      await updateUserProfile(user.$id, {
+        current_learn: fallbackCourse.learn_lang,
+        current_level: fallbackCourse.level
+      });
+      
+      return {
+        current_instruct: profile.current_instruct,
+        current_learn: fallbackCourse.learn_lang,
+        current_level: fallbackCourse.level,
+        role: profile.role,
+      };
+    }
+  }
+  
   return {
     current_instruct: profile.current_instruct,
     current_learn: profile.current_learn,
@@ -201,6 +230,80 @@ export function useAddCourse() {
     },
     onError: (error) => {
       console.error('Failed to add course:', error);
+    },
+  });
+}
+
+/**
+ * Hook to delete a course with cache invalidation
+ */
+export function useDeleteCourse() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ courseId, userId }: { courseId: string; userId: string }) => {
+      // Import databases here to avoid circular dependency
+      const { databases, APPWRITE_USER_DATABASE_ID, APPWRITE_COURSE_COLLECTION_ID, APPWRITE_PROFILE_COLLECTION_ID } = await import('./appwrite');
+      const { Query } = await import('react-native-appwrite');
+      
+      // Get the course info BEFORE deletion
+      const userCourses = await getUserCourses(userId);
+      const deletedCourse = userCourses.find((c: any) => c.$id === courseId);
+      
+      // Get current profile
+      const userProfile = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_PROFILE_COLLECTION_ID,
+        userId
+      );
+
+      // Delete the course document
+      await databases.deleteDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_COURSE_COLLECTION_ID,
+        courseId
+      );
+
+      // Check if deleted course was the current active course
+      if (userProfile.current_learn === deletedCourse?.learn_lang) {
+        // Find the most recently updated course as fallback
+        const remainingCourses = await databases.listDocuments(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_COURSE_COLLECTION_ID,
+          [
+            Query.equal('uid', userId),
+            Query.orderDesc('$updatedAt'),
+            Query.limit(1)
+          ]
+        );
+
+        if (remainingCourses.documents.length > 0) {
+          const fallbackCourse = remainingCourses.documents[0];
+          await updateUserProfile(userId, {
+            current_learn: fallbackCourse.learn_lang,
+            current_level: fallbackCourse.level
+          });
+        }
+      }
+
+      return { courseId, userId, deletedCourse };
+    },
+    onSuccess: (data) => {
+      // Invalidate user courses cache
+      queryClient.invalidateQueries({ 
+        queryKey: queryKeys.userCourses(data.userId) 
+      });
+      
+      // Invalidate course cache (current active course might have changed)
+      queryClient.invalidateQueries({ queryKey: queryKeys.course });
+      
+      // Invalidate user cache as profile might have changed
+      queryClient.invalidateQueries({ queryKey: queryKeys.user });
+      
+      console.log(`Successfully deleted course: ${data.courseId}`);
+    },
+    onError: (error) => {
+      console.error('Failed to delete course:', error);
     },
   });
 }
@@ -653,4 +756,72 @@ export function useInvalidateTokenCaches() {
     }
     console.log(`🔄 [CACHE] Token caches invalidated for user: ${userId}`);
   };
+}
+
+/**
+ * Hook to update course level with cache invalidation
+ */
+export function useUpdateCourseLevel() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ courseId, level, userId }: { 
+      courseId: string; 
+      level: number; 
+      userId: string; 
+    }) => {
+      // Import dependencies here to avoid circular dependency
+      const { databases, APPWRITE_USER_DATABASE_ID, APPWRITE_COURSE_COLLECTION_ID, APPWRITE_PROFILE_COLLECTION_ID } = await import('./appwrite');
+      
+      // Update the course document
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_COURSE_COLLECTION_ID,
+        courseId,
+        { level }
+      );
+
+      // Get the course to check if it's the current active course
+      const course = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_COURSE_COLLECTION_ID,
+        courseId
+      );
+
+      // Check if this is the current active course and update profile if needed
+      const userProfile = await databases.getDocument(
+        APPWRITE_USER_DATABASE_ID,
+        APPWRITE_PROFILE_COLLECTION_ID,
+        userId
+      );
+
+      if (userProfile.current_learn === course.learn_lang) {
+        // Update current_level in profile collection
+        await databases.updateDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_PROFILE_COLLECTION_ID,
+          userId,
+          { current_level: level }
+        );
+      }
+
+      return { courseId, level, userId, isCurrentCourse: userProfile.current_learn === course.learn_lang };
+    },
+    onSuccess: (data) => {
+      // Invalidate user courses cache
+      queryClient.invalidateQueries({ 
+        queryKey: queryKeys.userCourses(data.userId) 
+      });
+      
+      // If this was the current active course, invalidate course cache
+      if (data.isCurrentCourse) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.course });
+      }
+      
+      console.log(`Successfully updated course level: ${data.courseId}`);
+    },
+    onError: (error) => {
+      console.error('Failed to update course level:', error);
+    },
+  });
 } 

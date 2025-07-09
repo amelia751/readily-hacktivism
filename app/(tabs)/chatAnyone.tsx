@@ -4,6 +4,7 @@ import { account, databases, Query } from '@/lib/appwrite';
 import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useQuery } from '@tanstack/react-query';
+import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, Trash2, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,6 +18,9 @@ const APPWRITE_ROOM_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROOM_COLLEC
 const APPWRITE_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_MESSAGE_COLLECTION_ID;
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID;
 const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_COLLECTION_ID;
+const APPWRITE_ENDPOINT = process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID!;
+const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID!;
 
 interface SavedPhrase {
   id: string;
@@ -153,6 +157,12 @@ export default function ChatListScreen() {
   const course = courseRaw || {};
   const current_instruct = course.current_instruct || '';
   const current_learn = course.current_learn || '';
+
+  // Helper function to check if avatar is user-uploaded (UUID format)
+  const isUserUploadedAvatar = (avatarId: string) => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return uuidPattern.test(avatarId);
+  };
 
   // Helper function to extract translation for specific language from array
   const getTranslation = (translateArray: string[], languageCode: string): string => {
@@ -379,13 +389,20 @@ export default function ChatListScreen() {
   };
 
   const renderAvatarImage = (avatar: string) => {
-    if (avatar && avatarMap[avatar]) {
-      return <Image source={avatarMap[avatar]} className="w-12 h-12 rounded-full" />;
-    } else if (avatar && !avatarMap[avatar]) {
-      return <Image source={{ uri: avatar }} className="w-12 h-12 rounded-full" />;
-    } else {
-      return <View className="w-12 h-12 rounded-full bg-slate-200" />;
+    if (avatar) {
+      if (avatarMap[avatar]) {
+        // Use Expo Image for preloaded assets
+        return <ExpoImage source={avatarMap[avatar]} style={{ width: 48, height: 48, borderRadius: 24 }} />;
+      } else if (avatar.includes('.') || isUserUploadedAvatar(avatar)) {
+        // Use React Native Image for fetched/uploaded images
+        const imageUrl = `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_USER_AVATAR_BUCKET_ID}/files/${avatar}/view?project=${APPWRITE_PROJECT_ID}`;
+        return <Image source={{ uri: imageUrl }} className="w-12 h-12 rounded-full" />;
+      } else {
+        // Fallback for any other avatar format
+        return <Image source={{ uri: avatar }} className="w-12 h-12 rounded-full" />;
+      }
     }
+    return <View className="w-12 h-12 rounded-full bg-slate-200" />;
   };
 
   const filteredRooms = rooms.filter(room =>

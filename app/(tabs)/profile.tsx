@@ -3,10 +3,15 @@ import { avatarMap } from '@/constants/preloadedAvatars';
 import useRevenueCat from '@/hooks/useRevenueCat';
 import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
 import { useInvalidateUserCaches } from '@/lib/queries';
+import { Image as ExpoImage } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Linking, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const APPWRITE_ENDPOINT = process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID!;
+const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID!;
 
 export default function ProfileScreen() {
   const [displayName, setDisplayName] = useState<string | null>(null);
@@ -28,6 +33,27 @@ export default function ProfileScreen() {
 
   const invalidateUserCaches = useInvalidateUserCaches();
   const { isPremiumMember, customerInfo, isLoaded, cancelSubscriptionSandbox } = useRevenueCat();
+
+  // Helper function to check if avatar is user-uploaded (UUID format)
+  const isUserUploadedAvatar = (avatarId: string) => {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return uuidPattern.test(avatarId);
+  };
+
+  // Render avatar image with proper handling for all avatar types
+  const renderAvatarImage = () => {
+    if (avatar) {
+      if (avatarMap[avatar]) {
+        // Use Expo Image for preloaded assets
+        return <ExpoImage source={avatarMap[avatar]} style={{ width: 100, height: 100, borderRadius: 50 }} />;
+      } else if (avatar.includes('.') || isUserUploadedAvatar(avatar)) {
+        // Use React Native Image for fetched/uploaded images
+        const imageUrl = `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_USER_AVATAR_BUCKET_ID}/files/${avatar}/view?project=${APPWRITE_PROJECT_ID}`;
+        return <Image source={{ uri: imageUrl }} style={{ width: 100, height: 100, borderRadius: 50 }} />;
+      }
+    }
+    return <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: '#eee' }} />;
+  };
 
   useEffect(() => {
     (async () => {
@@ -170,15 +196,7 @@ export default function ProfileScreen() {
       {/* Avatar - overlaps header */}
       <View style={{ alignItems: 'center', marginTop: -60 }}>
         <View style={{ borderWidth: 4, borderColor: '#fff', borderRadius: 60, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, backgroundColor: '#fff' }}>
-          {avatar ? (
-            avatarMap[avatar] ? (
-              <Image source={avatarMap[avatar]} style={{ width: 100, height: 100, borderRadius: 50 }} />
-            ) : (
-              <Image source={{ uri: avatar }} style={{ width: 100, height: 100, borderRadius: 50 }} />
-            )
-          ) : (
-            <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: '#eee' }} />
-          )}
+          {renderAvatarImage()}
         </View>
       </View>
       {/* Username and handle */}
