@@ -8,9 +8,9 @@ export const MAIN_FEATURES = [
   },
   {
     key: 'dialogues',
-    icon: require('../assets/features/mini-chats.png'),
-    name: 'Dialogues',
-    description: 'Read conversations based on your prompts, or discover dialogues crafted by others.',
+    icon: require('../assets/features/roleplay.png'),
+    name: 'Roleplay',
+    description: 'Engage in interactive scenarios based on your prompts or prompts created by others.',
     color: '#FFF389',
   },
   {
@@ -26,10 +26,10 @@ export const MAIN_FEATURES = [
     description: 'Master vocabulary with intelligent flashcards powered by our spaced repetition algorithms.',
   },
   {
-    key: 'roleplay',
-    icon: require('../assets/features/roleplay.png'),
-    name: 'Roleplay Chat',
-    description: "Engage in interactive scenarios based on your prompts or prompts created by others.",
+    key: 'tutor',
+    icon: require('../assets/features/tutor.png'),
+    name: 'AI Tutor',
+    description: "Join our AI tutor in exploring personalized lessons and practice.",
     color: '#B4E0FF',
   },
   {

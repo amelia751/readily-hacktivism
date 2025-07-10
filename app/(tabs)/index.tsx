@@ -18,15 +18,15 @@ const TOOLS = [
    color: '#F9CEDF',
  },
  {
-   title: 'Dialogues',
-   icon: require('../../assets/features/mini-chats.png'),
+       title: 'Roleplay',
+   icon: require('../../assets/features/roleplay.png'),
    color: '#FFF3B0',
  },
  {
-       title: 'Roleplay Chat',
-   icon: require('../../assets/features/roleplay.png'),
-   color: '#D6ECFF',
- },
+  title: 'AI Tutor',
+  icon: require('../../assets/features/tutor.png'),
+  color: '#D6ECFF',
+},
  {
    title: 'Translate',
    icon: require('../../assets/features/translate.png'),
@@ -93,8 +93,8 @@ export default function HomeScreen() {
          {TOOLS.map((tool) => {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
-           else if (tool.title === 'Dialogues') route = '/(features)/(dialogues)/dialogues';
-           else if (tool.title === 'Roleplay Chat') route = '/(features)/(roleplay)/roleplay';
+           else if (tool.title === 'AI Tutor') route = '/(features)/(tutor)/tutor';
+           else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
            return (
              <TouchableOpacity
@@ -134,7 +134,8 @@ export default function HomeScreen() {
        </View>
 
 
-       {/* Course-Specific Features */}
+       {/* Course-Specific Features - Commented out as not yet developed */}
+       {/* 
        {courseFeatures && (
          <>
            <View className="border-b border-gray-300 my-5 mx-5" />
@@ -154,7 +155,6 @@ export default function HomeScreen() {
                  style={{ width: width * 0.42, height: 120 }}
                  onPress={() => route && router.push(route as any)}
                >
-                 {/* Top Bar */}
                  <View
                    className="absolute left-0 right-0 mt-3 mx-3 rounded-2xl"
                    style={{
@@ -163,7 +163,6 @@ export default function HomeScreen() {
                      backgroundColor: res.color,
                    }}
                  />
-                 {/* Icon */}
                  <View
                    className="absolute items-center justify-center self-center"
                    style={{
@@ -175,9 +174,7 @@ export default function HomeScreen() {
                  >
                    <Image source={res.icon} className="w-[45px] h-[45px]" resizeMode="contain" />
                  </View>
-                 {/* Spacer for icon */}
                  <View className="h-20" />
-                 {/* Title */}
                  <Text className="text-lg font-semibold text-[#393B3C] mt-2 text-center">{res.name}</Text>
                </TouchableOpacity>
                );
@@ -185,6 +182,7 @@ export default function HomeScreen() {
            </View>
          </>
        )}
+       */}
      </ScrollView>
    </SafeAreaView>
  );

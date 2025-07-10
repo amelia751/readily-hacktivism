@@ -420,7 +420,7 @@ export default function AITutorScreen() {
       }, 1500);
     }
   };
-xw
+
   const restartLesson = () => {
     // Clear messages and start over
     setMessages([]);
