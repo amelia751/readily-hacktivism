@@ -45,7 +45,7 @@ export const MAIN_FEATURES = [
     description: "Talk to anyone — we'll translate your chats into your target language in real time.",
   },
   {
-    key: 'scan',
+    key: 'ocr',
     icon: require('../assets/features/scan.png'),
     name: 'OCR',
     description: "Translate text instantly and save new words to review later — great for travel.",

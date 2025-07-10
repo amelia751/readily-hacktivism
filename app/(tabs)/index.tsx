@@ -32,6 +32,11 @@ const TOOLS = [
    icon: require('../../assets/features/translate.png'),
    color: '#D9CCFF',
  },
+ {
+    title: 'OCR Translator',
+    icon: require('../../assets/features/scan.png'),
+    color: '#CCF1F5',
+  },
 ];
 
 
@@ -96,6 +101,7 @@ export default function HomeScreen() {
            else if (tool.title === 'AI Tutor') route = '/(features)/(tutor)/tutor';
            else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
+           else if (tool.title === 'OCR Translator') route = '/(features)/(ocr)/ocr';
            return (
              <TouchableOpacity
                key={tool.title}

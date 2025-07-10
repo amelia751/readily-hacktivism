@@ -28,6 +28,7 @@ const SecondaryHeader: React.FC<SecondaryHeaderProps> = ({
   return (
     <SafeAreaView edges={["top"]} className="bg-white">
       <View className="flex-row items-center justify-between px-4 pt-0 pb-2 bg-white">
+        {/* Back Button */}
         <TouchableOpacity
           onPress={onBackPress}
           style={{
@@ -42,17 +43,18 @@ const SecondaryHeader: React.FC<SecondaryHeaderProps> = ({
         >
           <Ionicons name="chevron-back" size={22} color="#111827" />
         </TouchableOpacity>
-        <View className="flex-row items-center flex-1 justify-center -ml-14 mr-2">
-          <CourseToggle />
-          <Text 
-            className={`text-[18px] font-semibold text-[#393B3C] ${Platform.OS === 'android' ? '-ml-24' : '-ml-28'}`}
-          >
+
+        {/* Center: Feature Name */}
+        <View className="flex-1 items-center">
+          <Text className="text-[18px] font-semibold text-[#393B3C]">
             {label}
           </Text>
         </View>
-        <TouchableOpacity className="ml-24 w-12 h-12 items-center justify-center" onPress={onMenuPress}>
-          <Ionicons name="menu" size={30} color="#393B3C" />
-        </TouchableOpacity>
+
+        {/* Right: Course Toggle Flag */}
+        <View className={Platform.OS === 'android' ? "mr-3" : "mr-1"}>
+          <CourseToggle />
+        </View>
       </View>
     </SafeAreaView>
   );

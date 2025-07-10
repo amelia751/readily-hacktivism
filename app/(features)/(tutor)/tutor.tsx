@@ -1,7 +1,9 @@
+import { useRouter } from 'expo-router';
 import { Award, BookOpen, Brain, CircleCheck as CheckCircle, ChevronRight, Lightbulb, Mic, MicOff, RotateCcw, Send, Sparkles, Circle as XCircle, Zap } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import SecondaryHeader from '../../../components/secondaryHeader';
 
 const { width } = Dimensions.get('window');
 
@@ -74,6 +76,7 @@ const mockExercises = [
 ];
 
 export default function AITutorScreen() {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -621,36 +624,12 @@ export default function AITutorScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <Animated.View 
-        style={[
-          styles.header,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
-        <View style={styles.headerContent}>
-          <View style={styles.headerLeft}>
-            <View style={styles.tutorAvatarSmall}>
-              <Text style={styles.tutorAvatarText}>S</Text>
-            </View>
-            <View>
-              <Text style={styles.headerTitle}>AI Language Tutor</Text>
-              <Text style={styles.headerSubtitle}>{mockLesson.title}</Text>
-            </View>
-          </View>
-          
-          <View style={styles.progressContainer}>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${lessonProgress}%` }]} />
-            </View>
-            <Text style={styles.progressText}>{Math.round(lessonProgress)}%</Text>
-          </View>
-        </View>
-      </Animated.View>
+    <SafeAreaView edges={['bottom']} style={styles.container}>
+      <SecondaryHeader 
+        icon={require('@/assets/features/tutor.png')}
+        label="AI Language Tutor"
+        onBackPress={() => router.back()}
+      />
 
       {/* Messages */}
       <ScrollView 
@@ -802,6 +781,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
+  },
+  progressHeader: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+    alignItems: 'center',
   },
   headerContent: {
     flexDirection: 'row',

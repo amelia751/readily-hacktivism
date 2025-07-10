@@ -1,13 +1,22 @@
+import ConvAiDOMComponent from '@/components/TutorAI';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-
-import ConvAiDOMComponent from '@/components/TutorAI';
+import SecondaryHeader from '../../components/secondaryHeader';
 
 export default function App() {
+  const router = useRouter();
+
   return (
     <SafeAreaView style={styles.container}>
       <LinearGradient colors={['#0F172A', '#1E293B']} style={StyleSheet.absoluteFill} />
+
+      <SecondaryHeader
+        icon={require('../../assets/features/tutor.png')}
+        label="AI Tutor"
+        onBackPress={() => router.back()}
+      />
 
       <View style={styles.topContent}>
         <Text style={styles.description}>
