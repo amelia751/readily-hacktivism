@@ -98,7 +98,7 @@ export default function HomeScreen() {
          {TOOLS.map((tool) => {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
-           else if (tool.title === 'AI Tutor') route = '/(features)/(tutor)/tutor';
+           else if (tool.title === 'AI Tutor') route = '/(features)/(aiTutor)/aiTutor';
            else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
            else if (tool.title === 'OCR Translator') route = '/(features)/(ocr)/ocr';
