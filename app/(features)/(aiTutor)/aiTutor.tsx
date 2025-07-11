@@ -102,8 +102,9 @@ export default function LearnScreen() {
   };
 
   const handleStartLesson = () => {
-    // Navigate to tutor feature for lesson
-    router.push('/(features)/(tutor)/tutor');
+    // Navigate to AI Tutor lesson with a unique lesson ID
+    const lessonId = `lesson-${Date.now()}`;
+    router.push(`/(features)/(aiTutor)/${lessonId}`);
   };
 
   const formatDate = (dateString: string) => {

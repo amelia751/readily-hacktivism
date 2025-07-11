@@ -1,11 +1,194 @@
+import { LEVELS } from '@/constants/levels';
+import { fetchWithJwt } from '@/lib/appwrite';
+import { useCourse } from '@/lib/queries';
+import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useRouter } from 'expo-router';
-import { Award, BookOpen, Brain, CircleCheck as CheckCircle, ChevronRight, Lightbulb, Mic, MicOff, RotateCcw, Send, Sparkles, Circle as XCircle, Zap } from 'lucide-react-native';
+import { Award, CircleCheck as CheckCircle, ChevronRight, FileText, GraduationCap, Lightbulb, Mic, MicOff, RotateCcw, Send, Star, Target, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SecondaryHeader from '../../../components/secondaryHeader';
 
 const { width } = Dimensions.get('window');
+
+const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
+
+// Helper function to strip code fences from LLM output and clean control characters
+function stripCodeFences(str: string) {
+  return str
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```$/i, '')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Remove control characters
+    .replace(/\r\n/g, '\n') // Normalize line endings
+    .replace(/\r/g, '\n') // Normalize line endings
+    .trim();
+}
+
+// AI lesson generation function
+async function generateLessonContent(learnLanguage: string, instructLanguage: string, level: number, levelDescription: string): Promise<{
+  lesson: LessonOutline;
+  exercises: any[];
+}> {
+  const prompt = `You are an expert language tutor creating a personalized lesson plan.
+
+STUDENT PROFILE:
+- Learning: ${learnLanguage}
+- Instruction Language: ${instructLanguage}
+- Level: ${level} (${levelDescription})
+
+TASK: Create a comprehensive lesson plan with exercises appropriate for this level.
+
+CRITICAL: You must respond with ONLY a valid JSON object in this EXACT format:
+{
+  "lesson": {
+    "title": "lesson title in ${instructLanguage}",
+    "keyPoints": ["point 1", "point 2", "point 3", "point 4"],
+    "exercises": 5,
+    "estimatedTime": 25
+  },
+  "exercises": [
+    {
+      "question": "question text in ${instructLanguage}",
+      "options": ["option1 in ${learnLanguage}", "option2 in ${learnLanguage}", "option3 in ${learnLanguage}", "option4 in ${learnLanguage}"],
+      "correctAnswer": "correct option in ${learnLanguage}",
+      "explanation": "explanation in ${instructLanguage}"
+    },
+    {
+      "question": "question text in ${instructLanguage}",
+      "options": ["option1 in ${learnLanguage}", "option2 in ${learnLanguage}", "option3 in ${learnLanguage}", "option4 in ${learnLanguage}"],
+      "correctAnswer": "correct option in ${learnLanguage}",
+      "explanation": "explanation in ${instructLanguage}"
+    },
+    {
+      "question": "question text in ${instructLanguage}",
+      "options": ["option1 in ${learnLanguage}", "option2 in ${learnLanguage}", "option3 in ${learnLanguage}", "option4 in ${learnLanguage}"],
+      "correctAnswer": "correct option in ${learnLanguage}",
+      "explanation": "explanation in ${instructLanguage}"
+    },
+    {
+      "question": "question text in ${instructLanguage}",
+      "options": ["option1 in ${learnLanguage}", "option2 in ${learnLanguage}", "option3 in ${learnLanguage}", "option4 in ${learnLanguage}"],
+      "correctAnswer": "correct option in ${learnLanguage}",
+      "explanation": "explanation in ${instructLanguage}"
+    },
+    {
+      "question": "question text in ${instructLanguage}",
+      "options": ["option1 in ${learnLanguage}", "option2 in ${learnLanguage}", "option3 in ${learnLanguage}", "option4 in ${learnLanguage}"],
+      "correctAnswer": "correct option in ${learnLanguage}",
+      "explanation": "explanation in ${instructLanguage}"
+    }
+  ]
+}
+
+REQUIREMENTS:
+- Choose a relevant topic for ${learnLanguage} at level ${level}
+- Create exactly 4 key learning points
+- Generate exactly 5 multiple-choice exercises
+- Questions should be in ${instructLanguage}
+- Answer options should be in ${learnLanguage}
+- Explanations should be in ${instructLanguage}
+- Content difficulty should match level ${level}
+- Include cultural context when relevant
+- Use only standard ASCII quotes (") and apostrophes (')
+- Avoid special Unicode characters that may break JSON parsing
+- Return ONLY the JSON object, no additional text
+
+Your response:`;
+
+  return withRetry(async () => {
+    const response = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+
+    if (!response.ok) {
+      throw new Error(`AI API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+    
+    if (!output) {
+      throw new Error('No AI response received');
+    }
+    
+    const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+    
+    if (!cleanOutput) {
+      throw new Error('Empty response after cleaning');
+    }
+    
+    let parsed;
+    try {
+      // Additional cleaning for problematic characters
+      const finalCleanOutput = cleanOutput
+        .replace(/[\u201C\u201D]/g, '"') // Replace smart quotes
+        .replace(/[\u2018\u2019]/g, "'") // Replace smart apostrophes
+        .replace(/[\u2013\u2014]/g, "-") // Replace em/en dashes
+        .replace(/\u00A0/g, " ") // Replace non-breaking spaces
+        .replace(/\u2022/g, "•") // Normalize bullet points
+        .replace(/\u2026/g, "..."); // Replace ellipsis
+      
+      parsed = JSON.parse(finalCleanOutput);
+    } catch (parseError) {
+      console.error('JSON Parse Error:', parseError);
+      console.error('Raw output:', output);
+      console.error('Cleaned output:', cleanOutput);
+      
+      // Try to extract JSON from the response if it's malformed
+      const jsonMatch = cleanOutput.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          const extractedJson = jsonMatch[0]
+            .replace(/[\u201C\u201D]/g, '"')
+            .replace(/[\u2018\u2019]/g, "'")
+            .replace(/[\u2013\u2014]/g, "-")
+            .replace(/\u00A0/g, " ")
+            .replace(/\u2022/g, "•")
+            .replace(/\u2026/g, "...");
+          parsed = JSON.parse(extractedJson);
+          console.log('Successfully parsed extracted JSON');
+        } catch (extractError) {
+          console.error('Failed to parse extracted JSON:', extractError);
+          throw new Error('Failed to parse AI response as JSON');
+        }
+      } else {
+        throw new Error('Failed to parse AI response as JSON');
+      }
+    }
+    
+    // Validate response structure
+    if (!parsed.lesson || !parsed.exercises) {
+      throw new Error('Invalid response structure: missing lesson or exercises');
+    }
+    
+    if (!parsed.lesson.title || !Array.isArray(parsed.lesson.keyPoints) || !Array.isArray(parsed.exercises)) {
+      throw new Error('Invalid lesson structure: missing required fields');
+    }
+    
+    if (parsed.exercises.length !== 5) {
+      throw new Error(`Expected 5 exercises, got ${parsed.exercises.length}`);
+    }
+    
+    // Validate each exercise
+    for (let i = 0; i < parsed.exercises.length; i++) {
+      const exercise = parsed.exercises[i];
+      if (!exercise.question || !Array.isArray(exercise.options) || !exercise.correctAnswer || !exercise.explanation) {
+        throw new Error(`Exercise ${i + 1} missing required fields`);
+      }
+      if (exercise.options.length !== 4) {
+        throw new Error(`Exercise ${i + 1} should have exactly 4 options`);
+      }
+    }
+    
+    return {
+      lesson: parsed.lesson,
+      exercises: parsed.exercises
+    };
+  }, retryConfig.ai);
+}
 
 interface Message {
   id: string;
@@ -18,6 +201,18 @@ interface Message {
   userAnswer?: string;
   isCorrect?: boolean;
   explanation?: string;
+  quickReplies?: QuickReply[];
+  showInlineInput?: boolean;
+  inlineInputType?: 'question' | 'modify_plan';
+  inlineInputPlaceholder?: string;
+}
+
+interface QuickReply {
+  id: string;
+  text: string;
+  action: string;
+  icon?: string;
+  style?: 'primary' | 'secondary' | 'outline';
 }
 
 interface LessonOutline {
@@ -27,56 +222,17 @@ interface LessonOutline {
   estimatedTime: number;
 }
 
-// Mock lesson data
-const mockLesson: LessonOutline = {
-  title: "Spanish Greetings and Introductions",
-  keyPoints: [
-    "Common greetings for different times of day",
-    "Formal vs. informal introductions",
-    "Basic conversation starters",
-    "Cultural context for Spanish greetings",
-    "Essential vocabulary for first meetings"
-  ],
-  exercises: 5,
-  estimatedTime: 20
-};
-
-// Mock exercises
-const mockExercises = [
-  {
-    question: "How do you say 'Good morning' in Spanish?",
-    options: ["Buenos días", "Buenas tardes", "Buenas noches", "Hola"],
-    correctAnswer: "Buenos días",
-    explanation: "Buenos días is used in the morning until around noon."
-  },
-  {
-    question: "Which greeting would you use in the evening?",
-    options: ["Buenos días", "Buenas tardes", "Buenas noches", "Hasta luego"],
-    correctAnswer: "Buenas noches",
-    explanation: "Buenas noches is used in the evening and at night."
-  },
-  {
-    question: "What's the appropriate response to '¿Cómo estás?'",
-    options: ["Mucho gusto", "Estoy bien, gracias", "Buenos días", "Me llamo..."],
-    correctAnswer: "Estoy bien, gracias",
-    explanation: "'¿Cómo estás?' means 'How are you?' and 'Estoy bien, gracias' means 'I'm well, thank you.'"
-  },
-  {
-    question: "Which phrase is used to introduce yourself?",
-    options: ["¿Cómo te llamas?", "Encantado de conocerte", "Me llamo...", "¿De dónde eres?"],
-    correctAnswer: "Me llamo...",
-    explanation: "'Me llamo...' means 'My name is...' and is the standard way to introduce yourself."
-  },
-  {
-    question: "What does 'Mucho gusto' mean?",
-    options: ["Thank you very much", "Nice to meet you", "How are you?", "See you later"],
-    correctAnswer: "Nice to meet you",
-    explanation: "'Mucho gusto' is used when meeting someone for the first time and means 'Nice to meet you.'"
-  }
-];
-
 export default function AITutorScreen() {
   const router = useRouter();
+  const { data: course } = useCourse();
+  
+  // User language settings
+  const current_learn = course?.current_learn || 'zh-CN';
+  const current_instruct = course?.current_instruct || 'en';
+  const current_level = course?.current_level || 0;
+  const levelDescription = LEVELS[current_level] || LEVELS[0];
+  
+  // State management
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -84,39 +240,116 @@ export default function AITutorScreen() {
   const [currentExercise, setCurrentExercise] = useState(0);
   const [lessonProgress, setLessonProgress] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [currentLesson, setCurrentLesson] = useState<LessonOutline | null>(null);
+  const [currentExercises, setCurrentExercises] = useState<any[]>([]);
+  const [inlineInputs, setInlineInputs] = useState<{ [messageId: string]: string }>({});
+  const [showingInlineInput, setShowingInlineInput] = useState<string | null>(null);
   
   const scrollViewRef = useRef<ScrollView>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
   const typingAnim = useRef(new Animated.Value(0)).current;
 
-  // Initialize with welcome message
+  // Initialize with welcome message and generate lesson content
   useEffect(() => {
-    setTimeout(() => {
-      const welcomeMessage: Message = {
-        id: Date.now().toString(),
-        text: `¡Hola! I'm Sofia, your Spanish tutor. Today we'll be learning about Spanish greetings and introductions. This is a fundamental skill that will help you start conversations with confidence!`,
-        sender: 'ai',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        type: 'welcome'
-      };
-      setMessages([welcomeMessage]);
-      setIsTyping(true);
-      
-      // Simulate AI typing the outline message
-      setTimeout(() => {
-        setIsTyping(false);
-        const outlineMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: `Here's what we'll cover in today's lesson:`,
+    const initializeLesson = async () => {
+      try {
+        setIsGenerating(true);
+        
+        // Generate lesson content using AI
+        const { lesson, exercises } = await generateLessonContent(
+          current_learn,
+          current_instruct,
+          current_level,
+          levelDescription
+        );
+        
+        setCurrentLesson(lesson);
+        setCurrentExercises(exercises);
+        
+        // Create welcome message with proper language rendering
+        const levelText = current_learn === 'zh-CN' ? `${levelDescription.split(':')[0]} 级别` : `${levelDescription.split(':')[0]} level`;
+        const welcomeMessage: Message = {
+          id: Date.now().toString(),
+          text: `Hello! I'm your AI language tutor. Today we'll be learning about **${lesson.title}**.`,
           sender: 'ai',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          type: 'outline'
+          type: 'welcome'
         };
-        setMessages(prev => [...prev, outlineMessage]);
-        setLessonStage('outline');
-      }, 2000);
-    }, 1000);
+        
+        setMessages([welcomeMessage]);
+        setIsTyping(true);
+        
+        // Simulate AI typing the outline message
+        setTimeout(() => {
+          setIsTyping(false);
+          const outlineMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            text: `Here's what we'll cover in today's lesson:`,
+            sender: 'ai',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            type: 'outline',
+            quickReplies: [
+              {
+                id: 'start_lesson',
+                text: 'Start Lesson',
+                action: 'start_lesson',
+                style: 'primary'
+              },
+              {
+                id: 'modify_plan',
+                text: 'Modify Plan',
+                action: 'modify_plan',
+                style: 'secondary'
+              },
+              {
+                id: 'ask_question',
+                text: 'Ask Question',
+                action: 'ask_question',
+                style: 'outline'
+              }
+            ]
+          };
+          setMessages(prev => [...prev, outlineMessage]);
+          setLessonStage('outline');
+        }, 2000);
+        
+      } catch (error) {
+        console.error('Failed to generate lesson content:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.error('Error details:', {
+          message: errorMessage,
+          stack: error instanceof Error ? error.stack : undefined,
+          learningLanguage: current_learn,
+          instructionLanguage: current_instruct,
+          level: current_level,
+          levelDescription: levelDescription
+        });
+        
+        // Fallback to a generic welcome message with more helpful info
+        const fallbackMessage: Message = {
+          id: Date.now().toString(),
+          text: `Hello! I'm your AI language tutor. I'm having trouble generating your personalized lesson right now. This might be due to a temporary issue with our AI service. Please try refreshing the page or come back in a few minutes.\n\nError: ${errorMessage}`,
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          type: 'welcome',
+          quickReplies: [
+            {
+              id: 'retry',
+              text: 'Try Again',
+              action: 'retry',
+              style: 'primary'
+            }
+          ]
+        };
+        setMessages([fallbackMessage]);
+      } finally {
+        setIsGenerating(false);
+      }
+    };
+
+    initializeLesson();
 
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -130,7 +363,7 @@ export default function AITutorScreen() {
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [current_learn, current_instruct, current_level, levelDescription]);
 
   // Typing animation
   useEffect(() => {
@@ -175,13 +408,13 @@ export default function AITutorScreen() {
         break;
       case 'exercises':
         // Calculate progress based on current exercise
-        setLessonProgress(30 + (currentExercise / mockExercises.length) * 50);
+        setLessonProgress(30 + (currentExercise / currentExercises.length) * 50);
         break;
       case 'summary':
         setLessonProgress(100);
         break;
     }
-  }, [lessonStage, currentExercise]);
+  }, [lessonStage, currentExercise, currentExercises.length]);
 
   const sendMessage = () => {
     if (!inputText.trim()) return;
@@ -262,34 +495,198 @@ export default function AITutorScreen() {
     }
   };
 
-  const startLessonContent = () => {
-    const contentIntro: Message = {
-      id: Date.now().toString(),
-      text: "¡Excelente! Let's begin with the basics of Spanish greetings.\n\n" +
-            "In Spanish culture, greetings are very important and often more elaborate than in English. Here are the essential greetings:\n\n" +
-            "• Buenos días - Good morning (until around noon)\n" +
-            "• Buenas tardes - Good afternoon (from noon until sunset)\n" +
-            "• Buenas noches - Good evening/night (after sunset)\n" +
-            "• Hola - Hello (informal, can be used anytime)\n\n" +
-            "After greeting someone, it's common to ask how they're doing:\n\n" +
-            "• ¿Cómo estás? - How are you? (informal)\n" +
-            "• ¿Cómo está usted? - How are you? (formal)\n\n" +
-            "To which you might respond:\n\n" +
-            "• Estoy bien, gracias - I'm well, thank you\n" +
-            "• Muy bien, ¿y tú? - Very well, and you?\n\n" +
-            "When introducing yourself, you would say:\n\n" +
-            "• Me llamo [your name] - My name is [your name]\n" +
-            "• Soy [your name] - I am [your name]\n\n" +
-            "And when meeting someone for the first time:\n\n" +
-            "• Mucho gusto - Nice to meet you\n" +
-            "• Encantado/a - Delighted (to meet you)\n\n" +
-            "Do you have any questions about these phrases?",
-      sender: 'ai',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
+  const startLessonContent = async () => {
+    if (!currentLesson) return;
     
-    setMessages(prev => [...prev, contentIntro]);
-    setLessonStage('content');
+    setIsTyping(true);
+    
+    try {
+      const prompt = `You are an expert language tutor teaching ${current_learn} to a student who speaks ${current_instruct}.
+
+STUDENT PROFILE:
+- Learning: ${current_learn}
+- Native Language: ${current_instruct}
+- Level: ${current_level} (${levelDescription})
+
+CURRENT LESSON: ${currentLesson.title}
+KEY POINTS: ${currentLesson.keyPoints.join(', ')}
+
+TASK: Create concise, digestible lesson content that teaches these key points. Keep it SHORT and focused for effective learning.
+
+CRITICAL: You must respond with ONLY a valid JSON object in this EXACT format:
+{
+  "content": "**[Topic Title]**\n\n*Brief introduction (1-2 sentences)*\n\n**Key Vocabulary:**\n• **${current_learn} word/phrase** - translation\n• **${current_learn} word/phrase** - translation\n• **${current_learn} word/phrase** - translation\n\n**Quick Examples:**\n• *${current_learn} example* → translation\n• *${current_learn} example* → translation\n\n**💡 Pro Tip:** One helpful tip for remembering or using these concepts.\n\nReady to practice what you've learned?",
+  "quickReplies": [
+    {
+      "id": "start_exercises",
+      "text": "Start Exercises",
+      "action": "start_exercises",
+      "style": "primary"
+    },
+    {
+      "id": "ask_question",
+      "text": "Ask Question",
+      "action": "ask_question",
+      "style": "outline"
+    },
+    {
+      "id": "more_examples",
+      "text": "More Examples",
+      "action": "more_examples",
+      "style": "secondary"
+    }
+  ]
+}
+
+REQUIREMENTS:
+- Keep content SHORT (150-250 words maximum)
+- Use markdown formatting: **bold** for headings, *italics* for emphasis
+- Include exactly 3 key vocabulary/phrases in ${current_learn} with translations
+- Provide exactly 2 usage examples
+- Brief introduction (1-2 sentences only)
+- One practical tip at the end
+- Content difficulty should match ${levelDescription}
+- Explanations must be in ${current_instruct}
+- Examples must be in ${current_learn}
+- Use bullet points and clear formatting
+- Use only standard ASCII quotes (") and apostrophes (')
+- Avoid special Unicode characters that may break JSON parsing
+- Return ONLY the JSON object, no additional text
+
+Your response:`;
+
+      const response = await withRetry(async () => {
+        const result = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        if (!result.ok) {
+          throw new Error(`Content generation failed: ${result.status}`);
+        }
+
+        const data = await result.json();
+        const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+        
+        if (!output) {
+          throw new Error('No AI response received');
+        }
+        
+        const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+        
+        if (!cleanOutput) {
+          throw new Error('Empty response after cleaning');
+        }
+        
+        let parsed;
+        try {
+          // Additional cleaning for problematic characters
+          const finalCleanOutput = cleanOutput
+            .replace(/[\u201C\u201D]/g, '"') // Replace smart quotes
+            .replace(/[\u2018\u2019]/g, "'") // Replace smart apostrophes
+            .replace(/[\u2013\u2014]/g, "-") // Replace em/en dashes
+            .replace(/\u00A0/g, " ") // Replace non-breaking spaces
+            .replace(/\u2022/g, "•") // Normalize bullet points
+            .replace(/\u2026/g, "..."); // Replace ellipsis
+          
+          parsed = JSON.parse(finalCleanOutput);
+        } catch (parseError) {
+          console.error('Content JSON Parse Error:', parseError);
+          console.error('Raw output:', output);
+          console.error('Cleaned output:', cleanOutput);
+          
+          // Try to extract JSON from the response if it's malformed
+          const jsonMatch = cleanOutput.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            try {
+              const extractedJson = jsonMatch[0]
+                .replace(/[\u201C\u201D]/g, '"')
+                .replace(/[\u2018\u2019]/g, "'")
+                .replace(/[\u2013\u2014]/g, "-")
+                .replace(/\u00A0/g, " ")
+                .replace(/\u2022/g, "•")
+                .replace(/\u2026/g, "...");
+              parsed = JSON.parse(extractedJson);
+              console.log('Successfully parsed extracted JSON');
+            } catch (extractError) {
+              console.error('Failed to parse extracted JSON:', extractError);
+              throw new Error('Failed to parse lesson content as JSON');
+            }
+          } else {
+            throw new Error('Failed to parse lesson content as JSON');
+          }
+        }
+        
+        // Validate response structure
+        if (!parsed.content || !Array.isArray(parsed.quickReplies)) {
+          throw new Error('Invalid content structure: missing content or quickReplies');
+        }
+        
+        return parsed;
+      }, retryConfig.ai);
+
+      const contentIntro: Message = {
+        id: Date.now().toString(),
+        text: response.content,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: response.quickReplies || [
+          {
+            id: 'start_exercises',
+            text: 'Start Exercises',
+            action: 'start_exercises',
+            style: 'primary'
+          },
+          {
+            id: 'ask_question',
+            text: 'Ask Question',
+            action: 'ask_question',
+            style: 'outline'
+          }
+        ]
+      };
+      
+      setMessages(prev => [...prev, contentIntro]);
+      setLessonStage('content');
+      
+    } catch (error) {
+      console.error('Failed to generate lesson content:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Content generation error details:', {
+        message: errorMessage,
+        stack: error instanceof Error ? error.stack : undefined,
+        lessonTitle: currentLesson.title,
+        keyPoints: currentLesson.keyPoints
+      });
+      
+      // Fallback content with more specific information
+      const fallbackContent: Message = {
+        id: Date.now().toString(),
+        text: `Let's begin with ${currentLesson.title}. This lesson will cover the key concepts you need to know at your current level.\n\nKey Points:\n${currentLesson.keyPoints.map(point => `• ${point}`).join('\n')}\n\nI'll provide a simplified lesson format due to a temporary AI service issue.`,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: [
+          {
+            id: 'start_exercises',
+            text: 'Start Exercises',
+            action: 'start_exercises',
+            style: 'primary'
+          },
+          {
+            id: 'ask_question',
+            text: 'Ask Question',
+            action: 'ask_question',
+            style: 'outline'
+          }
+        ]
+      };
+      
+      setMessages(prev => [...prev, fallbackContent]);
+      setLessonStage('content');
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const startExercises = () => {
@@ -311,13 +708,15 @@ export default function AITutorScreen() {
   };
 
   const sendExercise = (index: number) => {
-    if (index >= mockExercises.length) {
+    if (index >= currentExercises.length) {
       // All exercises completed, move to summary
-      finishLesson();
+      finishLesson().catch(error => {
+        console.error('Failed to finish lesson:', error);
+      });
       return;
     }
 
-    const exercise = mockExercises[index];
+    const exercise = currentExercises[index];
     const exerciseMessage: Message = {
       id: Date.now().toString(),
       text: exercise.question,
@@ -334,11 +733,11 @@ export default function AITutorScreen() {
   };
 
   const processExerciseAnswer = (answer: string) => {
-    const currentEx = mockExercises[currentExercise];
+    const currentEx = currentExercises[currentExercise];
     const isCorrect = answer.toLowerCase() === currentEx.correctAnswer.toLowerCase() || 
-                      currentEx.options?.findIndex(opt => 
+                      currentEx.options?.findIndex((opt: string) => 
                         opt.toLowerCase() === answer.toLowerCase()) === 
-                      currentEx.options?.findIndex(opt => 
+                      currentEx.options?.findIndex((opt: string) => 
                         opt.toLowerCase() === currentEx.correctAnswer.toLowerCase());
     
     // Update the exercise message with user's answer
@@ -357,11 +756,11 @@ export default function AITutorScreen() {
     const feedbackMessage: Message = {
       id: Date.now().toString(),
       text: isCorrect 
-        ? `¡Correcto! ${currentEx.explanation}`
-        : `Not quite. The correct answer is "${currentEx.correctAnswer}". ${currentEx.explanation}`,
+        ? `**✅ Correct!** ${currentEx.explanation}`
+        : `**❌ Not quite.** The correct answer is "${currentEx.correctAnswer}". ${currentEx.explanation}`,
       sender: 'ai',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      type: isCorrect ? 'summary' : 'text'
+      type: 'text' // Always use 'text' type for exercise feedback
     };
     
     setMessages(prev => [...prev, feedbackMessage]);
@@ -372,28 +771,143 @@ export default function AITutorScreen() {
     }, 2000);
   };
 
-  const finishLesson = () => {
-    const summaryMessage: Message = {
-      id: Date.now().toString(),
-      text: "¡Felicidades! You've completed today's lesson on Spanish greetings and introductions.\n\n" +
-            "Let's review what we learned:\n\n" +
-            "• Time-specific greetings: Buenos días, buenas tardes, buenas noches\n" +
-            "• Informal vs formal greetings and questions\n" +
-            "• How to introduce yourself: Me llamo... / Soy...\n" +
-            "• Polite expressions when meeting someone: Mucho gusto, encantado/a\n\n" +
-            "Your homework:\n" +
-            "1. Practice these greetings with at least 3 different people\n" +
-            "2. Write a short dialogue using at least 5 expressions from today\n" +
-            "3. Listen to Spanish conversations and identify the greetings\n\n" +
-            "Next lesson, we'll learn about numbers and basic questions in Spanish.\n\n" +
-            "¿Tienes alguna pregunta? (Do you have any questions?)",
-      sender: 'ai',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      type: 'summary'
-    };
+  const finishLesson = async () => {
+    if (!currentLesson) return;
     
-    setMessages(prev => [...prev, summaryMessage]);
-    setLessonStage('summary');
+    setIsTyping(true);
+    
+    try {
+      const prompt = `You are an expert language tutor. The student has completed their lesson on ${currentLesson.title}.
+
+LESSON DETAILS:
+- Title: ${currentLesson.title}
+- Key Points: ${currentLesson.keyPoints.join(', ')}
+- Learning: ${current_learn}
+- Instruction Language: ${current_instruct}
+- Level: ${current_level} (${levelDescription})
+
+TASK: Create a congratulatory lesson completion message that:
+1. Congratulates the student
+2. Summarizes what they learned (key points)
+3. Provides 2-3 practical homework suggestions
+4. Encourages continued practice
+
+CRITICAL: You must respond with ONLY a valid JSON object in this EXACT format:
+{
+  "content": "\n\n*Congratulations! You've successfully completed: ${currentLesson.title}*\n\n**What You Learned:**\n• Key point 1\n• Key point 2\n• Key point 3\n\n**Practice Suggestions:**\n1. Practical homework task 1\n2. Practical homework task 2\n3. Practical homework task 3\n\n**💡 Keep It Up:** Encouraging message about continued learning\n\nGreat job today!"
+}
+
+REQUIREMENTS:
+- Keep content SHORT (150-200 words maximum)
+- Use markdown formatting: **bold** for headings, *italics* for emphasis
+- Content must be in ${current_instruct}
+- Reference the actual lesson title and key points
+- Provide practical, actionable homework suggestions
+- Be encouraging and motivational
+- Use only standard ASCII quotes (") and apostrophes (')
+- Return ONLY the JSON object, no additional text
+
+Your response:`;
+
+      const response = await withRetry(async () => {
+        const result = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        if (!result.ok) {
+          throw new Error(`Summary generation failed: ${result.status}`);
+        }
+
+        const data = await result.json();
+        const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+        
+        if (!output) {
+          throw new Error('No AI response received');
+        }
+        
+        const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+        
+        if (!cleanOutput) {
+          throw new Error('Empty response after cleaning');
+        }
+        
+        let parsed;
+        try {
+          // Additional cleaning for problematic characters
+          const finalCleanOutput = cleanOutput
+            .replace(/[\u201C\u201D]/g, '"') // Replace smart quotes
+            .replace(/[\u2018\u2019]/g, "'") // Replace smart apostrophes
+            .replace(/[\u2013\u2014]/g, "-") // Replace em/en dashes
+            .replace(/\u00A0/g, " ") // Replace non-breaking spaces
+            .replace(/\u2022/g, "•") // Normalize bullet points
+            .replace(/\u2026/g, "..."); // Replace ellipsis
+          
+          parsed = JSON.parse(finalCleanOutput);
+        } catch (parseError) {
+          console.error('Summary JSON Parse Error:', parseError);
+          console.error('Raw output:', output);
+          console.error('Cleaned output:', cleanOutput);
+          
+          // Try to extract JSON from the response if it's malformed
+          const jsonMatch = cleanOutput.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            try {
+              const extractedJson = jsonMatch[0]
+                .replace(/[\u201C\u201D]/g, '"')
+                .replace(/[\u2018\u2019]/g, "'")
+                .replace(/[\u2013\u2014]/g, "-")
+                .replace(/\u00A0/g, " ")
+                .replace(/\u2022/g, "•")
+                .replace(/\u2026/g, "...");
+              parsed = JSON.parse(extractedJson);
+              console.log('Successfully parsed extracted JSON');
+            } catch (extractError) {
+              console.error('Failed to parse extracted JSON:', extractError);
+              throw new Error('Failed to parse lesson summary as JSON');
+            }
+          } else {
+            throw new Error('Failed to parse lesson summary as JSON');
+          }
+        }
+        
+        // Validate response structure
+        if (!parsed.content) {
+          throw new Error('Invalid summary structure: missing content');
+        }
+        
+        return parsed;
+      }, retryConfig.ai);
+
+      const summaryMessage: Message = {
+        id: Date.now().toString(),
+        text: response.content,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        type: 'summary'
+      };
+      
+      setMessages(prev => [...prev, summaryMessage]);
+      setLessonStage('summary');
+      
+    } catch (error) {
+      console.error('Failed to generate lesson summary:', error);
+      
+      // Fallback summary
+      const fallbackSummary: Message = {
+        id: Date.now().toString(),
+        text: `**🎉 Lesson Complete!**\n\n*Congratulations! You've successfully completed: ${currentLesson.title}*\n\n**What You Learned:**\n${currentLesson.keyPoints.map(point => `• ${point}`).join('\n')}\n\n**Practice Suggestions:**\n1. Review the key vocabulary from today's lesson\n2. Practice using these concepts in real conversations\n3. Come back tomorrow for more practice\n\n**💡 Keep It Up:** Great job today! Consistent practice is the key to language learning success.\n\nGreat job today!`,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        type: 'summary'
+      };
+      
+      setMessages(prev => [...prev, fallbackSummary]);
+      setLessonStage('summary');
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const handleOptionSelect = (option: string) => {
@@ -413,6 +927,363 @@ export default function AITutorScreen() {
     }, 500);
   };
 
+  const handleQuickReply = (quickReply: QuickReply) => {
+    // Create a user message with the button text
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: quickReply.text,
+      sender: 'user',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    
+    setMessages(prev => [...prev, userMessage]);
+    setIsTyping(true);
+
+    // Process the action after a short delay
+    setTimeout(() => {
+      setIsTyping(false);
+      handleQuickReplyAction(quickReply.action);
+    }, 1000);
+  };
+
+  const handleQuickReplyAction = (action: string) => {
+    switch (action) {
+      case 'continue':
+      case 'start_lesson':
+        startLessonContent();
+        break;
+      
+      case 'start_exercises':
+        startExercises();
+        break;
+      
+      case 'ask_question':
+        // Show inline input for question
+        showInlineInputForAction('question', 'What would you like to know about this lesson?');
+        break;
+      
+      case 'modify_plan':
+        // Show inline input for modification
+        showInlineInputForAction('modify_plan', 'What would you like to modify in the lesson plan?');
+        break;
+      
+      case 'regional_differences':
+        generateAIResponse('regional_differences', 'Tell me about regional differences.');
+        break;
+      
+      case 'pronunciation_help':
+        generateAIResponse('pronunciation_help', 'I need help with pronunciation.');
+        break;
+      
+      case 'accept_changes':
+        // Accept the modified lesson plan and continue
+        const acceptMessage: Message = {
+          id: Date.now().toString(),
+          text: "Great! I've updated the lesson plan based on your preferences. Let's continue with the modified lesson.",
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          quickReplies: [
+            {
+              id: 'start_lesson',
+              text: 'Start Lesson',
+              action: 'start_lesson',
+              style: 'primary'
+            }
+          ]
+        };
+        setMessages(prev => [...prev, acceptMessage]);
+        break;
+      
+      case 'retry':
+        // Retry lesson generation
+        window.location.reload();
+        break;
+      
+      default:
+        generateAIResponse('general', 'Continue with the lesson.');
+    }
+  };
+
+  const showInlineInputForAction = (inputType: 'question' | 'modify_plan', placeholder: string) => {
+    console.log('showInlineInputForAction called with:', inputType, placeholder);
+    
+    // Update the last AI message to show inline input
+    setMessages(prev => {
+      console.log('Current messages before update:', prev.map(m => ({ id: m.id, sender: m.sender, type: m.type, hasQuickReplies: !!m.quickReplies })));
+      
+      // Find the last AI message with quick replies
+      let lastAIMessageIndex = -1;
+      for (let i = prev.length - 1; i >= 0; i--) {
+        if (prev[i].sender === 'ai' && prev[i].quickReplies && prev[i].quickReplies!.length > 0) {
+          lastAIMessageIndex = i;
+          break;
+        }
+      }
+      
+      console.log('Found last AI message with quick replies at index:', lastAIMessageIndex);
+      
+      if (lastAIMessageIndex === -1) {
+        console.log('No AI message with quick replies found');
+        return prev;
+      }
+      
+      const updated = prev.map((msg, index) => {
+        if (index === lastAIMessageIndex) {
+          console.log('Updating message with inline input:', msg.id);
+          return {
+            ...msg,
+            showInlineInput: true,
+            inlineInputType: inputType,
+            inlineInputPlaceholder: placeholder,
+            quickReplies: [] // Hide quick replies when showing input
+          };
+        }
+        return msg;
+      });
+      
+      console.log('Updated messages:', updated.map(m => ({ id: m.id, showInlineInput: m.showInlineInput, type: m.type })));
+      return updated;
+    });
+    setShowingInlineInput(inputType);
+  };
+
+  const handleInlineInputSubmit = async (messageId: string, inputType: 'question' | 'modify_plan', inputValue: string) => {
+    if (!inputValue.trim()) return;
+
+    // Hide the inline input
+    setMessages(prev => prev.map(msg => 
+      msg.id === messageId ? { ...msg, showInlineInput: false } : msg
+    ));
+    setShowingInlineInput(null);
+    setInlineInputs(prev => ({ ...prev, [messageId]: '' }));
+
+    // Add user message
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      text: inputValue.trim(),
+      sender: 'user',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages(prev => [...prev, userMessage]);
+
+    // Generate AI response based on input type
+    if (inputType === 'question') {
+      await generateAIResponse('user_question', inputValue.trim());
+    } else if (inputType === 'modify_plan') {
+      await handlePlanModification(inputValue.trim());
+    }
+  };
+
+  const handlePlanModification = async (modification: string) => {
+    if (!currentLesson) return;
+    
+    setIsTyping(true);
+    
+    try {
+      const prompt = `You are an expert language tutor. The student wants to modify their lesson plan.
+
+CURRENT LESSON:
+- Title: ${currentLesson.title}
+- Key Points: ${currentLesson.keyPoints.join(', ')}
+- Learning: ${current_learn}
+- Instruction Language: ${current_instruct}
+- Level: ${current_level} (${levelDescription})
+
+STUDENT'S MODIFICATION REQUEST: ${modification}
+
+TASK: 
+1. Acknowledge their request
+2. Provide a modified lesson plan if appropriate
+3. Explain what changes you're making
+4. Offer options to proceed
+
+Return ONLY a JSON object:
+{
+  "response": "**Plan Updated!**\n\n*I've modified the lesson based on your request.*\n\n**New Focus:** Brief description of changes\n\n**Updated Key Points:**\n• Point 1\n• Point 2\n• Point 3\n\nReady to start with these changes?",
+  "modifiedLesson": {
+    "title": "updated lesson title",
+    "keyPoints": ["updated point 1", "updated point 2", "etc"]
+  },
+  "quickReplies": [
+    {
+      "id": "accept_changes",
+      "text": "Use Modified Plan",
+      "action": "accept_changes",
+      "style": "primary"
+    },
+    {
+      "id": "keep_original",
+      "text": "Keep Original",
+      "action": "start_lesson",
+      "style": "secondary"
+    }
+  ]
+}`;
+
+      const response = await withRetry(async () => {
+        const result = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        if (!result.ok) {
+          throw new Error(`Plan modification failed: ${result.status}`);
+        }
+
+        const data = await result.json();
+        const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+        const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+        
+        return JSON.parse(cleanOutput);
+      }, retryConfig.ai);
+
+      // Update current lesson if modified
+      if (response.modifiedLesson) {
+        setCurrentLesson(prev => prev ? {
+          ...prev,
+          title: response.modifiedLesson.title,
+          keyPoints: response.modifiedLesson.keyPoints
+        } : null);
+      }
+
+      const aiMessage: Message = {
+        id: Date.now().toString(),
+        text: response.response,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: response.quickReplies || []
+      };
+
+      setMessages(prev => [...prev, aiMessage]);
+      
+    } catch (error) {
+      console.error('Failed to modify plan:', error);
+      
+      const fallbackMessage: Message = {
+        id: Date.now().toString(),
+        text: "I understand you'd like to modify the lesson plan. Let's continue with the current plan for now, and I'll incorporate your feedback as we go.",
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: [
+          {
+            id: 'continue',
+            text: 'Continue',
+            action: 'start_lesson',
+            style: 'primary'
+          }
+        ]
+      };
+      
+      setMessages(prev => [...prev, fallbackMessage]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  // AI-powered conversation handler
+  const generateAIResponse = async (context: string, userInput: string) => {
+    if (!currentLesson) return;
+    
+    setIsTyping(true);
+    
+    try {
+      const prompt = `You are an expert language tutor teaching ${current_learn} to a student who speaks ${current_instruct}. 
+
+STUDENT PROFILE:
+- Learning: ${current_learn}
+- Native Language: ${current_instruct}
+- Level: ${current_level} (${levelDescription})
+
+CURRENT LESSON:
+- Title: ${currentLesson.title}
+- Key Points: ${currentLesson.keyPoints.join(', ')}
+- Stage: ${lessonStage}
+
+CONTEXT: ${context}
+USER INPUT: ${userInput}
+
+TASK: Provide a helpful, educational response that:
+1. Stays relevant to the current lesson
+2. Matches the student's proficiency level
+3. Is encouraging and supportive
+4. Provides 2-3 quick reply options for the student to continue
+
+Return ONLY a JSON object in this exact format:
+{
+  "response": "**Response Title**\n\n*Brief helpful answer (1-2 sentences)*\n\n**Example:** *${current_learn} example* → translation\n\n💡 Keep practicing!",
+  "quickReplies": [
+    {
+      "id": "action_id",
+      "text": "button text",
+      "action": "action_name",
+      "style": "primary|secondary|outline"
+    }
+  ]
+}
+
+RESPONSE GUIDELINES:
+- Keep responses SHORT (100-150 words maximum)
+- Use markdown formatting: **bold** for headings, *italics* for emphasis
+- Be encouraging and supportive
+- Include one practical example if relevant
+- Include 2-3 relevant quick reply options
+- Use ${current_instruct} for explanations
+- Include ${current_learn} examples when helpful`;
+
+      const response = await withRetry(async () => {
+        const result = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+
+        if (!result.ok) {
+          throw new Error(`AI response generation failed: ${result.status}`);
+        }
+
+        const data = await result.json();
+        const output = data.reply || data.answer || data.choices?.[0]?.message?.content || '';
+        const cleanOutput = stripCodeFences(typeof output === 'string' ? output : '');
+        
+        return JSON.parse(cleanOutput);
+      }, retryConfig.ai);
+
+      const aiMessage: Message = {
+        id: Date.now().toString(),
+        text: response.response,
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: response.quickReplies || []
+      };
+
+      setMessages(prev => [...prev, aiMessage]);
+      
+    } catch (error) {
+      console.error('Failed to generate AI response:', error);
+      
+      // Fallback response
+      const fallbackMessage: Message = {
+        id: Date.now().toString(),
+        text: "I understand your question. Let's continue with the lesson to explore this topic further.",
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quickReplies: [
+          {
+            id: 'continue',
+            text: 'Continue',
+            action: lessonStage === 'outline' ? 'start_lesson' : 'start_exercises',
+            style: 'primary'
+          }
+        ]
+      };
+      
+      setMessages(prev => [...prev, fallbackMessage]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
   const toggleRecording = () => {
     setIsRecording(!isRecording);
     // In a real app, this would trigger speech recognition
@@ -422,6 +1293,72 @@ export default function AITutorScreen() {
         setInputText("Estoy bien, gracias");
       }, 1500);
     }
+  };
+
+  const renderFormattedText = (text: string) => {
+    // Simple markdown-like formatting for React Native Text
+    if (!text) return '';
+    
+    // Clean the text first
+    const cleanText = text
+      .replace(/[\u201C\u201D]/g, '"') // Replace smart quotes
+      .replace(/[\u2018\u2019]/g, "'") // Replace smart apostrophes
+      .replace(/[\u2013\u2014]/g, "-") // Replace em/en dashes
+      .replace(/\u00A0/g, " ") // Replace non-breaking spaces
+      .replace(/\u2026/g, "..."); // Replace ellipsis
+    
+    const parts = cleanText.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    
+    return parts.map((part, index) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        // Bold text
+        return (
+          <Text key={index} style={{ fontWeight: 'bold', fontFamily: 'Inter-Bold' }}>
+            {part.slice(2, -2)}
+          </Text>
+        );
+      } else if (part.startsWith('*') && part.endsWith('*')) {
+        // Italic text
+        return (
+          <Text key={index} style={{ fontStyle: 'italic', fontFamily: 'Inter-Italic' }}>
+            {part.slice(1, -1)}
+          </Text>
+        );
+      } else {
+        // Regular text
+        return part;
+      }
+    });
+  };
+
+  const renderQuickReplyButtons = (quickReplies: QuickReply[]) => {
+    if (!quickReplies || quickReplies.length === 0) return null;
+
+    return (
+      <View style={styles.quickRepliesContainer}>
+        {quickReplies.map((reply) => (
+          <TouchableOpacity
+            key={reply.id}
+            style={[
+              styles.quickReplyButton,
+              reply.style === 'primary' && styles.primaryQuickReply,
+              reply.style === 'secondary' && styles.secondaryQuickReply,
+              reply.style === 'outline' && styles.outlineQuickReply
+            ]}
+            onPress={() => handleQuickReply(reply)}
+          >
+            <Text style={[
+              styles.quickReplyText,
+              reply.style === 'primary' && styles.primaryQuickReplyText,
+              reply.style === 'secondary' && styles.secondaryQuickReplyText,
+              reply.style === 'outline' && styles.outlineQuickReplyText
+            ]}>
+              {reply.text}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    );
   };
 
   const restartLesson = () => {
@@ -469,12 +1406,11 @@ export default function AITutorScreen() {
             <Text style={styles.messageText}>{message.text}</Text>
             <View style={styles.outlineContainer}>
               <View style={styles.lessonTitleContainer}>
-                <BookOpen size={18} color="#4f46e5" strokeWidth={2} />
-                <Text style={styles.lessonTitle}>{mockLesson.title}</Text>
+                <Text style={styles.lessonTitle}>{currentLesson?.title}</Text>
               </View>
               
               <View style={styles.keyPointsContainer}>
-                {mockLesson.keyPoints.map((point, index) => (
+                {currentLesson?.keyPoints.map((point, index) => (
                   <View key={index} style={styles.keyPoint}>
                     <View style={styles.keyPointBullet}>
                       <Text style={styles.keyPointBulletText}>•</Text>
@@ -486,19 +1422,20 @@ export default function AITutorScreen() {
               
               <View style={styles.lessonMetaContainer}>
                 <View style={styles.lessonMeta}>
-                  <Brain size={14} color="#6b7280" strokeWidth={2} />
-                  <Text style={styles.lessonMetaText}>{mockLesson.exercises} exercises</Text>
+                  <GraduationCap size={14} color="#6b7280" strokeWidth={2} />
+                  <Text style={styles.lessonMetaText}>{currentLesson?.exercises} exercises</Text>
                 </View>
                 <View style={styles.lessonMeta}>
                   <Award size={14} color="#6b7280" strokeWidth={2} />
-                  <Text style={styles.lessonMetaText}>{mockLesson.estimatedTime} minutes</Text>
+                  <Text style={styles.lessonMetaText}>{currentLesson?.estimatedTime} minutes</Text>
                 </View>
               </View>
               
               <Text style={styles.confirmPrompt}>
-                Ready to begin? Type "yes" or ask any questions about the lesson plan.
+                Ready to begin? Choose an option below or ask any questions.
               </Text>
             </View>
+            {message.showInlineInput ? renderInlineInput(message) : (message.quickReplies && renderQuickReplyButtons(message.quickReplies))}
           </View>
         );
       
@@ -506,7 +1443,7 @@ export default function AITutorScreen() {
         return (
           <View style={[styles.messageBubble, styles.aiMessage, styles.exerciseMessage]}>
             <View style={styles.exerciseHeader}>
-              <Zap size={18} color="#4f46e5" strokeWidth={2} />
+              <Target size={18} color="#4f46e5" strokeWidth={2} />
               <Text style={styles.exerciseTitle}>Practice Exercise</Text>
             </View>
             
@@ -542,7 +1479,9 @@ export default function AITutorScreen() {
                     )}
                     
                     {message.userAnswer && option === message.userAnswer && !message.isCorrect && (
-                      <XCircle size={16} color="#ef4444" strokeWidth={2} />
+                      <View style={styles.wrongAnswerIcon}>
+                        <X size={12} color="#ffffff" strokeWidth={2} />
+                      </View>
                     )}
                     
                     {message.userAnswer && option === message.correctAnswer && !message.isCorrect && (
@@ -565,7 +1504,7 @@ export default function AITutorScreen() {
               </Text>
             </View>
             
-            <Text style={styles.messageText}>{message.text}</Text>
+            <Text style={styles.messageText}>{renderFormattedText(message.text)}</Text>
             
             {lessonStage === 'summary' && (
               <View style={styles.summaryActions}>
@@ -586,41 +1525,77 @@ export default function AITutorScreen() {
       case 'welcome':
         return (
           <View style={[styles.messageBubble, styles.aiMessage, styles.welcomeMessage]}>
-            <View style={styles.tutorInfoContainer}>
-              <Image 
-                source={{ uri: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop' }}
-                style={styles.tutorAvatar}
-              />
-              <View style={styles.tutorInfo}>
-                <Text style={styles.tutorName}>Sofia</Text>
-                <Text style={styles.tutorRole}>Spanish Tutor</Text>
-              </View>
-            </View>
-            <Text style={styles.messageText}>{message.text}</Text>
+            <Text style={styles.messageText}>{renderFormattedText(message.text)}</Text>
+            {message.showInlineInput ? renderInlineInput(message) : (message.quickReplies && renderQuickReplyButtons(message.quickReplies))}
           </View>
         );
       
       default:
         return (
-          <View style={[
-            styles.messageBubble, 
-            isAI ? styles.aiMessage : styles.userMessage
-          ]}>
-            <Text style={[
-              styles.messageText,
-              isAI ? styles.aiMessageText : styles.userMessageText
+          <View>
+            <View style={[
+              styles.messageBubble, 
+              isAI ? styles.aiMessage : styles.userMessage
             ]}>
-              {message.text}
-            </Text>
-            <Text style={[
-              styles.timestamp,
-              isAI ? styles.aiTimestamp : styles.userTimestamp
-            ]}>
-              {message.timestamp}
-            </Text>
+              <Text style={[
+                styles.messageText,
+                isAI ? styles.aiMessageText : styles.userMessageText
+              ]}>
+                {renderFormattedText(message.text)}
+              </Text>
+              <Text style={[
+                styles.timestamp,
+                isAI ? styles.aiTimestamp : styles.userTimestamp
+              ]}>
+                {message.timestamp}
+              </Text>
+            </View>
+            {isAI && message.showInlineInput ? renderInlineInput(message) : (isAI && message.quickReplies && renderQuickReplyButtons(message.quickReplies))}
           </View>
         );
     }
+  };
+
+  const renderInlineInput = (message: Message) => {
+    if (!message.showInlineInput || !message.inlineInputType) return null;
+
+    const inputValue = inlineInputs[message.id] || '';
+
+    return (
+      <View style={styles.inlineInputContainer}>
+        <TextInput
+          style={styles.inlineInput}
+          placeholder={message.inlineInputPlaceholder}
+          placeholderTextColor="#9ca3af"
+          value={inputValue}
+          onChangeText={(text) => setInlineInputs(prev => ({ ...prev, [message.id]: text }))}
+          multiline
+          maxLength={200}
+          autoFocus
+        />
+        <View style={styles.inlineInputActions}>
+          <TouchableOpacity
+            style={styles.inlineInputCancelButton}
+            onPress={() => {
+              setMessages(prev => prev.map(msg => 
+                msg.id === message.id ? { ...msg, showInlineInput: false } : msg
+              ));
+              setShowingInlineInput(null);
+              setInlineInputs(prev => ({ ...prev, [message.id]: '' }));
+            }}
+          >
+            <Text style={styles.inlineInputCancelText}>Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.inlineInputSubmitButton, !inputValue.trim() && styles.inlineInputSubmitDisabled]}
+            onPress={() => handleInlineInputSubmit(message.id, message.inlineInputType!, inputValue)}
+            disabled={!inputValue.trim()}
+          >
+            <Send size={16} color={inputValue.trim() ? "#ffffff" : "#9ca3af"} strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
   };
 
   return (
@@ -709,7 +1684,7 @@ export default function AITutorScreen() {
             styles.lessonStageItem, 
             lessonStage !== 'welcome' && styles.completedStage
           ]}>
-            <Sparkles size={14} color={lessonStage !== 'welcome' ? "#10b981" : "#6b7280"} strokeWidth={2} />
+            <Star size={14} color={lessonStage !== 'welcome' ? "#10b981" : "#6b7280"} strokeWidth={2} />
           </View>
           
           <View style={styles.stageDivider} />
@@ -719,7 +1694,7 @@ export default function AITutorScreen() {
             (lessonStage !== 'welcome' && lessonStage !== 'outline') && styles.completedStage,
             lessonStage === 'outline' && styles.activeStage
           ]}>
-            <BookOpen size={14} color={
+            <FileText size={14} color={
               (lessonStage !== 'welcome' && lessonStage !== 'outline') ? "#10b981" : 
               lessonStage === 'outline' ? "#4f46e5" : "#6b7280"
             } strokeWidth={2} />
@@ -745,7 +1720,7 @@ export default function AITutorScreen() {
             lessonStage === 'summary' && styles.completedStage,
             lessonStage === 'exercises' && styles.activeStage
           ]}>
-            <Brain size={14} color={
+            <GraduationCap size={14} color={
               lessonStage === 'summary' ? "#10b981" : 
               lessonStage === 'exercises' ? "#4f46e5" : "#6b7280"
             } strokeWidth={2} />
@@ -958,7 +1933,7 @@ const styles = StyleSheet.create({
   },
   lessonTitleContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
     gap: 8,
   },
@@ -967,6 +1942,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#111827',
     fontFamily: 'Inter-Bold',
+    flex: 1,
+    flexWrap: 'wrap',
   },
   keyPointsContainer: {
     marginBottom: 16,
@@ -1200,5 +2177,102 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: '#6b7280',
+  },
+  quickRepliesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 12,
+    gap: 8,
+  },
+  quickReplyButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
+  },
+  primaryQuickReply: {
+    backgroundColor: '#4f46e5',
+    borderColor: '#4f46e5',
+  },
+  secondaryQuickReply: {
+    backgroundColor: '#f3f4f6',
+    borderColor: '#d1d5db',
+  },
+  outlineQuickReply: {
+    backgroundColor: 'transparent',
+    borderColor: '#4f46e5',
+  },
+  quickReplyText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Medium',
+    textAlign: 'center',
+  },
+  primaryQuickReplyText: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  secondaryQuickReplyText: {
+    color: '#374151',
+  },
+  outlineQuickReplyText: {
+    color: '#4f46e5',
+    fontWeight: '600',
+  },
+  inlineInputContainer: {
+    backgroundColor: '#f3f4f6',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+  },
+  inlineInput: {
+    fontSize: 14,
+    color: '#111827',
+    fontFamily: 'Inter-Regular',
+    minHeight: 40,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
+  inlineInputActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  inlineInputCancelButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+  },
+  inlineInputCancelText: {
+    fontSize: 14,
+    color: '#4f46e5',
+    fontFamily: 'Inter-Medium',
+  },
+  inlineInputSubmitButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#4f46e5',
+    borderWidth: 1,
+    borderColor: '#4f46e5',
+  },
+  inlineInputSubmitDisabled: {
+    backgroundColor: '#d1d5db',
+    borderColor: '#d1d5db',
+  },
+  wrongAnswerIcon: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#ef4444',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
