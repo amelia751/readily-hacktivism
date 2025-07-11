@@ -1,4 +1,4 @@
-import { dictionaryCache, smartDictionaryCache } from '@/lib/redis';
+import { bookCache, dictionaryCache, smartDictionaryCache } from '@/lib/redis';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentUser, getDictionaryEntries, getUserCourses, getUserProfile, refreshUserSession, saveUserCourseData, updateUserProfile } from './appwrite';
 
@@ -39,6 +39,14 @@ export const queryKeys = {
   userCourses: (userId: string) => ['userCourses', userId] as const,
   dictionary: (language: string, term: string) => ['dictionary', language, term.toLowerCase().trim()] as const,
   smartDictionary: (language: string, term: string) => ['smartDictionary', language, term.toLowerCase().trim()] as const,
+  
+  // Book reading query keys
+  book: (bookId: string) => ['book', bookId] as const,
+  bookChapters: (bookId: string) => ['bookChapters', bookId] as const,
+  chapterParagraphs: (chapterId: string) => ['chapterParagraphs', chapterId] as const,
+  chapterTokens: (chapterId: string) => ['chapterTokens', chapterId] as const,
+  booksByLanguage: (languageCode: string, level?: number) => 
+    level ? ['books', languageCode, 'level', level] as const : ['books', languageCode] as const,
 };
 
 // Base Functions (same as before)
@@ -824,4 +832,347 @@ export function useUpdateCourseLevel() {
       console.error('Failed to update course level:', error);
     },
   });
+} 
+
+// Book Reading Query Functions with Multi-Layer Caching
+
+/**
+ * Fetch book data with Redis caching fallback
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export async function fetchBookData(bookId: string): Promise<any> {
+  // Step 1: Check Redis cache
+  const cachedBook = await bookCache.getBook(bookId);
+  if (cachedBook) {
+    return cachedBook;
+  }
+  
+  // Step 2: Fetch from database and cache result
+  const { databases } = await import('@/lib/appwrite');
+  const APPWRITE_READ_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_READ_DATABASE_ID;
+  const APPWRITE_BOOK_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_BOOK_COLLECTION_ID;
+  
+  if (!APPWRITE_READ_DATABASE_ID || !APPWRITE_BOOK_COLLECTION_ID) {
+    throw new Error('Missing book database configuration');
+  }
+  
+  const bookResponse = await databases.getDocument(
+    APPWRITE_READ_DATABASE_ID,
+    APPWRITE_BOOK_COLLECTION_ID,
+    bookId
+  );
+  
+  // Cache the result
+  await bookCache.setBook(bookId, bookResponse);
+  console.log('💾 [DB->REDIS] Book fetched from database and cached');
+  
+  return bookResponse;
+}
+
+/**
+ * Fetch book chapters with Redis caching fallback
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export async function fetchBookChapters(bookId: string): Promise<any[]> {
+  // Step 1: Check Redis cache
+  const cachedChapters = await bookCache.getBookChapters(bookId);
+  if (cachedChapters) {
+    return cachedChapters;
+  }
+  
+  // Step 2: Fetch from database and cache result
+  const { databases, Query } = await import('@/lib/appwrite');
+  const APPWRITE_READ_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_READ_DATABASE_ID;
+  const APPWRITE_CHAPTER_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAPTER_COLLECTION_ID;
+  
+  if (!APPWRITE_READ_DATABASE_ID || !APPWRITE_CHAPTER_COLLECTION_ID) {
+    throw new Error('Missing chapter database configuration');
+  }
+  
+  const chaptersResponse = await databases.listDocuments(
+    APPWRITE_READ_DATABASE_ID,
+    APPWRITE_CHAPTER_COLLECTION_ID,
+    [
+      Query.equal('bookID', bookId),
+      Query.orderAsc('chapter_number')
+    ]
+  );
+  
+  const chapters = chaptersResponse.documents;
+  
+  // Cache the result
+  await bookCache.setBookChapters(bookId, chapters);
+  console.log(`💾 [DB->REDIS] Chapters fetched from database and cached (${chapters.length} chapters)`);
+  
+  return chapters;
+}
+
+/**
+ * Fetch chapter paragraphs with Redis caching fallback
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export async function fetchChapterParagraphs(chapterId: string): Promise<any[]> {
+  // Step 1: Check Redis cache
+  const cachedParagraphs = await bookCache.getChapterParagraphs(chapterId);
+  if (cachedParagraphs) {
+    return cachedParagraphs;
+  }
+  
+  // Step 2: Fetch from database and cache result
+  const { databases, Query } = await import('@/lib/appwrite');
+  const APPWRITE_READ_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_READ_DATABASE_ID;
+  const APPWRITE_PARAGRAPH_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PARAGRAPH_COLLECTION_ID;
+  
+  if (!APPWRITE_READ_DATABASE_ID || !APPWRITE_PARAGRAPH_COLLECTION_ID) {
+    throw new Error('Missing paragraph database configuration');
+  }
+  
+  const paragraphsResponse = await databases.listDocuments(
+    APPWRITE_READ_DATABASE_ID,
+    APPWRITE_PARAGRAPH_COLLECTION_ID,
+    [
+      Query.equal('chapterID', chapterId),
+      Query.orderAsc('paragraph_number')
+    ]
+  );
+  
+  const paragraphs = paragraphsResponse.documents;
+  
+  // Cache the result
+  await bookCache.setChapterParagraphs(chapterId, paragraphs);
+  console.log(`💾 [DB->REDIS] Paragraphs fetched from database and cached (${paragraphs.length} paragraphs)`);
+  
+  return paragraphs;
+}
+
+/**
+ * Extract and cache tokens from chapter content (paragraphs + chapter name)
+ * This processes the token extraction and caches the result
+ */
+export async function fetchChapterTokens(chapterId: string, chapterData?: any, paragraphsData?: any[]): Promise<string[]> {
+  // Step 1: Check Redis cache
+  const cachedTokens = await bookCache.getChapterTokens(chapterId);
+  if (cachedTokens) {
+    return cachedTokens;
+  }
+  
+  // Step 2: Extract tokens from chapter and paragraph data
+  let chapter = chapterData;
+  let paragraphs = paragraphsData;
+  
+  // Fetch data if not provided
+  if (!chapter) {
+    const { databases } = await import('@/lib/appwrite');
+    const APPWRITE_READ_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_READ_DATABASE_ID;
+    const APPWRITE_CHAPTER_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAPTER_COLLECTION_ID;
+    
+    if (APPWRITE_READ_DATABASE_ID && APPWRITE_CHAPTER_COLLECTION_ID) {
+      chapter = await databases.getDocument(
+        APPWRITE_READ_DATABASE_ID,
+        APPWRITE_CHAPTER_COLLECTION_ID,
+        chapterId
+      );
+    }
+  }
+  
+  if (!paragraphs) {
+    paragraphs = await fetchChapterParagraphs(chapterId);
+  }
+  
+  // Extract tokens
+  const tokens: string[] = [];
+  
+  // Add chapter name tokens first
+  if (chapter && chapter.name_tokens) {
+    try {
+      const chapterNameTokens = JSON.parse(chapter.name_tokens || '[]');
+      if (Array.isArray(chapterNameTokens)) {
+        chapterNameTokens.forEach(token => {
+          if (typeof token === 'string' && token.trim() && !/^[.!?,:;]$/.test(token)) {
+            tokens.push(token);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error parsing chapter name tokens:', error);
+    }
+  }
+  
+  // Add paragraph tokens
+  paragraphs.forEach(paragraph => {
+    try {
+      const paragraphTokens = JSON.parse(paragraph.paragraph_tokens || '[]');
+      if (Array.isArray(paragraphTokens)) {
+        paragraphTokens.forEach(token => {
+          if (typeof token === 'string' && token.trim() && !/^[.!?,:;]$/.test(token)) {
+            tokens.push(token);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error parsing paragraph tokens:', error);
+    }
+  });
+  
+  // Remove duplicates
+  const uniqueTokens = [...new Set(tokens)];
+  
+  // Cache the result
+  await bookCache.setChapterTokens(chapterId, uniqueTokens);
+  console.log(`💾 [EXTRACT->REDIS] Chapter tokens extracted and cached (${uniqueTokens.length} unique tokens)`);
+  
+  return uniqueTokens;
+}
+
+// React Query Hooks for Book Reading
+
+/**
+ * Hook to fetch book data with multi-layer caching
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export function useBookData(bookId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.book(bookId),
+    queryFn: () => fetchBookData(bookId),
+    enabled: enabled && !!bookId,
+    staleTime: 60 * 60 * 1000, // 1 hour - books are very static
+    gcTime: 24 * 60 * 60 * 1000, // Keep in cache for 24 hours
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to fetch book chapters with multi-layer caching
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export function useBookChapters(bookId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.bookChapters(bookId),
+    queryFn: () => fetchBookChapters(bookId),
+    enabled: enabled && !!bookId,
+    staleTime: 60 * 60 * 1000, // 1 hour - chapters are very static
+    gcTime: 24 * 60 * 60 * 1000, // Keep in cache for 24 hours
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to fetch chapter paragraphs with multi-layer caching
+ * Flow: TanStack Query (device) -> Redis (cloud) -> Database
+ */
+export function useChapterParagraphs(chapterId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.chapterParagraphs(chapterId),
+    queryFn: () => fetchChapterParagraphs(chapterId),
+    enabled: enabled && !!chapterId,
+    staleTime: 30 * 60 * 1000, // 30 minutes - paragraphs can be updated occasionally
+    gcTime: 2 * 60 * 60 * 1000, // Keep in cache for 2 hours
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to get extracted chapter tokens with caching
+ * This extracts all tokens from chapter name + paragraphs and caches the result
+ */
+export function useChapterTokens(chapterId: string, chapterData?: any, paragraphsData?: any[], enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.chapterTokens(chapterId),
+    queryFn: () => fetchChapterTokens(chapterId, chapterData, paragraphsData),
+    enabled: enabled && !!chapterId,
+    staleTime: 60 * 60 * 1000, // 1 hour - extracted tokens are very stable
+    gcTime: 24 * 60 * 60 * 1000, // Keep in cache for 24 hours
+    retry: 1,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    // Persist to device storage
+    meta: {
+      persist: true,
+    },
+  });
+}
+
+/**
+ * Hook to prefetch book data (useful for preloading)
+ */
+export function usePrefetchBookData() {
+  const queryClient = useQueryClient();
+  
+  return (bookId: string) => {
+    queryClient.prefetchQuery({
+      queryKey: queryKeys.book(bookId),
+      queryFn: () => fetchBookData(bookId),
+      staleTime: 60 * 60 * 1000,
+    });
+  };
+}
+
+/**
+ * Hook to prefetch chapter content (useful for preloading next/previous chapters)
+ */
+export function usePrefetchChapterData() {
+  const queryClient = useQueryClient();
+  
+  return (chapterId: string) => {
+    queryClient.prefetchQuery({
+      queryKey: queryKeys.chapterParagraphs(chapterId),
+      queryFn: () => fetchChapterParagraphs(chapterId),
+      staleTime: 30 * 60 * 1000,
+    });
+    
+    queryClient.prefetchQuery({
+      queryKey: queryKeys.chapterTokens(chapterId),
+      queryFn: () => fetchChapterTokens(chapterId),
+      staleTime: 60 * 60 * 1000,
+    });
+  };
+}
+
+/**
+ * Utility function to invalidate book-related caches
+ */
+export function useInvalidateBookCaches() {
+  const queryClient = useQueryClient();
+  
+  return (bookId?: string, chapterId?: string) => {
+    if (bookId) {
+      // Invalidate book and chapters
+      queryClient.invalidateQueries({ queryKey: queryKeys.book(bookId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.bookChapters(bookId) });
+    }
+    
+    if (chapterId) {
+      // Invalidate chapter content
+      queryClient.invalidateQueries({ queryKey: queryKeys.chapterParagraphs(chapterId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.chapterTokens(chapterId) });
+    }
+    
+    if (!bookId && !chapterId) {
+      // Clear all book caches
+      queryClient.invalidateQueries({ queryKey: ['book'] });
+      queryClient.invalidateQueries({ queryKey: ['bookChapters'] });
+      queryClient.invalidateQueries({ queryKey: ['chapterParagraphs'] });
+      queryClient.invalidateQueries({ queryKey: ['chapterTokens'] });
+    }
+    
+    console.log(`🔄 [CACHE] Book caches invalidated`);
+  };
 } 

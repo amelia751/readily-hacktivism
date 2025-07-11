@@ -14,7 +14,7 @@ import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { Eye, EyeOff, Search, Trash2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
@@ -1140,10 +1140,7 @@ const MiniStories = () => {
         )}
         {/* Content */}
         {(exploreLoading && activeTab === 'explore') || (showLearn && !initialTranslationDone) ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color="#4f46e5" />
-            <Text className="text-gray-600 mt-4">Loading stories...</Text>
-          </View>
+          <StoriesLoadingSkeleton />
         ) : displayStories.length > 0 ? (
           <GestureHandlerRootView style={{ flex: 1 }}>
             <FlatList
@@ -1254,5 +1251,90 @@ const MiniStories = () => {
     </View>
   );
 };
+
+// 🎨 BEAUTIFUL SKELETON LOADING COMPONENTS
+const StoriesLoadingSkeleton = () => (
+  <View style={{ flex: 1, paddingHorizontal: 3, paddingTop: 2 }}>
+    {Array.from({ length: 8 }).map((_, index) => (
+      <View
+        key={index}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          borderBottomWidth: 1,
+          borderBottomColor: '#f3f4f6',
+          minHeight: 100,
+          paddingVertical: 12,
+          marginHorizontal: 12,
+        }}
+      >
+        {/* Image Skeleton */}
+        <View
+          style={{
+            width: 90,
+            height: 90,
+            borderRadius: 12,
+            backgroundColor: '#f3f4f6',
+            marginRight: 12,
+          }}
+        />
+        
+        {/* Content Skeleton */}
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          {/* Level badge and title */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+            <View
+              style={{
+                width: 40,
+                height: 28,
+                borderRadius: 4,
+                backgroundColor: '#f3f4f6',
+                marginRight: 8,
+              }}
+            />
+            <View
+              style={{
+                width: Math.random() * 60 + 80, // Random width between 80-140
+                height: 16,
+                borderRadius: 4,
+                backgroundColor: '#f3f4f6',
+              }}
+            />
+          </View>
+          
+          {/* Description lines */}
+          <View
+            style={{
+              width: '85%',
+              height: 14,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+              marginBottom: 6,
+            }}
+          />
+          <View
+            style={{
+              width: '60%',
+              height: 14,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+              marginBottom: 8,
+            }}
+          />
+          
+          {/* Stats line */}
+          <View
+            style={{
+              width: '40%',
+              height: 12,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+            }}
+          />
+        </View>
+      </View>
+    ))}
+  </View>
+);
 
 export default MiniStories;

@@ -76,16 +76,36 @@ export const useSmartToken = (
  }, [token]);
 
 
- // Load initial token data with improved error handling
+ // Load initial token data with cache-first approach
  useEffect(() => {
    const loadTokenData = async () => {
      if (!isValidWord || !userId || !languageCode) return;
     
      try {
        clearError();
+       
+       // 🚀 CACHE-FIRST: Check TanStack Query cache before making individual calls
+       const queryKey = ['tokenData', userId, languageCode, token];
+       const cachedData = queryClient.getQueryData(queryKey) as CalculatedTokenData | undefined;
+       
+       if (cachedData) {
+         // Use cached data immediately - no database call needed
+         setTokenData(cachedData);
+         // Only log if it's a learning word to reduce noise
+         if (cachedData.status === 'learning') {
+           console.log(`⚡ [SMART_TOKEN] Cache hit for learning word "${token}":`, cachedData.status);
+         }
+         return;
+       }
+       
+       // Fallback to individual call if not in cache
        const data = await getTokenData(userId, languageCode, token);
        setTokenData(data);
-       console.log(`📦 [SMART_TOKEN] Loaded token data for "${token}":`, data);
+       
+       // Only log individual loads for learning words to reduce noise
+       if (data && data.status === 'learning') {
+         console.log(`📦 [SMART_TOKEN] Individual load for "${token}":`, data.status);
+       }
      } catch (error) {
        handleError(error, 'loading', () => loadTokenData());
      }
@@ -93,7 +113,7 @@ export const useSmartToken = (
 
 
    loadTokenData();
- }, [token, userId, languageCode, isValidWord, handleError, clearError]);
+ }, [token, userId, languageCode, isValidWord, handleError, clearError, queryClient]);
 
 
  // Handle token deletion from SmartDictionary
@@ -136,10 +156,6 @@ export const useSmartToken = (
    if (isTrackingLoading) return '#e5e7eb'; // gray-200 for loading state
    if (!tokenData) return 'transparent'; // Transparent for untracked words
   
-   if (__DEV__) {
-     console.log(`Token "${token}" status: ${tokenData.status}`);
-   }
-  
    switch (tokenData.status) {
      case 'new':
        return 'transparent'; // Won't occur since new words aren't in DB yet
@@ -150,7 +166,7 @@ export const useSmartToken = (
      default:
        return 'transparent';
    }
- }, [isTrackingLoading, tokenData, token]);
+ }, [isTrackingLoading, tokenData]);
 
 
  // Visual feedback improvements

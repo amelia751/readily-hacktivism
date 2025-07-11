@@ -1342,10 +1342,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
         {activeTab === 'saved' ? (
           <GestureHandlerRootView style={{ flex: 1 }}>
             {savedPhrasesLoading ? (
-              <View className="flex-1 justify-center items-center">
-                <ActivityIndicator size="large" color="#4f46e5" />
-                <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
-              </View>
+              <SavedPhrasesLoadingSkeleton />
             ) : savedPhrases.length > 0 ? (
               <FlatList
                 data={savedPhrases}
@@ -1372,10 +1369,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
             )}
           </GestureHandlerRootView>
         ) : exploreLoading && activeTab === 'explore' ? (
-        <View className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color="#4f46e5" />
-          <Text className="text-gray-600 mt-4">Loading scenarios...</Text>
-        </View>
+        <ScenariosLoadingSkeleton />
         ) : filteredScenarios.length > 0 ? (
           <GestureHandlerRootView style={{ flex: 1 }}>
             <FlatList
@@ -1409,22 +1403,22 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
               }}
             />
           </GestureHandlerRootView>
-      ) : (
-        <View className="flex-1 justify-center items-center mb-20">
-          <LottieView
-            source={require('@/assets/lottie/empty-box.json')}
-            autoPlay
-            loop
-            style={{ width: 200, height: 200 }}
-          />
-          <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
-            {activeTab === 'explore' ? "No public scenes found" : "You don't have any scenes yet"}
-          </Text>
-          <Text className="text-gray-600 text-base text-center max-w-xs">
-            {activeTab === 'explore' ? "Try again later or create a new scene!" : "Create your first scene or explore ones crafted by others"}
-          </Text>
-        </View>
-      )}
+        ) : (
+          <View className="flex-1 justify-center items-center mb-20">
+            <LottieView
+              source={require('@/assets/lottie/empty-box.json')}
+              autoPlay
+              loop
+              style={{ width: 200, height: 200 }}
+            />
+            <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+              {activeTab === 'explore' ? "No public scenarios found" : "You don't have any scenarios yet"}
+            </Text>
+            <Text className="text-gray-600 text-base text-center max-w-xs">
+              {activeTab === 'explore' ? "Try again later or create a new scenario!" : "Create your first scenario or exploring ones crafted by others"}
+            </Text>
+          </View>
+        )}
 
       {/* Pagination for Explore */}
       {activeTab === 'explore' && (
@@ -1481,5 +1475,165 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     </View>
   );
 };
+
+// 🎨 BEAUTIFUL SKELETON LOADING COMPONENTS
+const ScenariosLoadingSkeleton = () => (
+  <View style={{ flex: 1, paddingHorizontal: 3, paddingTop: 2 }}>
+    {Array.from({ length: 6 }).map((_, index) => (
+      <View
+        key={index}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          backgroundColor: 'white',
+          borderRadius: 16,
+          marginHorizontal: 16,
+          marginVertical: 8,
+          padding: 16,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 4,
+          elevation: 3,
+        }}
+      >
+        {/* Image Skeleton */}
+        <View
+          style={{
+            width: 80,
+            height: 80,
+            borderRadius: 12,
+            backgroundColor: '#f3f4f6',
+            marginRight: 16,
+          }}
+        />
+        
+        {/* Content Skeleton */}
+        <View style={{ flex: 1 }}>
+          {/* Title */}
+          <View
+            style={{
+              width: Math.random() * 50 + 120, // Random width between 120-170
+              height: 18,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+              marginBottom: 8,
+            }}
+          />
+          
+          {/* Description lines */}
+          <View
+            style={{
+              width: '90%',
+              height: 14,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+              marginBottom: 6,
+            }}
+          />
+          <View
+            style={{
+              width: '70%',
+              height: 14,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+              marginBottom: 12,
+            }}
+          />
+          
+          {/* Tags */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {Array.from({ length: Math.floor(Math.random() * 3) + 1 }).map((_, tagIndex) => (
+              <View
+                key={tagIndex}
+                style={{
+                  width: Math.random() * 30 + 40, // Random width between 40-70
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: '#f3f4f6',
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+    ))}
+  </View>
+);
+
+const SavedPhrasesLoadingSkeleton = () => (
+  <View style={{ flex: 1, paddingTop: 8 }}>
+    {Array.from({ length: 6 }).map((_, index) => (
+      <View
+        key={index}
+        style={{
+          backgroundColor: 'white',
+          borderRadius: 12,
+          marginHorizontal: 16,
+          marginVertical: 4,
+          padding: 16,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.1,
+          shadowRadius: 2,
+          elevation: 2,
+        }}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+          <View style={{ flex: 1, marginRight: 12 }}>
+            {/* Main text */}
+            <View
+              style={{
+                width: Math.random() * 50 + 150, // Random width between 150-200
+                height: 16,
+                borderRadius: 4,
+                backgroundColor: '#f3f4f6',
+                marginBottom: 6,
+              }}
+            />
+            {/* Translation */}
+            <View
+              style={{
+                width: Math.random() * 80 + 120, // Random width between 120-200
+                height: 14,
+                borderRadius: 4,
+                backgroundColor: '#f3f4f6',
+              }}
+            />
+          </View>
+          {/* Audio button */}
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 8,
+              backgroundColor: '#f3f4f6',
+            }}
+          />
+        </View>
+        
+        {/* Bottom info */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View
+            style={{
+              width: Math.random() * 40 + 60, // Random width between 60-100
+              height: 12,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+            }}
+          />
+          <View
+            style={{
+              width: 50,
+              height: 12,
+              borderRadius: 4,
+              backgroundColor: '#f3f4f6',
+            }}
+          />
+        </View>
+      </View>
+    ))}
+  </View>
+);
 
 export default Roleplay;

@@ -129,6 +129,14 @@ export const cacheKeys = {
  storyWithSentences: (storyId: string) => `story:full:${storyId}`,
  storiesByLanguage: (languageCode: string) => `stories:list:${languageCode}`,
  storyMetadata: (storyId: string) => `story:meta:${storyId}`,
+ 
+ // Book reading caching keys
+ book: (bookId: string) => `book:${bookId}`,
+ bookChapters: (bookId: string) => `book:chapters:${bookId}`,
+ chapterParagraphs: (chapterId: string) => `chapter:paragraphs:${chapterId}`,
+ chapterTokens: (chapterId: string) => `chapter:tokens:${chapterId}`,
+ booksByLanguage: (languageCode: string, level?: number) => 
+   level ? `books:${languageCode}:level:${level}` : `books:${languageCode}`,
 };
 
 
@@ -526,5 +534,210 @@ export const storyCache = {
    await redis.del(key);
    console.log(`🗑️ [REDIS] Stories list cache cleared: ${languageCode}`);
  }
+};
+
+// Book reading caching utilities - Very long expiration since books are highly static
+export const bookCache = {
+  // Get cached book data
+  async getBook(bookId: string): Promise<any | null> {
+    const key = cacheKeys.book(bookId);
+    const cached = await redis.get(key);
+   
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        console.log(`📖 [REDIS] Book loaded from cache: ${bookId}`);
+        return parsed;
+      } catch (error) {
+        console.error('Failed to parse cached book:', error);
+        await redis.del(key);
+      }
+    }
+   
+    return null;
+  },
+
+  // Cache book data (90 days - books are very static)
+  async setBook(bookId: string, book: any): Promise<void> {
+    const key = cacheKeys.book(bookId);
+    const value = JSON.stringify(book);
+    await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
+    console.log(`📦 [REDIS] Book cached: ${bookId} - ${book.name}`);
+  },
+
+  // Get cached chapters for a book
+  async getBookChapters(bookId: string): Promise<any[] | null> {
+    const key = cacheKeys.bookChapters(bookId);
+    const cached = await redis.get(key);
+   
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        console.log(`📚 [REDIS] Chapters loaded from cache: ${bookId} (${parsed.length} chapters)`);
+        return parsed;
+      } catch (error) {
+        console.error('Failed to parse cached chapters:', error);
+        await redis.del(key);
+      }
+    }
+   
+    return null;
+  },
+
+  // Cache chapters for a book (90 days - very static)
+  async setBookChapters(bookId: string, chapters: any[]): Promise<void> {
+    const key = cacheKeys.bookChapters(bookId);
+    const value = JSON.stringify(chapters);
+    await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
+    console.log(`📦 [REDIS] Chapters cached: ${bookId} (${chapters.length} chapters)`);
+  },
+
+  // Get cached paragraphs for a chapter
+  async getChapterParagraphs(chapterId: string): Promise<any[] | null> {
+    const key = cacheKeys.chapterParagraphs(chapterId);
+    const cached = await redis.get(key);
+   
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        console.log(`📄 [REDIS] Paragraphs loaded from cache: ${chapterId} (${parsed.length} paragraphs)`);
+        return parsed;
+      } catch (error) {
+        console.error('Failed to parse cached paragraphs:', error);
+        await redis.del(key);
+      }
+    }
+   
+    return null;
+  },
+
+  // Cache paragraphs for a chapter (90 days - very static)
+  async setChapterParagraphs(chapterId: string, paragraphs: any[]): Promise<void> {
+    const key = cacheKeys.chapterParagraphs(chapterId);
+    const value = JSON.stringify(paragraphs);
+    await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
+    console.log(`📦 [REDIS] Paragraphs cached: ${chapterId} (${paragraphs.length} paragraphs)`);
+  },
+
+  // Get cached extracted tokens for a chapter
+  async getChapterTokens(chapterId: string): Promise<string[] | null> {
+    const key = cacheKeys.chapterTokens(chapterId);
+    const cached = await redis.get(key);
+   
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        console.log(`🎯 [REDIS] Chapter tokens loaded from cache: ${chapterId} (${parsed.length} tokens)`);
+        return parsed;
+      } catch (error) {
+        console.error('Failed to parse cached chapter tokens:', error);
+        await redis.del(key);
+      }
+    }
+   
+    return null;
+  },
+
+  // Cache extracted tokens for a chapter (90 days - very static)
+  async setChapterTokens(chapterId: string, tokens: string[]): Promise<void> {
+    const key = cacheKeys.chapterTokens(chapterId);
+    const value = JSON.stringify(tokens);
+    await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
+    console.log(`📦 [REDIS] Chapter tokens cached: ${chapterId} (${tokens.length} tokens)`);
+  },
+
+  // Get books list by language and optionally level
+  async getBooksByLanguage(languageCode: string, level?: number): Promise<any[] | null> {
+    const key = cacheKeys.booksByLanguage(languageCode, level);
+    const cached = await redis.get(key);
+   
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        console.log(`📚 [REDIS] Books list loaded from cache: ${languageCode}${level ? ` level ${level}` : ''} (${parsed.length} books)`);
+        return parsed;
+      } catch (error) {
+        console.error('Failed to parse cached books list:', error);
+        await redis.del(key);
+      }
+    }
+   
+    return null;
+  },
+
+  // Cache books list by language (30 days - new books may be added occasionally)
+  async setBooksByLanguage(languageCode: string, books: any[], level?: number): Promise<void> {
+    const key = cacheKeys.booksByLanguage(languageCode, level);
+    const value = JSON.stringify(books);
+    await redis.set(key, value, 30 * 24 * 60 * 60); // 30 days
+    console.log(`📦 [REDIS] Books list cached: ${languageCode}${level ? ` level ${level}` : ''} (${books.length} books)`);
+  },
+
+  // Batch operations for better performance
+  async getMultipleBooks(bookIds: string[]): Promise<(any | null)[]> {
+    const keys = bookIds.map(id => cacheKeys.book(id));
+    const cached = await redis.mget(keys);
+   
+    return cached.map((item, index) => {
+      if (item) {
+        try {
+          return JSON.parse(item);
+        } catch (error) {
+          console.error(`Failed to parse cached book ${bookIds[index]}:`, error);
+          redis.del(keys[index]);
+        }
+      }
+      return null;
+    });
+  },
+
+  // Check if book content is fully cached
+  async isBookCached(bookId: string): Promise<{ book: boolean; chapters: boolean }> {
+    const bookKey = cacheKeys.book(bookId);
+    const chaptersKey = cacheKeys.bookChapters(bookId);
+    
+    const [bookExists, chaptersExist] = await Promise.all([
+      redis.exists(bookKey),
+      redis.exists(chaptersKey)
+    ]);
+    
+    return {
+      book: bookExists,
+      chapters: chaptersExist
+    };
+  },
+
+  // Check if chapter is fully cached
+  async isChapterCached(chapterId: string): Promise<{ paragraphs: boolean; tokens: boolean }> {
+    const paragraphsKey = cacheKeys.chapterParagraphs(chapterId);
+    const tokensKey = cacheKeys.chapterTokens(chapterId);
+    
+    const [paragraphsExist, tokensExist] = await Promise.all([
+      redis.exists(paragraphsKey),
+      redis.exists(tokensKey)
+    ]);
+    
+    return {
+      paragraphs: paragraphsExist,
+      tokens: tokensExist
+    };
+  },
+
+  // Clear specific book cache (if book gets updated)
+  async clearBookCache(bookId: string): Promise<void> {
+    const keys = [cacheKeys.book(bookId), cacheKeys.bookChapters(bookId)];
+    await Promise.all(keys.map(key => redis.del(key)));
+    console.log(`🗑️ [REDIS] Book cache cleared: ${bookId}`);
+  },
+
+  // Clear specific chapter cache (if chapter gets updated)
+  async clearChapterCache(chapterId: string): Promise<void> {
+    const keys = [
+      cacheKeys.chapterParagraphs(chapterId),
+      cacheKeys.chapterTokens(chapterId)
+    ];
+    await Promise.all(keys.map(key => redis.del(key)));
+    console.log(`🗑️ [REDIS] Chapter cache cleared: ${chapterId}`);
+  }
 };
 

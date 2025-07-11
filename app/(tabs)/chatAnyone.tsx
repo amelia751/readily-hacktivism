@@ -8,7 +8,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, Trash2, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CourseToggle } from '../../components/courseToggle';
@@ -122,6 +122,61 @@ const SavedPhraseItem = ({ item, onDelete }: {
     </View>
   );
 };
+
+// Skeleton Components
+const ChatListSkeleton = () => (
+  <ScrollView className="flex-1">
+    <View className="px-4 py-2">
+      <View className="flex-row items-center py-3 mb-2 bg-white rounded-lg px-3 shadow-sm" 
+            style={{elevation:2,shadowColor:'#000',shadowOffset:{width:0,height:1},shadowOpacity:0.1,shadowRadius:2}}>
+        <View className="p-3 rounded-full mr-3">
+          <View className="w-5 h-5 bg-gray-200 rounded" />
+        </View>
+        <View className="flex-1">
+          <View className="h-4 bg-gray-200 rounded mb-1" style={{ width: '60%' }} />
+          <View className="h-3 bg-gray-200 rounded" style={{ width: '80%' }} />
+        </View>
+      </View>
+    </View>
+    
+    {Array.from({ length: 8 }).map((_, index) => (
+      <View key={index} className="flex-row items-center px-4 py-3 bg-white border-b border-gray-100">
+        <View className="relative mr-3">
+          <View className="w-12 h-12 bg-gray-200 rounded-full" />
+          <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-200 rounded-full border-2 border-white" />
+        </View>
+        <View className="flex-1">
+          <View className="flex-row items-center justify-between mb-1">
+            <View className="flex-row items-center">
+              <View className="h-4 bg-gray-200 rounded mr-2" style={{ width: Math.random() * 60 + 80 }} />
+              {Math.random() > 0.6 && (
+                <View className="w-6 h-6 bg-gray-200 rounded-full" />
+              )}
+            </View>
+          </View>
+          <View className="flex-row items-center justify-between">
+            <View className="h-3 bg-gray-200 rounded flex-1 mr-2" style={{ width: Math.random() * 100 + 150 }} />
+          </View>
+        </View>
+      </View>
+    ))}
+  </ScrollView>
+);
+
+const SavedPhrasesSkeleton = () => (
+  <ScrollView className="flex-1" contentContainerStyle={{ paddingVertical: 8 }}>
+    {Array.from({ length: 6 }).map((_, index) => (
+      <View key={index} className="mx-4 my-2 bg-white rounded-xl p-4 shadow-sm" 
+            style={{elevation:2,shadowColor:'#000',shadowOffset:{width:0,height:1},shadowOpacity:0.1,shadowRadius:2}}>
+        <View className="mb-2">
+          <View className="h-4 bg-gray-200 rounded mb-2" style={{ width: Math.random() * 120 + 180 }} />
+          <View className="h-4 bg-gray-200 rounded" style={{ width: Math.random() * 80 + 120 }} />
+        </View>
+        <View className="h-3 bg-gray-200 rounded" style={{ width: Math.random() * 100 + 150 }} />
+      </View>
+    ))}
+  </ScrollView>
+);
 
 export default function ChatListScreen() {
   const [activeTab, setActiveTab] = useState<'chat' | 'saved'>('chat');
@@ -558,10 +613,7 @@ export default function ChatListScreen() {
               </View>
 
               {loading ? (
-                <View className="flex-1 justify-center items-center py-20">
-                  <ActivityIndicator size="large" color="#4f46e5" />
-                  <Text className="text-slate-600 mt-4">Loading conversations...</Text>
-                </View>
+                <ChatListSkeleton />
               ) : filteredRooms.length > 0 ? (
                 filteredRooms.map((room) => (
                 <TouchableOpacity
@@ -610,10 +662,7 @@ export default function ChatListScreen() {
           /* Saved Phrases Tab */
           <GestureHandlerRootView style={{ flex: 1 }}>
             {savedPhrasesLoading ? (
-              <View className="flex-1 justify-center items-center">
-                <ActivityIndicator size="large" color="#4f46e5" />
-                <Text className="text-gray-600 mt-4">Loading saved phrases...</Text>
-              </View>
+              <SavedPhrasesSkeleton />
             ) : savedPhrases.length > 0 ? (
               <FlatList
                 data={savedPhrases}

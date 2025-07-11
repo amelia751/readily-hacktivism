@@ -21,6 +21,95 @@ const APPWRITE_FRIEND_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FRIEND_CO
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 
+// Skeleton Components
+const ChatLoadingSkeleton = () => (
+  <SafeAreaView className="flex-1 bg-white">
+    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}>
+      {/* Header Skeleton */}
+      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
+        <View className="w-6 h-6 bg-gray-200 rounded mr-3" />
+        <View className="relative mr-3">
+          <View className="w-10 h-10 bg-gray-200 rounded-full" />
+          <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-200 rounded-full border-2 border-white" />
+        </View>
+        <View className="flex-1">
+          <View className="h-4 bg-gray-200 rounded mb-1" style={{ width: '60%' }} />
+          <View className="h-3 bg-gray-200 rounded" style={{ width: '40%' }} />
+        </View>
+        <View className="w-16 h-8 bg-gray-200 rounded" />
+      </View>
+
+      {/* Messages Skeleton */}
+      <ScrollView className="flex-1 px-4 py-2">
+        {Array.from({ length: 8 }).map((_, index) => {
+          const isMe = Math.random() > 0.5;
+          const messageHeight = Math.random() * 40 + 60; // Random height between 60-100
+          const messageWidth = Math.random() * 100 + 180; // Random width between 180-280
+          return (
+            <View key={index} className={`flex-row items-start mb-4 ${isMe ? 'justify-end' : 'justify-start'}`}>
+              {!isMe && (
+                <View className="w-8 h-8 bg-gray-200 rounded-full mr-3" />
+              )}
+              <View 
+                className={`bg-gray-200 rounded-lg`}
+                style={{ 
+                  height: messageHeight, 
+                  width: messageWidth,
+                  maxWidth: '75%'
+                }}
+              />
+              {isMe && (
+                <View className="w-8 h-8 bg-gray-200 rounded-full ml-3" />
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      {/* Input Skeleton */}
+      <View className="px-4 py-3 bg-white border-t border-gray-200">
+        <View className="flex-row items-start">
+          <View className="flex-1 mr-2">
+            <View className="bg-gray-200 rounded-lg px-4 py-3 h-11" />
+            <View className="mt-1 px-1">
+              <View className="h-3 bg-gray-200 rounded" style={{ width: '60%' }} />
+            </View>
+          </View>
+          <View className="w-11 h-11 bg-gray-200 rounded-full" />
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  </SafeAreaView>
+);
+
+const LoadMoreMessagesSkeleton = () => (
+  <View className="mb-4">
+    {Array.from({ length: 3 }).map((_, index) => {
+      const isMe = Math.random() > 0.5;
+      const messageHeight = Math.random() * 40 + 60; // Random height between 60-100
+      const messageWidth = Math.random() * 100 + 180; // Random width between 180-280
+      return (
+        <View key={index} className={`flex-row items-start mb-4 ${isMe ? 'justify-end' : 'justify-start'}`}>
+          {!isMe && (
+            <View className="w-8 h-8 bg-gray-200 rounded-full mr-3" />
+          )}
+          <View 
+            className={`bg-gray-200 rounded-lg`}
+            style={{ 
+              height: messageHeight, 
+              width: messageWidth,
+              maxWidth: '75%'
+            }}
+          />
+          {isMe && (
+            <View className="w-8 h-8 bg-gray-200 rounded-full ml-3" />
+          )}
+        </View>
+      );
+    })}
+  </View>
+);
+
 // Helper function to strip code fences from LLM output
 function stripCodeFences(str: string) {
   return str.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
@@ -167,7 +256,7 @@ export default function ChatScreen() {
   const [showConnectionStatus, setShowConnectionStatus] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
-  const typingTimeoutRef = useRef<number | null>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   // 🚀 OPTIMIZATION 1: Message Pagination State
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -1297,12 +1386,7 @@ export default function ChatScreen() {
   };
 
   if (loading) {
-    return (
-      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
-        <ActivityIndicator size="large" color="#4f46e5" />
-        <Text className="text-gray-600 mt-4">Loading chat...</Text>
-      </SafeAreaView>
-    );
+    return <ChatLoadingSkeleton />;
   }
 
   if (!chatRoom || !friend) {
@@ -1372,6 +1456,9 @@ export default function ChatScreen() {
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Show skeleton messages when loading older messages */}
+        {loadingOlderMessages && <LoadMoreMessagesSkeleton />}
 
         {messages.length === 0 ? (
           <View className="flex-1 justify-center items-center py-20">

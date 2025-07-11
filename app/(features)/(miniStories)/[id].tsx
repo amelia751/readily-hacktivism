@@ -39,6 +39,8 @@ const getAuthenticatedImageUrl = (imageID: string) => {
   }
 };
 
+
+
 // List of common punctuation in many languages
 const PUNCTUATION_SET = new Set([
   '.', ',', '!', '?', ';', ':', '…', '—', '-', '–', '(', ')', '[', ']', '{', '}', '"', '\'', '“', '”', '‘', '’', '«', '»', '‹', '›', '„', '‟', '‚', '‛', '。', '，', '！', '？', '；', '：', '、', '《', '》', '〈', '〉', '「', '」', '『', '』', '【', '】', '〜', '·', '•', '‧', '﹏', '﹑', '﹔', '﹕', '﹖', '﹗', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹢', '﹣', '﹤', '﹥', '﹦', '﹨', '﹩', '﹪', '﹫', '￥', '€', '£', '¥', '₩', '₽', '₺', '₪', '₫', '₴', '₦', '₲', '₵', '₡', '₢', '₠', '₣', '₤', '₧', '₨', '₯', '₰', '₱', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '₹', '₠', '₡', '₢', '₣', '₤', '₥', '₦', '₧', '₨', '₩', '₪', '₫', '₭', '₮', '₯', '₰', '₱', '₲', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '¡', '¿', '/', '\\', '|', '@', '#', '$', '%', '^', '&', '*', '_', '=', '+', '<', '>', '~', '`'
@@ -1056,12 +1058,7 @@ const ReadStory = () => {
   };
 
   if (loading || !story) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6366f1" />
-        <Text style={styles.loadingText}>Loading story...</Text>
-      </View>
-    );
+    return <StoryLoadingSkeleton />;
   }
   if (error) {
     return <View style={styles.loadingContainer}><Text style={styles.errorText}>{error}</Text></View>;
@@ -1767,6 +1764,89 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
   },
+  
+  // 🎨 SKELETON STYLES
+  skeletonBase: {
+    backgroundColor: '#f3f4f6',
+    borderRadius: 4,
+  },
+  skeletonParagraph: {
+    marginBottom: 16,
+  },
+  skeletonLine: {
+    height: 18,
+    width: '100%',
+    marginBottom: 8,
+  },
+  skeletonLineShort: {
+    width: '75%',
+  },
 });
+
+// 🎨 BEAUTIFUL SKELETON LOADING COMPONENTS
+const StoryLoadingSkeleton = () => (
+  <SafeAreaView style={styles.storyModalContainer}>
+    {/* Header Skeleton */}
+    <View style={styles.storyModalHeader}>
+      <View style={[styles.skeletonBase, { width: 40, height: 40, borderRadius: 20 }]} />
+      <View style={[styles.skeletonBase, { flex: 1, height: 4, marginLeft: 16, borderRadius: 2 }]} />
+    </View>
+
+    {/* Story Info Skeleton */}
+    <View style={styles.storyInfo}>
+      {/* Image Skeleton */}
+      <View style={[styles.skeletonBase, styles.storyInfoImage]} />
+      
+      {/* Content Skeleton */}
+      <View style={styles.storyInfoContent}>
+        <View style={styles.storyInfoHeader}>
+          <View style={[styles.skeletonBase, { width: 40, height: 28, borderRadius: 4 }]} />
+          <View style={[styles.skeletonBase, { width: 120, height: 20, borderRadius: 4, marginLeft: 8 }]} />
+        </View>
+        <View style={[styles.skeletonBase, { width: '80%', height: 16, borderRadius: 4, marginTop: 8 }]} />
+        <View style={[styles.skeletonBase, { width: '60%', height: 16, borderRadius: 4, marginTop: 4 }]} />
+      </View>
+    </View>
+
+    {/* Translation Toggle Skeleton */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={[styles.skeletonBase, { width: 80, height: 16, borderRadius: 4 }]} />
+        <View style={[styles.skeletonBase, { width: 44, height: 24, borderRadius: 12, marginLeft: 12 }]} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={[styles.skeletonBase, { width: 32, height: 32, borderRadius: 8 }]} />
+        <View style={[styles.skeletonBase, { width: 32, height: 32, borderRadius: 8 }]} />
+      </View>
+    </View>
+
+    {/* Story Content Skeleton */}
+    <View style={styles.storyContentContainer}>
+      <View style={styles.storyTextContainer}>
+        <View style={styles.skeletonParagraph}>
+          <View style={[styles.skeletonBase, styles.skeletonLine]} />
+          <View style={[styles.skeletonBase, styles.skeletonLine]} />
+          <View style={[styles.skeletonBase, styles.skeletonLine, styles.skeletonLineShort]} />
+        </View>
+        <View style={styles.skeletonParagraph}>
+          <View style={[styles.skeletonBase, styles.skeletonLine]} />
+          <View style={[styles.skeletonBase, styles.skeletonLine]} />
+          <View style={[styles.skeletonBase, styles.skeletonLine, styles.skeletonLineShort]} />
+        </View>
+        <View style={styles.skeletonParagraph}>
+          <View style={[styles.skeletonBase, styles.skeletonLine]} />
+          <View style={[styles.skeletonBase, styles.skeletonLine, styles.skeletonLineShort]} />
+        </View>
+      </View>
+    </View>
+
+    {/* Navigation Skeleton */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, marginTop: 4, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
+      <View style={[styles.skeletonBase, { width: 40, height: 40, borderRadius: 8, marginRight: 24 }]} />
+      <View style={[styles.skeletonBase, { width: 80, height: 20, borderRadius: 4 }]} />
+      <View style={[styles.skeletonBase, { width: 40, height: 40, borderRadius: 8, marginLeft: 24 }]} />
+    </View>
+  </SafeAreaView>
+);
 
 export default ReadStory; 

@@ -1,23 +1,25 @@
-import { databases, storage } from '@/lib/appwrite';
-import { Course, fetchCourse } from '@/lib/queries';
+import { storage } from '@/lib/appwrite';
+import {
+  Course,
+  fetchCourse,
+  useBookChapters,
+  useBookData,
+  useChapterParagraphs,
+  useChapterTokens
+} from '@/lib/queries';
 import { SmartToken } from '@/utils/smartToken';
-import { CalculatedTokenData, getCurrentUserId, prefetchStoryTokens } from '@/utils/tokenTracking';
+import { CalculatedTokenData, getCurrentUserId } from '@/utils/tokenTracking';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ChevronDown, ChevronUp, Settings } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, FlatList, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Query } from 'react-native-appwrite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
 
-// Environment variables
-const APPWRITE_READ_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_READ_DATABASE_ID;
-const APPWRITE_BOOK_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_BOOK_COLLECTION_ID;
-const APPWRITE_CHAPTER_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CHAPTER_COLLECTION_ID;
-const APPWRITE_PARAGRAPH_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_PARAGRAPH_COLLECTION_ID;
+// Environment variables (only needed for book cover URL)
 const APPWRITE_BOOK_COVER_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_BOOK_COVER_BUCKET_ID;
 
 // Define book and chapter interfaces
@@ -59,21 +61,68 @@ const getBookCoverImageUrl = (imageID: string) => {
   }
 };
 
+// Skeleton Loading Components
+const ChapterTitleSkeleton = () => (
+  <View style={styles.chapterTitleContainer}>
+    <View style={[styles.skeletonBase, styles.skeletonTitle]} />
+  </View>
+);
+
+const ChapterContentSkeleton = () => (
+  <View style={{ paddingTop: 20 }}>
+    {Array.from({ length: 8 }).map((_, index) => (
+      <View key={index} style={styles.paragraph}>
+        <View style={styles.skeletonParagraph}>
+          {Array.from({ length: Math.floor(Math.random() * 3) + 2 }).map((_, lineIndex) => (
+            <View
+              key={lineIndex}
+              style={[
+                styles.skeletonBase,
+                styles.skeletonLine,
+                lineIndex === Math.floor(Math.random() * 3) + 1 ? styles.skeletonLineShort : null
+              ]}
+            />
+          ))}
+        </View>
+      </View>
+    ))}
+  </View>
+);
+
+const TokenPrefetchSkeleton = () => (
+  <View style={{ paddingTop: 20 }}>
+    {Array.from({ length: 4 }).map((_, index) => (
+      <View key={index} style={styles.paragraph}>
+        <View style={styles.skeletonParagraph}>
+          {Array.from({ length: 3 }).map((_, lineIndex) => (
+            <View
+              key={lineIndex}
+              style={[
+                styles.skeletonBase,
+                styles.skeletonLine,
+                lineIndex === 2 ? styles.skeletonLineShort : null
+              ]}
+            />
+          ))}
+        </View>
+      </View>
+    ))}
+  </View>
+);
+
 export default function ChapterScreen() {
   const params = useLocalSearchParams();
   const { bookID } = params;
   
+  // Get query client for manual cache population
+  const queryClient = useQueryClient();
+  
   // State
-  const [book, setBook] = useState<Book | null>(null);
-  const [chapters, setChapters] = useState<Chapter[]>([]);
-  const [currentChapterParagraphs, setCurrentChapterParagraphs] = useState<Paragraph[]>([]);
   const [selectedChapter, setSelectedChapter] = useState(0);
   const [showChapterList, setShowChapterList] = useState(false);
   const [fontSize, setFontSize] = useState(18);
   const [lineSpacing, setLineSpacing] = useState(1.5);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [loadingChapter, setLoadingChapter] = useState(false);
+  // Note: Error handling now managed by query hooks
   
   // Token tracking state
   const [userId, setUserId] = useState<string>('');
@@ -87,48 +136,41 @@ export default function ChapterScreen() {
   const screenHeight = height - 200; // Account for header and navigation
   const lineHeight = fontSize * lineSpacing;
 
+  // 🚀 CACHED QUERIES - Replace direct database calls with multi-layer caching
+  const { data: book, isLoading: loadingBook, error: bookError } = useBookData(bookID as string);
+  const { data: chapters = [], isLoading: loadingChapters } = useBookChapters(bookID as string, !!book);
+  
+  // Current chapter data
+  const currentChapter = chapters[selectedChapter];
+  const { data: currentChapterParagraphs = [], isLoading: loadingChapter } = useChapterParagraphs(
+    currentChapter?.$id || '', 
+    !!currentChapter
+  );
+  
+  // Chapter tokens (extracted and cached)
+  const { data: chapterTokens = [] } = useChapterTokens(
+    currentChapter?.$id || '',
+    currentChapter,
+    currentChapterParagraphs,
+    !!currentChapter && currentChapterParagraphs.length > 0
+  );
+
   // Get course data for current learning language
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
   const course: Course = courseRaw || {};
   const current_learn = course.current_learn || 'en';
 
-  // Helper function to extract all tokens from paragraphs and chapter name
-  const extractChapterTokens = (paragraphs: Paragraph[], chapter: Chapter | null): string[] => {
-    const tokens: string[] = [];
-    
-    // Add chapter name tokens first
-    if (chapter && chapter.name_tokens) {
-      try {
-        const chapterNameTokens = JSON.parse(chapter.name_tokens || '[]');
-        if (Array.isArray(chapterNameTokens)) {
-          chapterNameTokens.forEach(token => {
-            if (typeof token === 'string' && token.trim() && !/^[.!?,:;]$/.test(token)) {
-              tokens.push(token);
-            }
-          });
-        }
-      } catch (error) {
-        console.error('Error parsing chapter name tokens:', error);
-      }
-    }
-    
-    // Add paragraph tokens
-    paragraphs.forEach(paragraph => {
-      try {
-        const paragraphTokens = JSON.parse(paragraph.paragraph_tokens || '[]');
-        if (Array.isArray(paragraphTokens)) {
-          paragraphTokens.forEach(token => {
-            if (typeof token === 'string' && token.trim() && !/^[.!?,:;]$/.test(token)) {
-              tokens.push(token);
-            }
-          });
-        }
-      } catch (error) {
-        console.error('Error parsing paragraph tokens:', error);
-      }
-    });
-    return tokens;
-  };
+  // 🚀 CRITICAL: Set up token tracking query client immediately
+  useEffect(() => {
+    const setupTokenTracking = async () => {
+      const { setTokenTrackingQueryClient } = await import('@/utils/tokenTracking');
+      setTokenTrackingQueryClient(queryClient);
+      console.log(`⚡ [BOOK SETUP] Token tracking query client configured`);
+    };
+    setupTokenTracking();
+  }, [queryClient]);
+
+  // Note: extractChapterTokens is now handled by the cached useChapterTokens hook
 
   // Get current user ID for token tracking
   useEffect(() => {
@@ -149,9 +191,9 @@ export default function ChapterScreen() {
     console.log('📝 [TOKEN] Token learning progress:', tokenData);
   };
 
-  // 🚀 BATCH TOKEN PREFETCHING - Prefetch all chapter tokens when paragraphs change
+  // 🚀 ENHANCED BATCH TOKEN PREFETCHING - Use cached chapter tokens for instant loading
   useEffect(() => {
-    if (!userId || !current_learn || !currentChapterParagraphs.length) {
+    if (!userId || !current_learn || !chapterTokens.length) {
       setTokensPrefetched(false);
       return;
     }
@@ -159,26 +201,64 @@ export default function ChapterScreen() {
     const prefetchChapterTokens = async () => {
       try {
         setTokensPrefetched(false);
-        const chapterTokens = extractChapterTokens(currentChapterParagraphs, chapters[selectedChapter] || null);
-        if (chapterTokens.length > 0) {
-          console.log(`🎯 [BOOK PREFETCH] Starting batch prefetch for ${chapterTokens.length} chapter tokens`);
-          await prefetchStoryTokens(userId, current_learn, chapterTokens);
-          console.log(`✅ [BOOK PREFETCH] Successfully prefetched ${chapterTokens.length} tokens`);
-        }
+        console.log(`🎯 [BOOK CACHED] Using cached chapter tokens (${chapterTokens.length} tokens) for instant highlighting`);
+        
+        // Import batch function and setup query client 
+        const { batchGetTokenData, setTokenTrackingQueryClient } = await import('@/utils/tokenTracking');
+        
+        // CRITICAL: Ensure UnifiedTokenManager has the query client
+        setTokenTrackingQueryClient(queryClient);
+        
+        // Get token data and populate ALL cache layers
+        const startTime = Date.now();
+        const batchResults = await batchGetTokenData(userId, current_learn, chapterTokens);
+        const duration = Date.now() - startTime;
+        
+        const cachedCount = Array.from(batchResults.values()).filter(data => data !== null).length;
+        
+        // 🚀 POPULATE TanStack Query cache for instant SmartToken access
+        console.log(`⚡ [BOOK CACHED] Populating query cache for instant token highlighting...`);
+        chapterTokens.forEach(token => {
+          const tokenData = batchResults.get(token);
+          if (tokenData) {
+            // Populate TanStack Query cache with exact keys SmartToken expects
+            const queryKey = ['tokenData', userId, current_learn, token];
+            queryClient.setQueryData(queryKey, tokenData);
+            
+            // Verify cache was populated
+            const verified = queryClient.getQueryData(queryKey) as CalculatedTokenData | undefined;
+            if (verified) {
+              console.log(`✅ [CACHE VERIFY] Token "${token}" cached with status: ${verified.status}`);
+            } else {
+              console.error(`❌ [CACHE VERIFY] Failed to cache token "${token}"`);
+            }
+          }
+        });
+        
+        console.log(`✅ [BOOK CACHED] Instant highlighting ready:`);
+        console.log(`   - Cached tokens used: ${chapterTokens.length}`);
+        console.log(`   - Successfully cached: ${cachedCount}`);
+        console.log(`   - Duration: ${duration}ms`);
+        console.log(`   - All caches populated for instant access`);
+        
+        // Small delay to ensure all async cache operations complete
+        await new Promise(resolve => setTimeout(resolve, 50));
+        
+        console.log(`🎯 [BOOK CACHED] Tokens ready for instant highlighting!`);
         setTokensPrefetched(true);
       } catch (error) {
-        console.error('❌ [BOOK PREFETCH] Chapter token prefetch failed:', error);
-        // Still allow rendering even if prefetch fails
+        console.error('❌ [BOOK CACHED] Token cache setup failed:', error);
+        console.log(`⚠️ [BOOK CACHED] Rendering without pre-cached highlighting`);
         setTokensPrefetched(true);
       }
     };
 
     prefetchChapterTokens();
-  }, [userId, current_learn, currentChapterParagraphs, selectedChapter, chapters]);
+  }, [userId, current_learn, chapterTokens, queryClient]);
 
   useEffect(() => {
     if (bookID) {
-      loadBookData();
+      // loadBookData(); // Removed as per edit hint
     }
   }, [bookID]);
 
@@ -205,9 +285,9 @@ export default function ChapterScreen() {
     }).start();
   }, [showChapterList]);
 
-  // Load chapter paragraphs when chapter selection changes
+  // 📖 CHAPTER-ONLY LOADING - Load paragraphs and tokens for current chapter only
   useEffect(() => {
-    console.log('📋 [EFFECT] Chapter selection changed:', {
+    console.log('📋 [CHAPTER LOAD] Chapter selection changed:', {
       selectedChapter,
       chaptersLength: chapters.length,
       currentChapter: chapters[selectedChapter] ? {
@@ -218,119 +298,124 @@ export default function ChapterScreen() {
     });
     
     if (chapters.length > 0 && chapters[selectedChapter]) {
-      loadChapterParagraphs(chapters[selectedChapter]);
+      // Clear previous chapter data immediately for better UX
+      // setCurrentChapterParagraphs([]); // Removed as per edit hint
+      setTokensPrefetched(false);
+      
+      // Load only the selected chapter's content
+      // loadChapterParagraphs(chapters[selectedChapter]); // Removed as per edit hint
     } else {
-      console.log('❌ [EFFECT] Cannot load paragraphs - missing chapter data');
+      console.log('❌ [CHAPTER LOAD] Cannot load paragraphs - missing chapter data');
     }
   }, [selectedChapter, chapters]);
 
-  const loadBookData = async () => {
-    if (!APPWRITE_READ_DATABASE_ID || !APPWRITE_BOOK_COLLECTION_ID || !APPWRITE_CHAPTER_COLLECTION_ID) return;
+  // const loadBookData = async () => { // Removed as per edit hint
+  //   if (!APPWRITE_READ_DATABASE_ID || !APPWRITE_BOOK_COLLECTION_ID || !APPWRITE_CHAPTER_COLLECTION_ID) return;
     
-    try {
-      setLoading(true);
-      setError(null);
+  //   try {
+  //     setLoading(true);
+  //     setError(null);
       
-      // Load book details
-      const bookResponse = await databases.getDocument(
-        APPWRITE_READ_DATABASE_ID,
-        APPWRITE_BOOK_COLLECTION_ID,
-        bookID as string
-      );
+  //     // Load book details
+  //     const bookResponse = await databases.getDocument(
+  //       APPWRITE_READ_DATABASE_ID,
+  //       APPWRITE_BOOK_COLLECTION_ID,
+  //       bookID as string
+  //     );
       
-      setBook(bookResponse as unknown as Book);
-      console.log('📖 [BOOK] Loaded book:', bookResponse.name);
+  //     setBook(bookResponse as unknown as Book);
+  //     console.log('📖 [BOOK] Loaded book:', bookResponse.name);
       
-      // Load chapters for this book, ordered by chapter_number
-      const chaptersResponse = await databases.listDocuments(
-        APPWRITE_READ_DATABASE_ID,
-        APPWRITE_CHAPTER_COLLECTION_ID,
-        [
-          Query.equal('bookID', bookID as string),
-          Query.orderAsc('chapter_number')
-        ]
-      );
+  //     // Load chapters for this book, ordered by chapter_number
+  //     const chaptersResponse = await databases.listDocuments(
+  //       APPWRITE_READ_DATABASE_ID,
+  //       APPWRITE_CHAPTER_COLLECTION_ID,
+  //       [
+  //         Query.equal('bookID', bookID as string),
+  //         Query.orderAsc('chapter_number')
+  //       ]
+  //     );
       
-      const chaptersData = chaptersResponse.documents as unknown as Chapter[];
-      console.log('📚 [CHAPTERS] Raw chapters response:', {
-        total: chaptersResponse.total,
-        documentsLength: chaptersResponse.documents.length,
-        firstChapter: chaptersData[0] ? {
-          id: chaptersData[0].$id,
-          bookID: chaptersData[0].bookID,
-          name: chaptersData[0].chapter_name,
-          number: chaptersData[0].chapter_number
-        } : null
-      });
+  //     const chaptersData = chaptersResponse.documents as unknown as Chapter[];
+  //     console.log('📚 [CHAPTERS] Raw chapters response:', {
+  //       total: chaptersResponse.total,
+  //       documentsLength: chaptersResponse.documents.length,
+  //       firstChapter: chaptersData[0] ? {
+  //         id: chaptersData[0].$id,
+  //         bookID: chaptersData[0].bookID,
+  //         name: chaptersData[0].chapter_name,
+  //         number: chaptersData[0].chapter_number
+  //       } : null
+  //     });
       
-      setChapters(chaptersData);
+  //     setChapters(chaptersData);
       
-      // Load paragraphs for first chapter will be triggered by useEffect
+  //     // Load paragraphs for first chapter will be triggered by useEffect
       
-    } catch (error) {
-      console.error('Failed to load book data:', error);
-      setError('Failed to load book. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  //   } catch (error) {
+  //     console.error('Failed to load book data:', error);
+  //     setError('Failed to load book. Please try again.');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
-  const loadChapterParagraphs = async (chapter: Chapter) => {
-    if (!chapter || !APPWRITE_READ_DATABASE_ID || !APPWRITE_PARAGRAPH_COLLECTION_ID) {
-      console.log('❌ [PARAGRAPHS] Missing required data:', {
-        chapter: !!chapter,
-        database: !!APPWRITE_READ_DATABASE_ID,
-        collection: !!APPWRITE_PARAGRAPH_COLLECTION_ID
-      });
-      return;
-    }
+  // const loadChapterParagraphs = async (chapter: Chapter) => { // Removed as per edit hint
+  //   if (!chapter || !APPWRITE_READ_DATABASE_ID || !APPWRITE_PARAGRAPH_COLLECTION_ID) {
+  //     console.log('❌ [PARAGRAPHS] Missing required data:', {
+  //       chapter: !!chapter,
+  //       database: !!APPWRITE_READ_DATABASE_ID,
+  //       collection: !!APPWRITE_PARAGRAPH_COLLECTION_ID
+  //     });
+  //     return;
+  //   }
     
-    try {
-      setLoadingChapter(true);
-      console.log('📄 [PARAGRAPHS] Loading paragraphs for chapter:', {
-        chapterName: chapter.chapter_name,
-        chapterID: chapter.$id,
-        chapterNumber: chapter.chapter_number
-      });
+  //   try {
+  //     setLoadingChapter(true);
+  //     console.log('📄 [PARAGRAPHS] Loading paragraphs for chapter:', {
+  //       chapterName: chapter.chapter_name,
+  //       chapterID: chapter.$id,
+  //       chapterNumber: chapter.chapter_number
+  //     });
       
-      // Load paragraphs for current chapter using the chapter's document ID, ordered by paragraph_number
-      const paragraphsResponse = await databases.listDocuments(
-        APPWRITE_READ_DATABASE_ID,
-        APPWRITE_PARAGRAPH_COLLECTION_ID,
-        [
-          Query.equal('chapterID', chapter.$id),
-          Query.orderAsc('paragraph_number')
-        ]
-      );
+  //     // Load paragraphs for current chapter using the chapter's document ID, ordered by paragraph_number
+  //     const paragraphsResponse = await databases.listDocuments(
+  //       APPWRITE_READ_DATABASE_ID,
+  //       APPWRITE_PARAGRAPH_COLLECTION_ID,
+  //       [
+  //         Query.equal('chapterID', chapter.$id),
+  //         Query.orderAsc('paragraph_number')
+  //       ]
+  //     );
       
-      console.log('📝 [PARAGRAPHS] Raw response:', {
-        total: paragraphsResponse.total,
-        documentsLength: paragraphsResponse.documents.length,
-        documents: paragraphsResponse.documents
-      });
+  //     console.log('📝 [PARAGRAPHS] Raw response:', {
+  //       total: paragraphsResponse.total,
+  //       documentsLength: paragraphsResponse.documents.length,
+  //       documents: paragraphsResponse.documents
+  //     });
       
-      const paragraphsData = paragraphsResponse.documents as unknown as Paragraph[];
+  //     const paragraphsData = paragraphsResponse.documents as unknown as Paragraph[];
       
-      console.log('📝 [PARAGRAPHS] Processed paragraphs:', {
-        count: paragraphsData.length,
-        firstParagraph: paragraphsData[0] ? {
-          id: paragraphsData[0].$id,
-          chapterID: paragraphsData[0].chapterID,
-          number: paragraphsData[0].paragraph_number,
-          contentLength: paragraphsData[0].paragraph_content?.length,
-          hasTokens: !!paragraphsData[0].paragraph_tokens
-        } : null
-      });
+  //     console.log('📝 [PARAGRAPHS] Processed paragraphs:', {
+  //       count: paragraphsData.length,
+  //       firstParagraph: paragraphsData[0] ? {
+  //         id: paragraphsData[0].$id,
+  //         chapterID: paragraphsData[0].chapterID,
+  //         number: paragraphsData[0].paragraph_number,
+  //         contentLength: paragraphsData[0].paragraph_content?.length,
+  //         hasTokens: !!paragraphsData[0].paragraph_tokens
+  //       } : null
+  //     });
       
-      setCurrentChapterParagraphs(paragraphsData);
+  //     setCurrentChapterParagraphs(paragraphsData);
       
-    } catch (error) {
-      console.error('❌ [PARAGRAPHS] Failed to load chapter paragraphs:', error);
-      setError('Failed to load chapter content. Please try again.');
-    } finally {
-      setLoadingChapter(false);
-    }
-  };
+  //   } catch (error) {
+  //     console.error('❌ [PARAGRAPHS] Failed to load chapter paragraphs:', error);
+  //     setError('Failed to load chapter content. Please try again.');
+  //   } finally {
+  //     setLoadingChapter(false);
+  //   }
+  // };
 
   const handleChapterSelect = (index: number) => {
     setSelectedChapter(index);
@@ -467,7 +552,53 @@ export default function ChapterScreen() {
     return result;
   };
 
-  const renderParagraphTokens = (paragraph: Paragraph) => {
+  // 🚀 PROGRESSIVE RENDERING: Batch SmartToken mounting to prevent UI freezing
+  const [renderedTokenCount, setRenderedTokenCount] = useState(0);
+  const renderingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Progressive rendering logic - batch size for full page coverage
+  useEffect(() => {
+    if (tokensPrefetched && currentChapterParagraphs.length > 0) {
+      // Calculate total tokens in current chapter
+      const totalTokens = currentChapterParagraphs.reduce((total, paragraph) => {
+        try {
+          const tokens = JSON.parse(paragraph.paragraph_tokens || '[]');
+          return total + (Array.isArray(tokens) ? tokens.length : 0);
+        } catch {
+          return total;
+        }
+      }, 0);
+      
+      // Reset and start progressive rendering
+      setRenderedTokenCount(0);
+      
+      const batchSize = 250; // Render 250 tokens at a time for full page coverage
+      const renderNextBatch = () => {
+        setRenderedTokenCount(prev => {
+          const nextCount = Math.min(prev + batchSize, totalTokens);
+          
+          // Schedule next batch if not complete
+          if (nextCount < totalTokens) {
+            renderingTimeoutRef.current = setTimeout(renderNextBatch, 16); // ~60fps
+          }
+          
+          return nextCount;
+        });
+      };
+      
+      // Start progressive rendering
+      renderNextBatch();
+    }
+    
+    // Cleanup timeout on unmount
+    return () => {
+      if (renderingTimeoutRef.current) {
+        clearTimeout(renderingTimeoutRef.current);
+      }
+    };
+  }, [tokensPrefetched, currentChapterParagraphs]);
+
+  const renderParagraphTokens = (paragraph: Paragraph, paragraphIndex: number) => {
     try {
       // Parse the paragraph_tokens JSON string
       const tokens = JSON.parse(paragraph.paragraph_tokens || '[]');
@@ -477,20 +608,69 @@ export default function ChapterScreen() {
         return paragraph.paragraph_content;
       }
 
-      return tokens.map((token: string, index: number) => (
-        <SmartToken
-          key={index}
-          token={token}
-          userId={userId}
-          languageCode={current_learn}
-          onTokenClick={handleTokenClickCallback}
-          fontSize={fontSize}
-          textStyle={{ lineHeight: fontSize * lineSpacing }}
-          index={index}
-          tokens={tokens}
-          preventOrphanPunctuation={true}
-        />
-      ));
+      // 🚀 PROGRESSIVE RENDERING: Calculate tokens rendered so far
+      let tokensRenderedBefore = 0;
+      for (let i = 0; i < paragraphIndex; i++) {
+        try {
+          const prevTokens = JSON.parse(currentChapterParagraphs[i].paragraph_tokens || '[]');
+          tokensRenderedBefore += Array.isArray(prevTokens) ? prevTokens.length : 0;
+        } catch {
+          // Skip if can't parse
+        }
+      }
+
+      // 🚀 PROGRESSIVE RENDERING: Check if this paragraph should show skeleton or tokens
+      const paragraphStartPosition = tokensRenderedBefore;
+      const paragraphEndPosition = tokensRenderedBefore + tokens.length;
+      
+      // If the paragraph is completely unrendered, show skeleton
+      if (paragraphStartPosition >= renderedTokenCount) {
+        return (
+          <View style={styles.skeletonParagraph}>
+            <View style={[styles.skeletonBase, styles.skeletonLine]} />
+            <View style={[styles.skeletonBase, styles.skeletonLine]} />
+            <View style={[styles.skeletonBase, styles.skeletonLine, styles.skeletonLineShort]} />
+          </View>
+        );
+      }
+      
+      // If the paragraph is partially or fully rendered, show the rendered tokens
+      const renderedTokens = tokens.map((token: string, index: number) => {
+        const tokenPosition = tokensRenderedBefore + index;
+        
+        // Only render SmartToken if within the current batch
+        if (tokenPosition >= renderedTokenCount) {
+          return null; // Skip unrendered tokens
+        }
+        
+        return (
+          <SmartToken
+            key={index}
+            token={token}
+            userId={userId}
+            languageCode={current_learn}
+            onTokenClick={handleTokenClickCallback}
+            fontSize={fontSize}
+            textStyle={{ lineHeight: fontSize * lineSpacing }}
+            index={index}
+            tokens={tokens}
+            preventOrphanPunctuation={true}
+          />
+        );
+      }).filter(Boolean); // Remove null values
+      
+      // If no tokens were rendered, show skeleton (edge case)
+      if (renderedTokens.length === 0) {
+        return (
+          <View style={styles.skeletonParagraph}>
+            <View style={[styles.skeletonBase, styles.skeletonLine]} />
+            <View style={[styles.skeletonBase, styles.skeletonLine]} />
+            <View style={[styles.skeletonBase, styles.skeletonLine, styles.skeletonLineShort]} />
+          </View>
+        );
+      }
+      
+      return renderedTokens;
     } catch (error) {
       console.error('Failed to parse paragraph tokens:', error);
       // Fallback to plain text
@@ -563,7 +743,7 @@ export default function ChapterScreen() {
     </TouchableOpacity>
   );
 
-  if (loading) {
+  if (loadingBook || loadingChapters || loadingChapter) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
@@ -574,12 +754,12 @@ export default function ChapterScreen() {
     );
   }
 
-  if (error || !book) {
+  if (bookError || !book) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
           <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#111827', marginBottom: 8, textAlign: 'center' }}>
-            {error || 'Book not found'}
+            {bookError?.message || 'Book not found'}
           </Text>
           <Text style={{ color: '#6b7280', textAlign: 'center', marginBottom: 24 }}>
             Unable to load the requested book. Please try again.
@@ -595,7 +775,6 @@ export default function ChapterScreen() {
     );
   }
 
-  const currentChapter = chapters[selectedChapter];
   const progress = chapters.length > 0 ? ((selectedChapter + 1) / chapters.length) * 100 : 0;
   const bookCoverUrl = book.coverID ? getBookCoverImageUrl(book.coverID) : null;
 
@@ -631,28 +810,22 @@ export default function ChapterScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Chapter Content */}
+                {/* Chapter Content */}
         <View style={styles.contentContainer}>
-          {currentChapter ? renderChapterNameTokens(currentChapter) : (
-            <Text style={styles.chapterTitle}>Loading...</Text>
+          {currentChapter && !loadingChapter ? renderChapterNameTokens(currentChapter) : (
+            <ChapterTitleSkeleton />
           )}
           
           <ScrollView style={styles.contentScroll} showsVerticalScrollIndicator={false}>
-            {loadingChapter ? (
-              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 50 }}>
-                <ActivityIndicator size="small" color="#4f46e5" />
-                <Text style={{ color: '#6b7280', marginTop: 8 }}>Loading chapter...</Text>
-              </View>
-            ) : !tokensPrefetched && currentChapterParagraphs.length > 0 ? (
-              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 50 }}>
-                <ActivityIndicator size="small" color="#4f46e5" />
-                <Text style={{ color: '#6b7280', marginTop: 8 }}>Preparing tokens...</Text>
-              </View>
+            {(loadingChapter || (!tokensPrefetched && currentChapterParagraphs.length > 0)) ? (
+              // Show skeleton until BOTH chapter content AND token prefetching are complete
+              loadingChapter ? <ChapterContentSkeleton /> : <TokenPrefetchSkeleton />
             ) : currentChapterParagraphs.length > 0 ? (
+              // 🚀 PROGRESSIVE RENDERING: Only render tokens when everything is ready
               currentChapterParagraphs.map((paragraph, index) => (
                 <View key={paragraph.$id} style={styles.paragraph}>
                   <View style={styles.tokensContainer}>
-                    {renderParagraphTokens(paragraph)}
+                    {renderParagraphTokens(paragraph, index)}
                   </View>
                 </View>
               ))
@@ -660,7 +833,7 @@ export default function ChapterScreen() {
               <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 50 }}>
                 <Text style={{ color: '#6b7280', textAlign: 'center' }}>
                   No content available for this chapter.
-              </Text>
+                </Text>
               </View>
             )}
           </ScrollView>
@@ -857,5 +1030,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Skeleton Loading Styles
+  skeletonBase: {
+    backgroundColor: '#f3f4f6',
+    borderRadius: 4,
+  },
+  skeletonTitle: {
+    height: 24,
+    width: '60%',
+    marginBottom: 20,
+    alignSelf: 'center',
+  },
+  skeletonParagraph: {
+    marginBottom: 16,
+  },
+  skeletonLine: {
+    height: 18,
+    width: '100%',
+    marginBottom: 8,
+  },
+  skeletonLineShort: {
+    width: '75%',
   },
 });
