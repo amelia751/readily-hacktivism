@@ -90,6 +90,7 @@ export default function RootLayout() {
             <Stack.Screen name="(friends)" options={{ headerShown: false }} />
             <Stack.Screen name="(practice)" options={{ headerShown: false }} />
             <Stack.Screen name="(read)" options={{ headerShown: false }} />
+            <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
             <Stack.Screen name="+not-found" />
           </Stack>
           <StatusBar style="auto" />
