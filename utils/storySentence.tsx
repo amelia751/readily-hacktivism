@@ -1,8 +1,8 @@
 import {
-    arrayToTranslations,
-    fetchWithJwt,
-    getStorySentenceEntry,
-    saveStorySentenceToAppwrite,
+  arrayToTranslations,
+  fetchWithJwt,
+  getStorySentenceEntry,
+  saveStorySentenceToAppwrite,
 } from '@/lib/appwrite';
 
 const GEMINI_FUNCTION_URL = "https://readily-geminiai.deno.dev";

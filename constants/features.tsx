@@ -23,7 +23,7 @@ export const MAIN_FEATURES = [
     key: 'flashcards',
     icon: require('../assets/features/flashcards.png'),
     name: 'Flashcards',
-    description: 'Master vocabulary with intelligent flashcards powered by our spaced repetition algorithms.',
+    description: 'Master vocabulary with flashcards powered by our spaced repetition algorithms.',
   },
   {
     key: 'tutor',

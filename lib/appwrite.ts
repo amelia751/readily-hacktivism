@@ -182,34 +182,72 @@ export async function testAppwriteCourseCollection() {
 
 export async function loginWithGoogle() {
   try {
-    // Step 1: Build the redirect URI with a guaranteed hostname
-    let redirectUri = new URL(Linking.createURL('/', { isTripleSlashed: false }));
-    if (!redirectUri.hostname) {
-      redirectUri.hostname = 'localhost';
-    }
-    // Debug output for redirectUri
-    console.log("DEBUG: redirectUri:", redirectUri.toString());
-
-    // Step 2: Start OAuth2 flow
+    // Try exp:// scheme first (for new Appwrite support), then fall back to custom scheme
+    const expRedirectUri = 'exp://localhost:8081';
+    const customRedirectUri = Linking.createURL('/');
+    
+    console.log("DEBUG: Trying exp scheme:", expRedirectUri);
+    console.log("DEBUG: Custom scheme fallback:", customRedirectUri);
+    
+    let redirectUri = expRedirectUri;
+    
+    // Start OAuth2 flow
     const response = await account.createOAuth2Token(
       OAuthProvider.Google,
-      redirectUri.toString()
+      redirectUri
     );
     console.log("DEBUG: OAuth2Token response:", response);
 
     if (!response) throw new Error("Create OAuth2 token failed");
 
-    // Step 3: Open auth session
+    // Open auth session
     const browserResult = await openAuthSessionAsync(
       response.href ? response.href.toString() : response.toString(),
-      redirectUri.toString()
+      redirectUri
     );
     console.log("DEBUG: browserResult:", browserResult);
 
-    if (browserResult.type !== "success")
-      throw new Error("OAuth2 token flow was cancelled or failed");
+    if (browserResult.type !== "success") {
+      // If exp:// failed, try with custom scheme
+      console.log("DEBUG: exp:// failed, trying custom scheme");
+      redirectUri = customRedirectUri;
+      
+      const response2 = await account.createOAuth2Token(
+        OAuthProvider.Google,
+        redirectUri
+      );
+      
+      if (!response2) throw new Error("Create OAuth2 token failed with custom scheme");
+      
+      const browserResult2 = await openAuthSessionAsync(
+        response2.href ? response2.href.toString() : response2.toString(),
+        redirectUri
+      );
+      
+      if (browserResult2.type !== "success") {
+        throw new Error("OAuth2 token flow failed with both schemes");
+      }
+      
+      // Use the successful result
+      const url = new URL(browserResult2.url);
+      const secret = url.searchParams.get('secret');
+      const userId = url.searchParams.get('userId');
+      console.log("DEBUG: secret:", secret, "userId:", userId);
 
-    // Step 4: Extract credentials from redirect
+      if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+
+      // Create Appwrite session
+      const session = await account.createSession(userId, secret);
+      console.log("DEBUG: Appwrite session created:", session);
+
+      // Fetch authenticated user
+      const user = await account.get();
+      console.log("DEBUG: Authenticated user:", user);
+
+      return user;
+    }
+
+    // Extract credentials from redirect (exp:// success path)
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
@@ -217,15 +255,15 @@ export async function loginWithGoogle() {
 
     if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
-    // Step 5: Create Appwrite session
+    // Create Appwrite session
     const session = await account.createSession(userId, secret);
     console.log("DEBUG: Appwrite session created:", session);
 
-    // Step 6: Optional - fetch user
+    // Fetch authenticated user
     const user = await account.get();
     console.log("DEBUG: Authenticated user:", user);
 
-    return user; // or true if you want just a flag
+    return user;
   } catch (error) {
     console.error("OAuth login failed:", error);
     return false;
@@ -234,33 +272,72 @@ export async function loginWithGoogle() {
 
 export async function loginWithFacebook() {
   try {
-    // Step 1: Build the redirect URI with a guaranteed hostname
-    let redirectUri = new URL(Linking.createURL('/', { isTripleSlashed: false }));
-    if (!redirectUri.hostname) {
-      redirectUri.hostname = 'localhost';
-    }
-    console.log("DEBUG: Facebook redirectUri:", redirectUri.toString());
+    // Try exp:// scheme first (for new Appwrite support), then fall back to custom scheme
+    const expRedirectUri = 'exp://localhost:8081';
+    const customRedirectUri = Linking.createURL('/');
+    
+    console.log("DEBUG: Facebook trying exp scheme:", expRedirectUri);
+    console.log("DEBUG: Facebook custom scheme fallback:", customRedirectUri);
+    
+    let redirectUri = expRedirectUri;
 
-    // Step 2: Start OAuth2 flow
+    // Start OAuth2 flow
     const response = await account.createOAuth2Token(
       OAuthProvider.Facebook,
-      redirectUri.toString()
+      redirectUri
     );
     console.log("DEBUG: Facebook OAuth2Token response:", response);
 
     if (!response) throw new Error("Create OAuth2 token failed");
 
-    // Step 3: Open auth session
+    // Open auth session
     const browserResult = await openAuthSessionAsync(
       response.href ? response.href.toString() : response.toString(),
-      redirectUri.toString()
+      redirectUri
     );
     console.log("DEBUG: Facebook browserResult:", browserResult);
 
-    if (browserResult.type !== "success")
-      throw new Error("OAuth2 token flow was cancelled or failed");
+    if (browserResult.type !== "success") {
+      // If exp:// failed, try with custom scheme
+      console.log("DEBUG: Facebook exp:// failed, trying custom scheme");
+      redirectUri = customRedirectUri;
+      
+      const response2 = await account.createOAuth2Token(
+        OAuthProvider.Facebook,
+        redirectUri
+      );
+      
+      if (!response2) throw new Error("Create OAuth2 token failed with custom scheme");
+      
+      const browserResult2 = await openAuthSessionAsync(
+        response2.href ? response2.href.toString() : response2.toString(),
+        redirectUri
+      );
+      
+      if (browserResult2.type !== "success") {
+        throw new Error("OAuth2 token flow failed with both schemes");
+      }
+      
+      // Use the successful result
+      const url = new URL(browserResult2.url);
+      const secret = url.searchParams.get('secret');
+      const userId = url.searchParams.get('userId');
+      console.log("DEBUG: Facebook secret:", secret, "userId:", userId);
 
-    // Step 4: Extract credentials from redirect
+      if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+
+      // Create Appwrite session
+      const session = await account.createSession(userId, secret);
+      console.log("DEBUG: Facebook Appwrite session created:", session);
+
+      // Fetch authenticated user
+      const user = await account.get();
+      console.log("DEBUG: Facebook Authenticated user:", user);
+
+      return user;
+    }
+
+    // Extract credentials from redirect (exp:// success path)
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
@@ -268,15 +345,15 @@ export async function loginWithFacebook() {
 
     if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
-    // Step 5: Create Appwrite session
+    // Create Appwrite session
     const session = await account.createSession(userId, secret);
     console.log("DEBUG: Facebook Appwrite session created:", session);
 
-    // Step 6: Optional - fetch user
+    // Fetch authenticated user
     const user = await account.get();
     console.log("DEBUG: Facebook Authenticated user:", user);
 
-    return user; // or true if you just want a flag
+    return user;
   } catch (error) {
     console.error("Facebook OAuth login failed:", error);
     return false;
@@ -750,6 +827,7 @@ export async function saveUsageToAppwrite({
   translations,
   voice,
   audio,
+  turtle_audio,
 }: {
   sentence: string;
   language: string;
@@ -757,6 +835,7 @@ export async function saveUsageToAppwrite({
   translations: Record<string, string>;
   voice: string;
   audio: string;
+  turtle_audio: string;
 }) {
   // Convert translations object to array format
   const translationArray: string[] = [];
@@ -777,6 +856,7 @@ export async function saveUsageToAppwrite({
       translations: translationArray,
       voice,
       audio,
+      turtle_audio,
     }
   );
 }

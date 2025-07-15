@@ -65,7 +65,37 @@ export async function batchTranslateMessages(requests: TranslationRequest[]): Pr
 
 CRITICAL INSTRUCTION: You MUST translate ALL messages below to EXACTLY ${targetLanguage} language. Do NOT translate to any other language. Every single translation in your response must be in ${targetLanguage}.
 
-IMPORTANT LANGUAGE ENFORCEMENT:
+IMPORTANT LANGUAGE MAPPING - ONLY translate to the specified target language:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY  
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
+TARGET LANGUAGE ENFORCEMENT FOR ${targetLanguage}:
 - ALL translations must be in ${targetLanguage} ONLY
 - If ${targetLanguage} is "zh-CN" or contains "Chinese", ALL translations must be in Chinese
 - If ${targetLanguage} is "en" or contains "English", ALL translations must be in English  

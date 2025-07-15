@@ -21,7 +21,7 @@ const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_
 const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID;
-const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = '685c72430037f398c21c';
+const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_SCENARIO_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
@@ -98,7 +98,37 @@ async function translateAndTokenize(message: string, fromLanguage: string, toLan
   return withRetry(async () => {
     const prompt = `You are a multilingual expert language assistant. 
 
-CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${toLanguage} language. Do NOT translate to any other language, even if the message is short or unclear. If the target language is Chinese (zh-CN), translate ONLY to Chinese. If the target language is English (en), translate ONLY to English. Never deviate from the specified target language.
+CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${toLanguage} language. Do NOT translate to any other language, even if the message is short or unclear.
+
+IMPORTANT LANGUAGE MAPPING - Translate to the specified target language only:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
 
 Given the following message in ${fromLanguage}, please perform these 4 tasks:
 
@@ -1316,6 +1346,36 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
       ).join('\n');
 
       const prompt = `You are an AI language learning assistant engaging in a roleplay scenario.
+
+IMPORTANT LANGUAGE MAPPING - Generate response in the specified language only:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
 
 SCENARIO: ${scenarioName}
 YOUR ROLE: ${botRole}

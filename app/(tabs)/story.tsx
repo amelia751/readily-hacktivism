@@ -1,147 +1,18 @@
-import CustomAlert from '@/components/ui/CustomAlert';
-import { databases, getCurrentUser, getValidJwt, ID } from '@/lib/appwrite';
+import ErrorContent from '@/components/error/errorContent';
+import SecondaryHeader from '@/components/secondaryHeader';
+import { account, databases, getValidJwt, ID } from '@/lib/appwrite';
+import { generateStoryAudio } from '@/utils/storyAudio';
+import { processSentence } from '@/utils/storySentence';
 import { useRouter } from 'expo-router';
-import { Search, Sparkles, X } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
 const APPWRITE_STORY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_COLLECTION_ID;
-
-// Configuration - change this to your target language
-const TARGET_LANGUAGE = 'zh-CN'; // Chinese Simplified
-
-// Chinese story templates
-const STORY_TEMPLATES = [
-  // Daily Life & Family (1-20)
-  { id: 1, story: "A young man adopts a dog at the local shelter and learns about responsibility", englishName: "Adopting a Dog", level: 2 },
-  { id: 2, story: "A student gets up at 6 AM every day to run and develops a healthy routine", englishName: "Morning Running", level: 1 },
-  { id: 3, story: "A woman meets an old friend while grocery shopping and they catch up", englishName: "Meeting Old Friends", level: 2 },
-  { id: 4, story: "A young woman learns to make dumplings for her family for the first time", englishName: "Making Dumplings", level: 2 },
-  { id: 5, story: "A professional moves to a new city for a new job and adapts to change", englishName: "Moving to New City", level: 3 },
-  { id: 6, story: "A neighbor helps care for a sick elderly person and shows kindness", englishName: "Helping Neighbors", level: 3 },
-  { id: 7, story: "A couple renovates their new house and works as a team", englishName: "Home Renovation", level: 3 },
-  { id: 8, story: "A mother takes children for a picnic in the park on a sunny day", englishName: "Family Picnic", level: 2 },
-  { id: 9, story: "A worker learns to bike to work instead of driving to save money", englishName: "Biking to Work", level: 1 },
-  { id: 10, story: "A woman plants a small vegetable garden at home and grows fresh food", englishName: "Vegetable Garden", level: 2 },
-  { id: 11, story: "A man's experience becoming a father and learning to care for his baby", englishName: "Becoming a Father", level: 3 },
-  { id: 12, story: "A daughter-in-law learns to get along with her mother-in-law through patience", englishName: "Family Relations", level: 4 },
-  { id: 13, story: "A grandson teaches his grandfather to use a smartphone for the first time", englishName: "Teaching Technology", level: 2 },
-  { id: 14, story: "A son prepares a birthday surprise for his mother with help from siblings", englishName: "Birthday Surprise", level: 2 },
-  { id: 15, story: "A teenager takes the train home alone for the first time", englishName: "First Solo Trip", level: 3 },
-  { id: 16, story: "A community leader organizes a neighborhood gathering to build connections", englishName: "Community Building", level: 4 },
-  { id: 17, story: "A granddaughter learns to make traditional Chinese pastries from her grandmother", englishName: "Traditional Cooking", level: 3 },
-  { id: 18, story: "A colleague helps a blind coworker adapt to the work environment with compassion", englishName: "Workplace Inclusion", level: 4 },
-  { id: 19, story: "Two roommates study for exams together using effective methods", englishName: "Study Partners", level: 2 },
-  { id: 20, story: "A young man brings his girlfriend to meet his parents for the first time", englishName: "Meeting Parents", level: 3 },
-
-  // Work & Career (21-35)
-  { id: 21, story: "A waitress becomes a restaurant manager through hard work and dedication", englishName: "Career Advancement", level: 4 },
-  { id: 22, story: "A factory worker learns new technology to improve efficiency", englishName: "Learning New Skills", level: 3 },
-  { id: 23, story: "A new nurse's first day at the hospital helping patients", englishName: "First Day Nursing", level: 3 },
-  { id: 24, story: "An entrepreneur opens a small noodle shop and serves local customers", englishName: "Opening Restaurant", level: 3 },
-  { id: 25, story: "An employee proposes an innovative idea at a company meeting successfully", englishName: "Innovation at Work", level: 4 },
-  { id: 26, story: "A young person moves from village to city seeking work opportunities", englishName: "Rural to Urban", level: 4 },
-  { id: 27, story: "A new teacher starts at an elementary school and inspires students", englishName: "Teaching Children", level: 3 },
-  { id: 28, story: "A farmer learns to sell products online using e-commerce platforms", englishName: "Online Farming", level: 4 },
-  { id: 29, story: "A bank employee handles their first big transaction with confidence", englishName: "Banking Career", level: 4 },
-  { id: 30, story: "A new bus driver begins serving the community daily", englishName: "Public Transport", level: 2 },
-  { id: 31, story: "A woman starts her own online store selling handmade crafts", englishName: "Online Business", level: 3 },
-  { id: 32, story: "A construction worker becomes a foreman leading other workers", englishName: "Construction Leadership", level: 3 },
-  { id: 33, story: "A doctor becomes a community physician serving local families", englishName: "Community Medicine", level: 4 },
-  { id: 34, story: "A technician learns to repair computers and starts a tech business", englishName: "Computer Repair", level: 2 },
-  { id: 35, story: "A delivery worker brings packages to people throughout the city", englishName: "Delivery Service", level: 2 },
-
-  // Education & Learning (36-50)
-  { id: 36, story: "A child's first day at kindergarten meeting new friends", englishName: "First School Day", level: 1 },
-  { id: 37, story: "A student gets into their ideal university after years of studying", englishName: "University Success", level: 3 },
-  { id: 38, story: "A teacher instructs students in calligraphy preserving traditional art", englishName: "Calligraphy Class", level: 3 },
-  { id: 39, story: "A student joins an English speech contest and overcomes their fear", englishName: "Speech Contest", level: 3 },
-  { id: 40, story: "A student studies at the library preparing for an important exam", englishName: "Library Study", level: 2 },
-  { id: 41, story: "A top student helps a classmate with math tutoring after school", englishName: "Peer Tutoring", level: 3 },
-  { id: 42, story: "A student falls in love with classical literature through reading", englishName: "Literature Discovery", level: 4 },
-  { id: 43, story: "An art student learns Chinese painting techniques from a master artist", englishName: "Art Learning", level: 3 },
-  { id: 44, story: "A student starts learning the guzheng traditional Chinese instrument", englishName: "Music Lessons", level: 2 },
-  { id: 45, story: "A student joins the school basketball team and makes new friends", englishName: "School Sports", level: 2 },
-  { id: 46, story: "A student makes an important discovery in a science experiment at school", englishName: "Science Discovery", level: 4 },
-  { id: 47, story: "A student develops interest in Chinese history through a museum visit", englishName: "History Interest", level: 3 },
-  { id: 48, story: "A young person learns to speak dialect to connect with grandparents", englishName: "Learning Dialect", level: 3 },
-  { id: 49, story: "A student wins a math competition representing their school", englishName: "Math Competition", level: 3 },
-  { id: 50, story: "A teenager starts writing their own novel during summer vacation", englishName: "Creative Writing", level: 4 },
-
-  // Health & Lifestyle (51-65)
-  { id: 51, story: "A person starts a fitness plan to improve health and energy", englishName: "Fitness Journey", level: 2 },
-  { id: 52, story: "A doctor performs their first surgery successfully saving a patient's life", englishName: "Medical Success", level: 4 },
-  { id: 53, story: "A runner participates in a marathon after months of training", englishName: "Marathon Running", level: 3 },
-  { id: 54, story: "A person practices yoga daily for mental and physical wellness", englishName: "Daily Yoga", level: 2 },
-  { id: 55, story: "Someone learns healthy eating habits to improve their lifestyle", englishName: "Healthy Eating", level: 2 },
-  { id: 56, story: "A person improves their sleep habits for better daily performance", englishName: "Better Sleep", level: 2 },
-  { id: 57, story: "Someone's first beach vacation brings joy and relaxation", englishName: "Beach Vacation", level: 2 },
-  { id: 58, story: "A hiker climbs Mount Tai achieving a personal fitness goal", englishName: "Mountain Climbing", level: 3 },
-  { id: 59, story: "An adult learns to swim overcoming their fear of water", englishName: "Learning to Swim", level: 2 },
-  { id: 60, story: "A cyclist bikes around the city exploring new neighborhoods", englishName: "City Cycling", level: 3 },
-  { id: 61, story: "Someone relaxes fishing by the lake finding inner peace", englishName: "Peaceful Fishing", level: 2 },
-  { id: 62, story: "A person learns square dancing connecting with community elders", englishName: "Square Dancing", level: 2 },
-  { id: 63, story: "A tea enthusiast explores tea culture learning traditional ceremonies", englishName: "Tea Culture", level: 3 },
-  { id: 64, story: "Someone starts a vegetarian diet for health and environmental reasons", englishName: "Vegetarian Lifestyle", level: 2 },
-  { id: 65, story: "A person successfully quits smoking improving their health dramatically", englishName: "Quitting Smoking", level: 3 },
-
-  // Travel & Culture (66-80)
-  { id: 66, story: "Someone's first airplane ride brings excitement and wonder", englishName: "First Flight", level: 2 },
-  { id: 67, story: "A backpacker travels solo discovering independence and confidence", englishName: "Solo Travel", level: 3 },
-  { id: 68, story: "A tourist visits the Forbidden City Museum learning Chinese history", englishName: "Museum Visit", level: 3 },
-  { id: 69, story: "A visitor climbs the Great Wall fulfilling a lifelong dream", englishName: "Great Wall Visit", level: 2 },
-  { id: 70, story: "A food lover tastes local cuisines while traveling across China", englishName: "Food Tourism", level: 3 },
-  { id: 71, story: "A traveler experiences homestay life in a rural village", englishName: "Rural Homestay", level: 3 },
-  { id: 72, story: "A photographer documents their journey creating lasting memories", englishName: "Travel Photography", level: 3 },
-  { id: 73, story: "A tourist buys souvenirs in an ancient town for family back home", englishName: "Souvenir Shopping", level: 2 },
-  { id: 74, story: "A traveler asks locals for directions learning communication skills", englishName: "Asking Directions", level: 2 },
-  { id: 75, story: "A hiker gets lost in the mountains but finds help from locals", englishName: "Mountain Adventure", level: 2 },
-  { id: 76, story: "Someone takes their first boat ride across a beautiful lake", englishName: "First Boat Ride", level: 1 },
-  { id: 77, story: "A child from the countryside sees a train for the first time", englishName: "Seeing Trains", level: 1 },
-  { id: 78, story: "A family joins a traditional festival celebration together", englishName: "Festival Celebration", level: 3 },
-  { id: 79, story: "A visitor explores an ancient temple learning about Buddhism", englishName: "Temple Visit", level: 3 },
-  { id: 80, story: "Someone crosses an ancient stone bridge connecting past and present", englishName: "Historic Bridge", level: 2 },
-
-  // Hobbies & Interests (81-90)
-  { id: 81, story: "A beginner learns to play guitar and practices their first song", englishName: "Learning Guitar", level: 2 },
-  { id: 82, story: "Someone starts collecting stamps from different countries as a hobby", englishName: "Stamp Collecting", level: 2 },
-  { id: 83, story: "A person learns photography and captures beautiful moments in nature", englishName: "Photography Hobby", level: 3 },
-  { id: 84, story: "Someone begins gardening and grows their first flowers successfully", englishName: "Flower Gardening", level: 2 },
-  { id: 85, story: "A person learns to knit and makes a warm scarf for winter", englishName: "Learning to Knit", level: 2 },
-  { id: 86, story: "Someone starts bird watching and discovers many species in the park", englishName: "Bird Watching", level: 3 },
-  { id: 87, story: "A person learns chess and joins a local chess club", englishName: "Playing Chess", level: 3 },
-  { id: 88, story: "Someone takes up painting and creates their first landscape artwork", englishName: "Painting Landscapes", level: 3 },
-  { id: 89, story: "A person learns origami and teaches children how to fold paper cranes", englishName: "Paper Folding", level: 2 },
-  { id: 90, story: "Someone starts a book club and discusses literature with neighbors", englishName: "Book Club", level: 4 },
-
-  // Creative & Fantasy (91-100)
-  { id: 91, story: "A person dreams they can fly and explores the world from above", englishName: "Flying Dreams", level: 2 },
-  { id: 92, story: "Someone meets a fairy who grants three wishes to help others", englishName: "Meeting Fairy", level: 3 },
-  { id: 93, story: "A child discovers a small dragon living in their garden", englishName: "Finding Dragon", level: 3 },
-  { id: 94, story: "Someone learns magic spells to help solve daily problems", englishName: "Learning Magic", level: 2 },
-  { id: 95, story: "A person travels back to ancient times and meets a wise emperor", englishName: "Time Travel", level: 4 },
-  { id: 96, story: "Someone befriends aliens who visit Earth peacefully", englishName: "Alien Friends", level: 3 },
-  { id: 97, story: "A person finds magical treasure that helps their entire village", englishName: "Magical Treasure", level: 3 },
-  { id: 98, story: "Someone can transform into any animal to help others in need", englishName: "Animal Transformation", level: 3 },
-  { id: 99, story: "An explorer discovers a mysterious island with ancient secrets", englishName: "Mysterious Island", level: 4 },
-  { id: 100, story: "Someone sees the future world and learns important life lessons", englishName: "Future Vision", level: 4 }
-];
-
-// JWT-fetch helper for Gemini endpoints
-async function fetchWithJwt(url: string, options: any = {}) {
-  let token = await getValidJwt();
-  options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
-  let resp = await fetch(url, options);
-  if (resp.status === 401) {
-    token = await getValidJwt(true);
-    options.headers.Authorization = `Bearer ${token}`;
-    resp = await fetch(url, options);
-  }
-  return resp;
-}
+const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+const APPWRITE_STORY_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID;
+const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 function stripCodeFences(str: string) {
   return str.replace(/^```json\s*/i, '')
@@ -154,298 +25,467 @@ function isLineBreakSentence(sentence: string) {
   return sentence.trim() === '' || /^\s*\n+\s*$/.test(sentence);
 }
 
-const CommonStories = () => {
+// --- JWT-fetch helper for Gemini endpoints ---
+async function fetchWithJwt(url: string, options: any = {}) {
+  let token = await getValidJwt();
+  options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+  let resp = await fetch(url, options);
+  if (resp.status === 401) {
+    // expired, refresh once
+    token = await getValidJwt(true);
+    options.headers.Authorization = `Bearer ${token}`;
+    resp = await fetch(url, options);
+  }
+  return resp;
+}
+
+// Hardcoded story data for all 28 languages
+const HARDCODED_STORIES = {
+  'en': {
+    name: 'Emma',
+    title: 'Emma Adopts a Cat',
+    description: 'Emma adopts a cat from the local shelter',
+    story: 'Today, Emma takes a quiet but meaningful step—she\'s adopting her first cat from the local shelter. The shelter is filled with many animals looking for homes. Emma walks through the rows of cages, looking at each cat carefully. A small orange tabby catches her eye. The cat purrs softly when Emma approaches. "This is the one," Emma thinks to herself. She fills out the adoption papers and pays the fee. The staff helps her prepare a carrier for the journey home. Emma names her new companion Mango because of his beautiful orange coat. As they drive home together, Emma feels excited about this new chapter in her life.',
+    language: 'en'
+  },
+  'es': {
+    name: 'Elena',
+    title: 'Elena Adopta un Gato',
+    description: 'Elena adopta un gato del refugio local',
+    story: 'Hoy, Elena da un paso silencioso pero significativo: va a adoptar su primer gato del refugio local. El refugio está lleno de muchos animales buscando hogares. Elena camina por las filas de jaulas, mirando cada gato cuidadosamente. Un pequeño gato atigrado naranja llama su atención. El gato ronronea suavemente cuando Elena se acerca. "Este es el indicado," piensa Elena para sí misma. Llena los papeles de adopción y paga la tarifa. El personal la ayuda a preparar una transportadora para el viaje a casa. Elena nombra a su nuevo compañero Mango por su hermoso pelaje naranja. Mientras conducen juntos a casa, Elena se siente emocionada por este nuevo capítulo en su vida.',
+    language: 'es'
+  },
+  'fr': {
+    name: 'Marie',
+    title: 'Marie Adopte un Chat',
+    description: 'Marie adopte un chat du refuge local',
+    story: 'Aujourd\'hui, Marie franchit une étape silencieuse mais significative : elle adopte son premier chat du refuge local. Le refuge est rempli de nombreux animaux cherchant des foyers. Marie marche dans les rangées de cages, regardant chaque chat attentivement. Un petit chat tigré orange attire son attention. Le chat ronronne doucement quand Marie s\'approche. "C\'est celui-ci," pense Marie en elle-même. Elle remplit les papiers d\'adoption et paie les frais. Le personnel l\'aide à préparer une cage de transport pour le voyage à la maison. Marie nomme son nouveau compagnon Mango à cause de son beau pelage orange. Alors qu\'ils rentrent ensemble à la maison, Marie se sent excitée par ce nouveau chapitre de sa vie.',
+    language: 'fr'
+  },
+  'de': {
+    name: 'Anna',
+    title: 'Anna Adoptiert eine Katze',
+    description: 'Anna adoptiert eine Katze aus dem örtlichen Tierheim',
+    story: 'Heute macht Anna einen stillen, aber bedeutsamen Schritt: Sie adoptiert ihre erste Katze aus dem örtlichen Tierheim. Das Tierheim ist voller Tiere, die ein Zuhause suchen. Anna geht durch die Reihen von Käfigen und betrachtet jede Katze sorgfältig. Eine kleine orange getigerte Katze fällt ihr ins Auge. Die Katze schnurrt leise, als Anna sich nähert. "Das ist die Richtige," denkt Anna bei sich. Sie füllt die Adoptionspapiere aus und bezahlt die Gebühr. Das Personal hilft ihr, eine Transportbox für die Heimreise vorzubereiten. Anna nennt ihren neuen Begleiter Mango wegen seines schönen orangefarbenen Fells. Während sie zusammen nach Hause fahren, fühlt sich Anna aufgeregt über dieses neue Kapitel in ihrem Leben.',
+    language: 'de'
+  },
+  'ja': {
+    name: 'さくら',
+    title: 'さくらが猫を飼う',
+    description: 'さくらが地元の保護施設から猫を引き取る',
+    story: '今日、さくらは静かで意味のある一歩を踏み出します。地元の保護施設から初めての猫を引き取るのです。保護施設には家を探している多くの動物がいます。さくらはケージの列を歩き、それぞれの猫を注意深く見ています。小さなオレンジ色のトラ猫が彼女の目を引きます。さくらが近づくと、その猫は静かにゴロゴロと鳴きます。「この子だ」とさくらは心の中で思います。彼女は養子縁組の書類に記入し、料金を支払います。スタッフは家への旅のためにキャリアーを準備するのを手伝ってくれます。さくらは美しいオレンジ色の毛のために、新しい仲間にマンゴーと名前を付けます。一緒に家に向かう車の中で、さくらは人生の新しい章に興奮を感じています。',
+    language: 'ja'
+  },
+  'it': {
+    name: 'Sofia',
+    title: 'Sofia Adotta un Gatto',
+    description: 'Sofia adotta un gatto dal rifugio locale',
+    story: 'Oggi, Sofia compie un passo silenzioso ma significativo: sta adottando il suo primo gatto dal rifugio locale. Il rifugio è pieno di molti animali in cerca di casa. Sofia cammina tra le file di gabbie, osservando ogni gatto attentamente. Un piccolo gatto tigrato arancione cattura la sua attenzione. Il gatto fa le fusa dolcemente quando Sofia si avvicina. "Questo è quello giusto," pensa Sofia tra sé. Compila i documenti di adozione e paga la tariffa. Il personale la aiuta a preparare un trasportino per il viaggio a casa. Sofia chiama il suo nuovo compagno Mango per il suo bellissimo pelo arancione. Mentre guidano insieme verso casa, Sofia si sente eccitata per questo nuovo capitolo della sua vita.',
+    language: 'it'
+  },
+  'ko': {
+    name: '지은',
+    title: '지은이가 고양이를 입양하다',
+    description: '지은이가 지역 보호소에서 고양이를 입양하다',
+    story: '오늘, 지은이는 조용하지만 의미 있는 발걸음을 내딛습니다. 지역 보호소에서 첫 번째 고양이를 입양하는 것입니다. 보호소는 집을 찾고 있는 많은 동물들로 가득합니다. 지은이는 우리들 사이를 걸으며 각각의 고양이를 주의 깊게 봅니다. 작은 주황색 줄무늬 고양이가 그녀의 눈에 들어옵니다. 지은이가 다가가자 고양이가 부드럽게 그르렁거립니다. "이 아이다"라고 지은이는 마음속으로 생각합니다. 그녀는 입양 서류를 작성하고 비용을 지불합니다. 직원들이 집으로 가는 여행을 위해 이동장을 준비하는 것을 도와줍니다. 지은이는 아름다운 주황색 털 때문에 새로운 동반자를 망고라고 이름 짓습니다. 함께 집으로 운전해 가면서 지은이는 인생의 새로운 장에 대해 흥분을 느낍니다.',
+    language: 'ko'
+  },
+  'zh-CN': {
+    name: '美美',
+    title: '美美收养一只猫',
+    description: '美美从当地收容所收养一只猫',
+    story: '今天，美美迈出了一个安静但有意义的步伐——她要从当地收容所收养她的第一只猫。收容所里有许多寻找家庭的动物。美美走过一排排笼子，仔细看着每只猫。一只小橙色虎斑猫吸引了她的注意。当美美走近时，猫咪轻声呼噜。"就是这只了，"美美心里想。她填写收养文件并支付费用。工作人员帮她准备了一个用于回家旅程的载物箱。美美因为它美丽的橙色毛发而给她的新伙伴取名芒果。当他们一起开车回家时，美美对生活中的这个新篇章感到兴奋。',
+    language: 'zh-CN'
+  },
+  'ru': {
+    name: 'Анна',
+    title: 'Анна Усыновляет Кота',
+    description: 'Анна усыновляет кота из местного приюта',
+    story: 'Сегодня Анна делает тихий, но значимый шаг — она усыновляет своего первого кота из местного приюта. Приют полон многих животных, ищущих дом. Анна идёт по рядам клеток, внимательно рассматривая каждого кота. Маленький рыжий полосатый кот привлекает её внимание. Кот тихо мурлычет, когда Анна подходит. "Это тот самый," думает Анна про себя. Она заполняет документы об усыновлении и платит взнос. Персонал помогает ей приготовить переноску для поездки домой. Анна называет своего нового спутника Манго из-за его прекрасной рыжей шерсти. Пока они едут домой вместе, Анна чувствует волнение о новой главе в своей жизни.',
+    language: 'ru'
+  },
+  'hi': {
+    name: 'प्रिया',
+    title: 'प्रिया बिल्ली गोद लेती है',
+    description: 'प्रिया स्थानीय शेल्टर से बिल्ली गोद लेती है',
+    story: 'आज, प्रिया एक शांत लेकिन अर्थपूर्ण कदम उठा रही है—वह स्थानीय शेल्टर से अपनी पहली बिल्ली गोद ले रही है। शेल्टर में घर खोजने वाले कई जानवर हैं। प्रिया पिंजरों की कतारों से गुजरती है, हर बिल्ली को ध्यान से देखती है। एक छोटी नारंगी धारीदार बिल्ली उसका ध्यान आकर्षित करती है। जब प्रिया पास आती है तो बिल्ली धीरे से गुर्राती है। "यह वही है," प्रिया अपने मन में सोचती है। वह गोद लेने के कागजात भरती है और फीस देती है। स्टाफ उसे घर की यात्रा के लिए कैरियर तैयार करने में मदद करता है। प्रिया अपने नए साथी का नाम उसके सुंदर नारंगी कोट के कारण आम रखती है। जब वे एक साथ घर गाड़ी चलाते हैं, प्रिया अपने जीवन के इस नए अध्याय के बारे में उत्साहित महसूस करती है।',
+    language: 'hi'
+  },
+  'pt': {
+    name: 'Ana',
+    title: 'Ana Adopta um Gato',
+    description: 'Ana adopta um gato do abrigo local',
+    story: 'Hoje, Ana dá um passo silencioso mas significativo—está a adoptar o seu primeiro gato do abrigo local. O abrigo está cheio de muitos animais à procura de lar. Ana caminha pelas filas de gaiolas, olhando para cada gato cuidadosamente. Um pequeno gato riscado laranja chama a sua atenção. O gato ronrona suavemente quando Ana se aproxima. "Este é o certo," pensa Ana consigo mesma. Ela preenche os papéis de adopção e paga a taxa. A equipa ajuda-a a preparar uma transportadora para a viagem para casa. Ana chama ao seu novo companheiro Manga por causa da sua bela pelagem laranja. Enquanto conduzem juntos para casa, Ana sente-se animada com este novo capítulo da sua vida.',
+    language: 'pt'
+  },
+  'nl': {
+    name: 'Emma',
+    title: 'Emma Adopteert een Kat',
+    description: 'Emma adopteert een kat uit het plaatselijke asiel',
+    story: 'Vandaag zet Emma een stille maar betekenisvolle stap—ze adopteert haar eerste kat uit het plaatselijke asiel. Het asiel zit vol met veel dieren die een thuis zoeken. Emma loopt door de rijen kooien en kijkt elke kat aandachtig. Een kleine oranje gestreepte kat trekt haar aandacht. De kat spint zachtjes wanneer Emma nadert. "Dit is de juiste," denkt Emma bij zichzelf. Ze vult de adoptiepapieren in en betaalt de vergoeding. Het personeel helpt haar een reismand voor te bereiden voor de reis naar huis. Emma noemt haar nieuwe metgezel Mango vanwege zijn prachtige oranje vacht. Terwijl ze samen naar huis rijden, voelt Emma zich opgewonden over dit nieuwe hoofdstuk in haar leven.',
+    language: 'nl'
+  },
+  'vi': {
+    name: 'Linh',
+    title: 'Linh Nhận Nuôi Một Con Mèo',
+    description: 'Linh nhận nuôi một con mèo từ trại cứu hộ địa phương',
+    story: 'Hôm nay, Linh thực hiện một bước đi yên lặng nhưng có ý nghĩa—cô ấy đang nhận nuôi con mèo đầu tiên từ trại cứu hộ địa phương. Trại cứu hộ có rất nhiều động vật đang tìm kiếm nhà. Linh đi qua các hàng lồng, quan sát từng con mèo một cách cẩn thận. Một con mèo vằn nhỏ màu cam thu hút sự chú ý của cô. Con mèo kêu rù rù nhẹ nhàng khi Linh tiến lại gần. "Đây là con đúng rồi," Linh nghĩ thầm. Cô điền vào giấy tờ nhận nuôi và trả phí. Nhân viên giúp cô chuẩn bị lồng vận chuyển cho chuyến đi về nhà. Linh đặt tên cho người bạn đồng hành mới của mình là Xoài vì bộ lông cam đẹp của nó. Khi họ cùng nhau lái xe về nhà, Linh cảm thấy hứng thú về chương mới này trong cuộc đời mình.',
+    language: 'vi'
+  },
+  'tr': {
+    name: 'Ayşe',
+    title: 'Ayşe Bir Kedi Sahipleniyor',
+    description: 'Ayşe yerel barınaktan bir kedi sahipleniyor',
+    story: 'Bugün, Ayşe sessiz ama anlamlı bir adım atıyor—yerel barınaktan ilk kedisini sahipleniyor. Barınak ev arayan birçok hayvanla dolu. Ayşe kafes sıralarında yürüyor, her kediyi dikkatle inceliyor. Küçük turuncu çizgili bir kedi dikkatini çekiyor. Ayşe yaklaştığında kedi usulca mırıldanıyor. "Bu o," diye düşünüyor Ayşe kendi kendine. Sahiplenme evraklarını dolduruyor ve ücreti ödüyor. Personel eve yolculuk için taşıyıcı hazırlamasına yardım ediyor. Ayşe güzel turuncu tüyü yüzünden yeni arkadaşına Mango adını veriyor. Eve birlikte giderlerken, Ayşe hayatındaki bu yeni bölüm için heyecanlı hissediyor.',
+    language: 'tr'
+  },
+  'id': {
+    name: 'Sari',
+    title: 'Sari Mengadopsi Kucing',
+    description: 'Sari mengadopsi kucing dari tempat penampungan lokal',
+    story: 'Hari ini, Sari mengambil langkah yang tenang namun bermakna—dia mengadopsi kucing pertamanya dari tempat penampungan lokal. Tempat penampungan dipenuhi dengan banyak hewan yang mencari rumah. Sari berjalan melalui deretan kandang, melihat setiap kucing dengan hati-hati. Seekor kucing bergaris kecil berwarna oranye menarik perhatiannya. Kucing itu mendengkur lembut ketika Sari mendekat. "Ini dia," pikir Sari dalam hati. Dia mengisi kertas adopsi dan membayar biayanya. Staf membantu dia mempersiapkan kandang angkut untuk perjalanan pulang. Sari memberi nama pendamping barunya Mangga karena bulu oranye yang indah. Saat mereka pulang bersama, Sari merasa bersemangat tentang bab baru dalam hidupnya.',
+    language: 'id'
+  },
+  'pl': {
+    name: 'Anna',
+    title: 'Anna Adoptuje Kota',
+    description: 'Anna adoptuje kota z lokalnego schroniska',
+    story: 'Dziś Anna robi cichy, ale znaczący krok—adoptuje swojego pierwszego kota z lokalnego schroniska. Schronisko jest pełne wielu zwierząt szukających domu. Anna idzie przez rzędy klatek, przyglądając się każdemu kotu uważnie. Mały pomarańczowy pręgowany kot przyciąga jej uwagę. Kot mruczy cicho, gdy Anna się zbliża. "To ten," myśli Anna do siebie. Wypełnia dokumenty adopcyjne i płaci opłatę. Personel pomaga jej przygotować transporter na podróż do domu. Anna nazywa swojego nowego towarzysza Mango z powodu jego pięknej pomarańczowej sierści. Gdy jadą razem do domu, Anna czuje podekscytowanie tym nowym rozdziałem w swoim życiu.',
+    language: 'pl'
+  },
+  'ar': {
+    name: 'فاطمة',
+    title: 'فاطمة تتبنى قطة',
+    description: 'فاطمة تتبنى قطة من الملجأ المحلي',
+    story: 'اليوم، تتخذ فاطمة خطوة هادئة ولكنها مهمة—إنها تتبنى قطتها الأولى من الملجأ المحلي. الملجأ مليء بالعديد من الحيوانات التي تبحث عن منازل. تسير فاطمة عبر صفوف الأقفاص، تنظر إلى كل قطة بعناية. قطة صغيرة مخططة برتقالية تلفت انتباهها. تخرخر القطة بهدوء عندما تقترب فاطمة. "هذه هي المناسبة،" تفكر فاطمة في نفسها. تملأ أوراق التبني وتدفع الرسوم. يساعدها الموظفون في تحضير حاملة للرحلة إلى المنزل. تسمي فاطمة رفيقها الجديد مانجو بسبب فراءه البرتقالي الجميل. بينما يقودان معًا إلى المنزل، تشعر فاطمة بالحماس حول هذا الفصل الجديد في حياتها.',
+    language: 'ar'
+  },
+  'th': {
+    name: 'สมใส',
+    title: 'สมใสรับเลี้ยงแมว',
+    description: 'สมใสรับเลี้ยงแมวจากศูนย์พักพิงในท้องถิ่น',
+    story: 'วันนี้ สมใสก้าวไปข้างหน้าอย่างเงียบๆ แต่มีความหมาย—เธอกำลังรับเลี้ยงแมวตัวแรกจากศูนย์พักพิงในท้องถิ่น ศูนย์พักพิงเต็มไปด้วยสัตว์หลายตัวที่กำลังมองหาบ้าน สมใสเดินผ่านแถวของกรง มองแมวแต่ละตัวอย่างระมัดระวัง แมวลายเสือเล็กๆ สีส้มดึงดูดความสนใจของเธอ แมวร้องเกอร์เบาๆ เมื่อสมใสเข้าใกล้ "ตัวนี้แหละ" สมใสคิดในใจ เธอกรอกเอกสารรับเลี้ยงและจ่ายค่าธรรมเนียม พนักงานช่วยเธอเตรียมกรงขนส่งสำหรับการเดินทางกลับบ้าน สมใสตั้งชื่อเพื่อนใหม่ของเธอว่ามะม่วงเพราะขนสีส้มที่สวยงาม ขณะที่พวกเขาขับรถกลับบ้านด้วยกัน สมใสรู้สึกตื่นเต้นเกี่ยวกับบทใหม่ในชีวิตของเธอ',
+    language: 'th'
+  },
+  'sw': {
+    name: 'Amina',
+    title: 'Amina Anakubali Paka',
+    description: 'Amina anakubali paka kutoka makao ya kituo cha kijiji',
+    story: 'Leo, Amina anachukua hatua ya kimya lakini yenye maana—anakubali paka wake wa kwanza kutoka kituo cha makao ya kijiji. Kituo kimejaa wanyamapori wengi wanaotafuta makao. Amina anatembea kati ya mistari ya makaburi, akiangalia kila paka kwa uangalifu. Paka mdogo mweupe na rangi ya machungwa anavutia macho yake. Paka ananung\'unika kwa upole Amina anapomsogea. "Huyu ndiye," Amina anafikiria moyoni mwake. Anajaza karatasi za ukubalifu na kulipa ada. Wafanyakazi wanamtayarishia chombo cha kusafirisha kwa safari ya kurudi nyumbani. Amina anamwita rafiki wake mpya Embe kwa sababu ya manyoya yake mazuri ya machungwa. Wanapoendesha gari pamoja kurudi nyumbani, Amina anahisi furaha kuhusu sura hii mpya katika maisha yake.',
+    language: 'sw'
+  },
+  'bn': {
+    name: 'রুমা',
+    title: 'রুমা একটি বিড়াল দত্তক নেয়',
+    description: 'রুমা স্থানীয় আশ্রয় থেকে একটি বিড়াল দত্তক নেয়',
+    story: 'আজ, রুমা একটি নীরব কিন্তু অর্থবহ পদক্ষেপ নিচ্ছেন—তিনি স্থানীয় আশ্রয় থেকে তার প্রথম বিড়াল দত্তক নিচ্ছেন। আশ্রয়টি ঘর খোঁজা অনেক প্রাণીতে ভরা। রুমা খাঁচার সারি দিয়ে হেঁটে যান, প্রতিটি বিড়ালকে যত্নসহকারে দেখেন। একটি ছোট কমলা ডোরাকাটা বিড়াল তার দৃষ্টি আকর্ষণ করে। রুমা কাছে এলে বিড়ালটি মৃদুভাবে গুরগুর করে। "এটাই সেই বিড়াল," রুমা মনে মনে ভাবেন। তিনি দত্তকের কাগদपत्र পূরণ করেন এবং ফি পরিশোধ করেন। কর্মচারীরা তাকে বাড়ি ফেরার যাত্রাসমূহে একটি বাহক প্রস্তুত করতে সাহায্য করে। রুমা তার নতুন সঙ্গীর নাম আম রাখেন তার সুন্দর কমলা কোটের জন্য। তারা একসাথে ঘর চালিয়ে যাওয়ার সময়, রুমা তার জীবনের এই নতুন অধ্যায় নিয়ে উত্সাহিত বোধ করেন।',
+    language: 'bn'
+  },
+  'gu': {
+    name: 'રીતા',
+    title: 'રીતા બિલાડી દત્તક લે છે',
+    description: 'રીતા સ્થાનિક આશ્રયસ્થાનમાંથી બિલાડી દત્તક લે છે',
+    story: 'આજે, રીતા એક શાંત પણ અર્થપૂર્ણ પગલું ભરી રહી છે—તે સ્થાનિક આશ્રયસ્થાનમાંથી તેની પ્રથમ બિલાડી દત્તક લઈ રહી છે। આશ્રયસ્થાન ઘર શોધતા ઘણા પ્રાણીઓથી ભરેલું છે. રીતા પિંજરાની પંક્તિઓમાંથી પસાર થાય છે, દરેક બિલાડીને કાળજીપૂર્વક જોતી. એક નાની નારંગી પટ્ટાવાળી બિલાડી તેનું ધ્યાન આકર્ષે છે. જ્યારે રીતા પાસે આવે છે ત્યારે બિલાડી નરમાશથી ગડગડાટ કરે છે. "આ જ તે છે," રીતા પોતાના મનમાં વિચારે છે. તે દત્તકના કાગળો ભરે છે અને ફી ચૂકવે છે. સ્ટાફ તેને ઘરની યાત્રા માટે કેરિયર તયાર કરવામાં મદદ કરે છે. રીતા તેના નવા સાથીને તેના સુંદર નારંગી કોટને કારણે કેરી નામ આપે છે. જ્યારે તેઓ સાથે ઘરે જાય છે, ત્યારે રીતા તેના જીવનના આ નવા અધ્યાય વિશે ઉત્સાહિત અનુભવે છે।',
+    language: 'gu'
+  },
+  'kn': {
+    name: 'ಸುನೀತಾ',
+    title: 'ಸುನೀತಾ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಾಳೆ',
+    description: 'ಸುನೀತಾ ಸ್ಥಳೀಯ ಆಶ್ರಯದಿಂದ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಾಳೆ',
+    story: 'ಇಂದು, ಸುನೀತಾ ಮೌನವಾದ ಆದರೆ ಅರ್ಥವತ್ತಾಯತ್ತಾದ ಒಂದು ಅಡುಗು ವೇಸ್ತಾಳೆ—ಅವಳು ಸ್ಥಳೀಯ ಆಶ್ರಯದಿಂದ ತನ್ನ ಮೊದಲ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಿದ್ದಾಳೆ. ಆಶ್ರಯವು ಮನೆಗಳನ್ನು ಹುಡುಕುತ್ತಿರುವ ಅನೇಕ ಪ್ರಾಣಿಗಳಿಂದ ತುಂಬಿದೆ. ಸುನೀತಾ ಪಂಜರಗಳ ಸಾಲುಗಳ ಮೂಲಕ ನಡೆಯುತ್ತಾಳೆ, ಪ್ರತಿ ಬೆಕ್ಕನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ನೋಡುತ್ತಾಳೆ. ಒಂದು ಸಣ್ಣ ಕಿತ್ತಳೆ ಬಣ್ಣದ ಪಟ್ಟೆ ಬೆಕ್ಕು ಅವಳ ಗಮನವನ್ನು ಸೆಳೆಯುತ್ತದೆ. ಸುನೀತಾ ಹತ್ತಿರ ಬಂದಾಗ ಬೆಕ್ಕು ಮೃದುವಾಗಿ ಮುರುಗುತ್ತದೆ. "ಇದೇ ಆ ಬೆಕ್ಕು," ಸುನೀತಾ ತನ್ನ ಮನಸ್ಸಿನಲ್ಲಿ ಯೋಚಿಸುತ್ತಾಳೆ. ಅವಳು ದತ್ತು ಪತ್ರಗಳನ್ನು ಭರ್ತಿ ಮಾಡುತ್ತಾಳೆ ಮತ್ತು ಶುಲ್ಕವನ್ನು ಪಾವತಿಸುತ್ತಾಳೆ. ಸಿಬ್ಬಂದಿ ಮನೆಯ ಪ್ರಯಾಣಕ್ಕಾಗಿ ಕ್ಯಾರಿಯರ್ ತಯಾರಿಸಲು ಅವಳೆಗೆ ಸಹಾಯ ಮಾಡುತ್ತಾರೆ. ಸುನೀತಾ ತನ್ನ ಹೊಸ ಸಹಚರನಿಗೆ ಅತನಿ ಅಂದಮೆನ ನಾರಿಂಜ ರಂಗು ಕೋಟು ಕಾರಣಂಗಾಗಿ ಮಾಮಿಡಿಪಂಡು ಅನಿ ಪೇರು ಪೆಟ್ಟಿರುತ್ತಾಳೆ. ಅವರು ಒಟ್ಟಿಗೆ ಮನೆಗೆ ಓಡಿಸುತ್ತಿರುವಾಗ, ಸುನೀತಾ ತನ್ನ ಜೀವಿತತ್ತಿಲೆನ್ನ ಈ ಹೊಸ ಅಧ್ಯಾಯದ ಬಗ್ಗೆ ಉತ್ಸಾಹಭರಿತಳಾಗಿ ಭಾವಿಸುತ್ತಾಳೆ.',
+    language: 'kn'
+  },
+  'ml': {
+    name: 'രീത',
+    title: 'രീത ഒരു പൂച്ചയെ ദത്തെടുക്കുന്നു',
+    description: 'രീത പ്രാദേശിക അഭയകേന്ദ്രത്തിൽ നിന്ന് ഒരു പൂച്ചയെ ദത്തെടുക്കുന്നു',
+    story: 'ഇന്ന്, രീത ശാന്തമായതും എന്നാൽ അർത്ഥവത്തായതുമായ ഒരു ചുവടുവെക്കുന്നു—അവൾ പ്രാദേശിക അഭയകേന്ദ്രത്തിൽ നിന്ന് തന്റെ ആദ്യത്തെ പൂച്ചയെ ദത്തെടുക്കുകയാണ്. അഭയകേന്ദ്രം വീടുകളും തേടുന്ന നിരവധി മൃഗങ്ങളാൽ നിറഞ്ഞിരിക്കുന്നു. രീത കൂടുകളുടെ നിരകളിലൂടെ നടന്ന്, ഓരോ പൂച്ചയെയും ശ്രദ്ധയോടെ നോക്കുന്നു. ഒരു ചെറിയ ഓറഞ്ച് വരയുള്ള പൂച്ച അവളുടെ ശ്രദ്ധ ആകർഷിക്കുന്നു. രീത അടുത്തുവരുമ്പോൾ പൂച്ച മൃദുവായി മുരളുകിറത്തു. "ഇതാണ് അത്," രീത മനസ്സിൽ ചിന്തിക്കുന്നു. അവൾ ദത്തെടുക്കൽ പേപ്പറുകൾ പൂരിപ്പിച്ച് ഫീസ് അടയ്ക്കുന്നു. സ്റ്റാഫ് വീട്ടിറ്റെ യാത്രയ്ക്കായി ഒരു കാരിയർ തയ്യാറാക്കാൻ അവളെ സഹായിക്കുന്നു. രീത തന്റെ പുതിയ കൂട്ടാളിക്ക് അതിന്റെ മനോഹരമായ ഓറഞ്ച് കോട്ടിന്റെ പേരിൽ മാങ്ങാ എന്ന് പേര് നൽകുന്നു. അവർ ഒരുമിച്ച് വീട്ടിറ്റെ ഡ്രൈവ് ചെയ്യുമ്പോൾ, രീത തന്റെ ജീവിതത്തിലെ ഈ പുതിയ അധ്യായത്തെക്കുറിച്ച് ആവേശം അനുഭവിക്കുന്നു.',
+    language: 'ml'
+  },
+  'mr': {
+    name: 'सुनीता',
+    title: 'सुनीता मांजर दत्तक घेते',
+    description: 'सुनीता स्थानिक आश्रयस्थानातून मांजर दत्तक घेते',
+    story: 'आज, सुनीता एक शांत पण अर्थपूर्ण पाऊल टाकते—ती स्थानिक आश्रयस्थानातून तिची पहिली मांजर दत्तक घेत आहे. आश्रयस्थान घरे शोधणाऱ्या अनेक प्राण्यांनी भरलेले आहे. सुनीता पिंजऱ्यांच्या रांगांमधून चालत प्रत्येक मांजरीकडे काळजीपूर्वक पाहते. एक लहान नारंगी पट्टेदार मांजर तिचे लक्ष वेधते. सुनीता जवळ आल्यावर मांजर हळूवारपणे गुरगुरते. "हीच ती," सुनीता मनात विचार करते. ती दत्तक घेण्याची कागदपत्रे भरते आणि फी भरते. कर्मचारी तिला घरच्या प्रवासासाठी कॅरियर तयार करण्यास मदत करतात. सुनीता तिच्या नवीन साथीदाराला तिच्या सुंदर नारंगी कोटमुळे आंबा असे नाव देते. ते एकत्र घराकडे गाडी चालवत असताना, सुनीताला तिच्या आयुष्यातील या नवीन प्रकरणाबद्दल उत्साह वाटतो.',
+    language: 'mr'
+  },
+  'ta': {
+    name: 'அனிதா',
+    title: 'அனிதா பூனையை தத்தெடுக்கிறாள்',
+    description: 'அனிதா உள்ளூர் தங்குமிடத்திலிருந்து பூனையை தத்தெடுக்கிறாள்',
+    story: 'இன்று, அனிதா அமைதியான ஆனால் அர்த்தமுள்ள ஒரு அடியை எடுத்து வைக்கிறாள்—அவள் உள்ளூர் தங்குமிடத்திலிருந்து தன் முதல் பூனையை தத்தெடுக்கிறாள். தங்குமிடம் வீடுகளைத் தேடும் பல விலங்குகளால் நிறைந்திருக்கிறது. அனிதா கூண்டுகளின் வரிசைகளில் நடந்து, ஒவ்வொரு பூனையையும் கவனமாகப் பார்க்கிறாள். ஒரு சிறிய ஆரஞ்சு வரிகள் உள்ள பூனை அவளது கவனத்தை ஈர்க்கிறது. அனிதா அருகில் வரும்போது பூனை மெதுவாக முரளுகிறது. "இதுதான் அது," அனிதா மனதில் நினைக்கிறாள். அவள் தத்தெடுப்பு ஆவணங்களை நிரப்பி கட்டணம் செலுத்துகிறாள். ஊழியர்கள் வீட்டிற்கான பயணத்திற்காக கேரியரை தயார் செய்ய அவளுக்கு உதவுகிறார்கள். அனிதா தன் புதிய தோழனுக்கு அதன் அழகான ஆரஞ்சு கோட்டின் காரணமாக மாம்பழம் என்று பெயர் வைக்கிறாள். அவர்கள் ஒன்றாக வீட்டிற்கு காரோட்டிச் செல்லும்போது, அனிதா தன் வாழ்க்கையின் இந்த புதிய அத்தியாயத்தைப் பற்றி உற்சாகமாக உணர்கிறாள்.',
+    language: 'ta'
+  },
+  'te': {
+    name: 'సుధా',
+    title: 'సుధా పిల్లిని దత్తత తీసుకుంటుంది',
+    description: 'సుధా స్థానిక ఆశ్రయం నుండి పిల్లిని దత్తత తీసుకుంటుంది',
+    story: 'ఈరోజు, సుధా నిశ్శబ్దమైన కానీ అర్థవంతమైన అడుగు వేస్తుంది—ఆమె స్థానిక ఆశ్రయం నుండి తన మొదటి పిల్లిని దత్తత తీసుకుంటుంది. ఆశ్రయం ఇళ్లు వెతుకుతున్న అనేక జంతువులతో నిండి ఉంది. సుధా బోనుల వరుసల గుండా నడుస్తూ, ప్రతి పిల్లిని జాగ్రత్తగా చూస్తుంది. ఒక చిన్న నారింజ రంగు చారల పిల్లి ఆమె దృష్టిని ఆకర్షిస్తుంది. సుధా దగ్గరికి వచ్చినప్పుడు పిల్లి మృదുవుగా గుర్రుమనుతుంది. "ఇదే అది," సుధా మనస్సులో అనుకుంటుంది. ఆమె దత్తత పత్రాలను పూరించి రుసుము చెల్లిస్తుంది. సిబ್బంది ఇంటికి వెళ్లే ప్రయాణం కోసం క్యారియర్ తయారు చేయడంలో ఆమెకు సహాయం చేస్తారు. సుధా తన కొత్త సహచరుడికి అతని అందమైన నారింజ రంగు కోటు కారణంగా మామిడిపండు అని పేరు పెట్టింది. వారు కలిసి ఇంటికి డ్రైవ్ చేస్తున్నప్పుడు, సుధా తన జీవితంలోని ఈ కొత్త అధ్యాయం గురించి ఉత్సాహంగా అనుభవిస్తుంది.',
+    language: 'te'
+  },
+  'ur': {
+    name: 'عائشہ',
+    title: 'عائشہ بلی گود لیتی ہے',
+    description: 'عائشہ مقامی پناہ گاہ سے بلی گود لیتی ہے',
+    story: 'آج، عائشہ ایک خاموش لیکن بامقصد قدم اٹھا رہی ہے—وہ مقامی پناہ گاہ سے اپنی پہلی بلی گود لے رہی ہے۔ پناہ گاہ گھر تلاش کرنے والے کئی جانوروں سے بھری ہوئی ہے۔ عائشہ پنجروں کی قطاروں سے گزرتی ہے، ہر بلی کو احتیاط سے دیکھتی ہے۔ ایک چھوٹی نارنجی دھاری دار بلی اس کی توجہ کھینچتی ہے۔ جب عائشہ قریب آتی ہے تو بلی آہستہ سے گرجتی ہے۔ "یہی وہ ہے،" عائشہ اپنے دل میں سوچتی ہے۔ وہ گود لینے کے کاغذات بھرتی ہے اور فیس ادا کرتی ہے۔ عملہ اسے گھر کے سفر کے لیے کیریئر تیار کرنے میں مدد کرتا ہے۔ عائشہ اپنے نئے ساتھی کا نام اس کے خوبصورت نارنجی کوٹ کی وجہ سے آم رکھتی ہے۔ جب وہ ایک ساتھ گھر کی طرف گاڑی چلاتے ہیں، عائشہ اپنی زندگی کے اس نئے باب کے بارے میں پرجوش محسوس کرتی ہے۔',
+    language: 'ur'
+  },
+  'uk': {
+    name: 'Оксана',
+    title: 'Оксана Усиновлює Кота',
+    description: 'Оксана усиновлює кота з місцевого притулку',
+    story: 'Сьогодні Оксана робить тихий, але значущий крок — вона усиновлює свого першого кота з місцевого притулку. Притулок сповнений багатьма тваринами, які шукають дім. Оксана йде рядами кліток, уважно розглядаючи кожного кота. Маленький помаранчевий смугастий кіт привертає її увагу. Кіт тихо муркоче, коли Оксана підходить. "Це той самий," думає Оксана про себе. Вона заповнює документи з усиновлення і сплачує внесок. Персонал допомагає їй підготувати переноску для подорожі додому. Оксана називає свого нового супутника Манго через його гарну помаранчеву шерсть. Поки вони їдуть додому разом, Оксана відчуває хвилювання з приводу нової глави у своєму житті.',
+    language: 'uk'
+  }
+};
+
+const DebugStory = () => {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedLevel, setSelectedLevel] = useState(0);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [userId, setUserId] = useState<string>('');
-  const [showAlert, setShowAlert] = useState(false);
-  const [alertConfig, setAlertConfig] = useState<{
-    title: string;
-    text: string;
-    type: 'info' | 'success' | 'warning' | 'error';
-  }>({
-    title: '',
-    text: '',
-    type: 'info'
-  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [userId, setUserId] = useState('');
+  const [showError, setShowError] = useState(false);
+  const [logs, setLogs] = useState<string[]>([]);
+  const [currentGeneratingLanguage, setCurrentGeneratingLanguage] = useState<string | null>(null);
 
   useEffect(() => {
-    const initUser = async () => {
-      const user = await getCurrentUser();
-      if (user) {
-        setUserId(user.$id);
-      }
-    };
-    initUser();
+    let cancelled = false;
+    (async () => {
+      try {
+        const user = await account.get();
+        if (!cancelled && user?.$id) setUserId(user.$id);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
   }, []);
 
-  const generateStory = async (template: { id: number; story: string; englishName: string; level: number }) => {
+  const handleRegenerate = () => {
+    setShowError(false);
+    setError(null);
+    setLogs([]);
+    setCurrentGeneratingLanguage(null);
+  };
+
+  const addLog = (message: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setLogs(prev => [...prev, `[${timestamp}] ${message}`]);
+  };
+
+  const generateStoryForLanguage = async (langCode: string) => {
+    if (!HARDCODED_STORIES[langCode as keyof typeof HARDCODED_STORIES]) {
+      setError(`Story not available for language: ${langCode}`);
+      return;
+    }
+
+    setCurrentGeneratingLanguage(langCode);
+    setLogs([]);
+    setLoading(true);
+    setError(null);
+    
     try {
-      setIsGenerating(true);
+      addLog(`🚀 Starting story generation for language: ${langCode}`);
+      const storyData = HARDCODED_STORIES[langCode as keyof typeof HARDCODED_STORIES];
+      const level = 1; // Fixed level for debugging
+      const privacy = true; // Private stories
 
-      // Generate the story using Gemini
-      const response = await fetch(GEMINI_FUNCTION_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt: `Create a detailed story in ${TARGET_LANGUAGE} based on this template: "${template.story}". 
-          The story should be engaging, educational, and appropriate for language learners at level ${template.level}.
-          Make it 8-12 sentences long with natural dialogue and interesting plot developments.
-          Focus on practical vocabulary and common sentence structures.
-          
-          Important: Use names that are appropriate for ${TARGET_LANGUAGE} culture and language. For example:
-          - If ${TARGET_LANGUAGE} is zh-CN (Chinese), use Chinese names like 李明, 王丽, 张伟, etc.
-          - If ${TARGET_LANGUAGE} is ja-JP (Japanese), use Japanese names like 田中, 佐藤, 山田, etc.
-          - If ${TARGET_LANGUAGE} is ko-KR (Korean), use Korean names like 김민수, 박지영, 이서준, etc.
-          - If ${TARGET_LANGUAGE} is es-ES (Spanish), use Spanish names like María, Carlos, Ana, etc.
-          
-          Return only the story text in ${TARGET_LANGUAGE}, nothing else.`,
-        }),
+      addLog(`📖 Using hardcoded story: "${storyData.title}" by ${storyData.name}`);
+      addLog(`🎯 Level: A2 (${level}), Privacy: ${privacy ? 'Private' : 'Public'}`);
+
+      // Split story into sentences (simple split by periods for now)
+      const sentences = storyData.story.split(/\. /).map((sentence, index, array) => {
+        if (index < array.length - 1) {
+          return sentence + '.';
+        }
+        return sentence;
+      }).filter(sentence => sentence.trim().length > 0);
+
+      addLog(`✂️ Split story into ${sentences.length} sentences`);
+
+      // Process sentences in background
+      addLog(`🔄 Starting sentence processing...`);
+      const sentencePromises = sentences.map((sentence: string, i: number) => {
+        return processSentence({
+          sentence,
+          language: langCode,
+        })
+          .then(processed => {
+            addLog(`✅ Processed sentence ${i + 1}/${sentences.length}: "${sentence.substring(0, 30)}..."`);
+            return { type: 'sentence', ...processed, key: `s-${i}` };
+          })
+          .catch(err => {
+            addLog(`❌ Failed to process sentence ${i + 1}: ${err?.message || 'Unknown error'}`);
+            return { type: 'error', error: err?.message || 'Failed to process sentence', sentence, key: `e-${i}` };
+          });
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to generate story');
+      // Skip audio generation for B2+ levels (level 3 and above)
+      const shouldGenerateAudio = level < 3;
+      addLog(`🎵 Audio generation: ${shouldGenerateAudio ? 'Enabled' : 'Disabled (B2+ level)'}`);
+      
+      addLog(`⏳ Waiting for sentence processing and audio generation...`);
+      const [results, audio] = await Promise.all([
+        Promise.all(sentencePromises),
+        shouldGenerateAudio ? generateStoryAudio(storyData.story, langCode).catch((err) => {
+          addLog(`❌ Audio generation failed: ${err?.message || 'Unknown error'}`);
+          return null;
+        }) : Promise.resolve(null),
+      ]);
+
+      addLog(`✅ Sentence processing completed: ${results.length} results`);
+      if (shouldGenerateAudio) {
+        addLog(`🎵 Audio generation ${audio ? 'completed' : 'failed'}`);
+        if (audio) {
+          addLog(`🎤 Voice: ${audio.voiceName || 'Unknown'}, Audio ID: ${audio.audioID || 'None'}`);
+        }
       }
 
-      const result = await response.json();
-      const storyText = result.response;
-
-      // Generate audio for each sentence
-      const sentences = storyText.split(/[。！？]/).filter((s: string) => s.trim().length > 0);
-      const processedSentences = [];
-
-      for (const sentence of sentences) {
-        const trimmedSentence = sentence.trim() + '。';
-        
-        // Generate audio
-        const audioResponse = await fetch(GEMINI_FUNCTION_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            type: 'audio',
-            text: trimmedSentence,
-            language: TARGET_LANGUAGE,
-          }),
-        });
-
-        if (!audioResponse.ok) {
-          throw new Error('Failed to generate audio');
-        }
-
-        const audioResult = await audioResponse.json();
-
-        // Process tokens and translations
-        const tokensResponse = await fetch(GEMINI_FUNCTION_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            type: 'tokens',
-            sentence: trimmedSentence,
-            language: TARGET_LANGUAGE,
-          }),
-        });
-
-        if (!tokensResponse.ok) {
-          throw new Error('Failed to process tokens');
-        }
-
-        const tokensResult = await tokensResponse.json();
-
-        const sentenceData = {
-          sentence: trimmedSentence,
-          language: TARGET_LANGUAGE,
-          voice: 'default',
-          audio: audioResult.audioUrl,
-          tokens: tokensResult.tokens,
-          translations: tokensResult.translations,
-          clickableTokens: tokensResult.clickableTokens || [],
-          staticTokens: tokensResult.staticTokens || [],
+      // Save story to database
+      if (APPWRITE_RESOURCE_DATABASE_ID && APPWRITE_STORY_COLLECTION_ID) {
+        addLog(`💾 Saving story to database...`);
+        const docId = ID.unique();
+        const docData: any = {
+          story: storyData.story,
+          sentences: sentences,
+          level: level,
+          creator: userId,
+          language: langCode,
+          private: privacy,
+          description: storyData.description,
+          name: storyData.title,
+          read: 0,
         };
-
-        // Save sentence to database
-        const savedSentence = await databases.createDocument(
-          APPWRITE_RESOURCE_DATABASE_ID!,
-          APPWRITE_STORY_COLLECTION_ID!,
-          ID.unique(),
-          sentenceData
+        
+        // Set audioID based on level and audio generation result
+        if (shouldGenerateAudio && audio && audio.audioID) {
+          docData.audioID = audio.audioID;
+        } else {
+          docData.audioID = "unavailable";
+        }
+        
+        if (audio && audio.voiceName) docData.voice = audio.voiceName;
+        
+        await databases.createDocument(
+          APPWRITE_RESOURCE_DATABASE_ID,
+          APPWRITE_STORY_COLLECTION_ID,
+          docId,
+          docData
         );
-
-        processedSentences.push(savedSentence);
+        
+        addLog(`✅ Story saved successfully! Document ID: ${docId}`);
+        addLog(`🚀 Redirecting to story page...`);
+        
+        // Small delay to show the final log message
+        setTimeout(() => {
+          router.replace(`/(features)/(miniStories)/${docId}`);
+        }, 1000);
+      } else {
+        addLog(`❌ Database configuration missing - cannot save story`);
       }
-
-      // Create the story document
-      const storyDocument = {
-        title: template.story,
-        englishTitle: template.englishName,
-        description: `A story about ${template.englishName.toLowerCase()}`,
-        level: template.level,
-        sentences: processedSentences.map(s => s.$id),
-        private: true, // Default to private
-        tags: ['daily-life', 'beginner-friendly'],
-        language: TARGET_LANGUAGE,
-      };
-
-      const savedStory = await databases.createDocument(
-        APPWRITE_RESOURCE_DATABASE_ID!,
-        process.env.EXPO_PUBLIC_APPWRITE_MINISTORY_COLLECTION_ID!,
-        ID.unique(),
-        storyDocument
-      );
-
-      setIsGenerating(false);
-
-      // Show confirmation and navigate
-      Alert.alert(
-        'Story Created!',
-        `"${template.englishName}" has been generated successfully. Would you like to read it now?`,
-        [
-          { text: 'Later', style: 'cancel' },
-          { 
-            text: 'Read Now', 
-            onPress: () => router.push(`/(features)/(ministory)/${savedStory.$id}`)
-          }
-        ]
-      );
-
-    } catch (error) {
-      console.error('Error generating story:', error);
-      setIsGenerating(false);
-      setAlertConfig({
-        title: 'Generation Failed',
-        text: 'Failed to generate story. Please try again.',
-        type: 'error'
-      });
-      setShowAlert(true);
+    } catch (err: any) {
+      addLog(`❌ Fatal error: ${err?.message || 'Failed to generate story'}`);
+      setError(err?.message || 'Failed to generate story.');
+    } finally {
+      setLoading(false);
+      setCurrentGeneratingLanguage(null);
     }
   };
 
-  const filteredTemplates = STORY_TEMPLATES.filter(template => {
-    const matchesSearch = template.story.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         template.englishName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesLevel = selectedLevel === 0 || template.level === selectedLevel;
-    return matchesSearch && matchesLevel;
-  });
-
-  const renderStoryItem = ({ item }: { item: { id: number; story: string; englishName: string; level: number } }) => (
-    <View className="bg-white mx-4 mb-3 rounded-xl border border-gray-100 shadow-sm">
-      <View className="p-4">
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-lg font-bold text-gray-900 flex-1">{item.story}</Text>
-          <View className="bg-indigo-100 px-2 py-1 rounded-full ml-2">
-            <Text className="text-indigo-600 text-xs font-medium">Level {item.level}</Text>
-          </View>
-        </View>
-        <Text className="text-sm text-gray-600 mb-3">{item.englishName}</Text>
-        <TouchableOpacity
-          className={`flex-row items-center justify-center py-3 px-4 rounded-lg ${
-            isGenerating ? 'bg-gray-300' : 'bg-indigo-600'
-          }`}
-          onPress={() => generateStory(item)}
-          disabled={isGenerating}
-        >
-          {isGenerating ? (
-            <ActivityIndicator size="small" color="white" />
-          ) : (
-            <Sparkles size={18} color="white" strokeWidth={2} />
-          )}
-          <Text className="text-white font-semibold ml-2">
-            {isGenerating ? 'Generating...' : 'Generate Story'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
+  // Show error screen if something went wrong
+  if (showError) {
+    return <ErrorContent onRegenerate={handleRegenerate} />;
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-4 py-4 bg-white border-b border-gray-200">
-        <Text className="text-2xl font-bold text-gray-900 mb-4">Chinese Stories</Text>
-        
-        {/* Search Bar */}
-        <View className="flex-row items-center bg-gray-100 rounded-xl px-4 py-3 mb-4">
-          <Search size={20} color="#6B7280" />
-          <TextInput
-            className="flex-1 ml-3 text-gray-900"
-            placeholder="Search stories..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor="#9CA3AF"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity 
-              onPress={() => setSearchQuery('')}
-              className="ml-2 p-1"
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <X size={16} color="#6B7280" strokeWidth={2} />
-            </TouchableOpacity>
-          )}
+    <View className="flex-1 bg-white">
+      <SecondaryHeader
+        icon={require('@/assets/features/mini-stories.png')}
+        label="Debug Stories"
+        onBackPress={() => router.replace('/(features)/(miniStories)/miniStories')}
+      />
+      
+      <ScrollView className="flex-1 bg-white" contentContainerStyle={{ padding: 16 }}>
+        <View className="items-center mb-6">
+          <Image source={require('@/assets/images/creative-writing.png')} style={{ width: 120, height: 120 }} resizeMode="contain" />
+          <Text className="text-2xl font-bold text-center mt-4 mb-2">Debug Story Generator</Text>
+          <Text className="text-gray-600 text-center mb-4">
+            Test hardcoded cat adoption stories for all 28 languages
+          </Text>
         </View>
 
-        {/* Level Filter */}
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-sm font-medium text-gray-700">Filter by Level:</Text>
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          <TouchableOpacity
-            className={`px-3 py-2 rounded-full border ${
-              selectedLevel === 0 ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-gray-300'
-            }`}
-            onPress={() => setSelectedLevel(0)}
-          >
-            <Text className={`text-sm font-medium ${
-              selectedLevel === 0 ? 'text-white' : 'text-gray-700'
-            }`}>
-              All Levels
-            </Text>
-          </TouchableOpacity>
-          {[1, 2, 3, 4].map((level) => (
-            <TouchableOpacity
-              key={level}
-              className={`px-3 py-2 rounded-full border ${
-                selectedLevel === level ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-gray-300'
-              }`}
-              onPress={() => setSelectedLevel(level)}
-            >
-              <Text className={`text-sm font-medium ${
-                selectedLevel === level ? 'text-white' : 'text-gray-700'
-              }`}>
-                Level {level}
-              </Text>
-            </TouchableOpacity>
+        {error && (
+          <View className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+            <Text className="text-red-600">{error}</Text>
+          </View>
+        )}
+
+        <View className="space-y-3">
+          {Object.entries(HARDCODED_STORIES).map(([langCode, storyData]) => (
+            <View key={langCode} className="space-y-2">
+              <TouchableOpacity
+                className="bg-gray-50 border border-gray-200 rounded-lg p-4 active:bg-gray-100"
+                onPress={() => generateStoryForLanguage(langCode)}
+                disabled={loading && currentGeneratingLanguage === langCode}
+              >
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-1">
+                    <Text className="text-lg font-semibold text-gray-800">{storyData.title}</Text>
+                    <Text className="text-sm text-gray-600 mt-1">{storyData.description}</Text>
+                    <View className="flex-row items-center mt-2">
+                      <Text className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                        {langCode.toUpperCase()}
+                      </Text>
+                      <Text className="text-xs text-gray-500 ml-2">
+                        Character: {storyData.name}
+                      </Text>
+                      {loading && currentGeneratingLanguage === langCode && (
+                        <Text className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded ml-2">
+                          GENERATING...
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                  <View className="w-8 h-8 bg-indigo-100 rounded-full items-center justify-center ml-3">
+                    <Text className="text-indigo-600 font-bold">
+                      {loading && currentGeneratingLanguage === langCode ? '⏳' : '▶'}
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+              
+              {/* Show logs for the currently generating language */}
+              {currentGeneratingLanguage === langCode && logs.length > 0 && (
+                <View className="bg-gray-900 rounded-lg p-3 mt-2">
+                  <Text className="text-xs text-green-400 font-mono mb-2">Debug Console:</Text>
+                  <ScrollView 
+                    className="max-h-48" 
+                    showsVerticalScrollIndicator={true}
+                    nestedScrollEnabled={true}
+                  >
+                    {logs.map((log, index) => (
+                      <Text key={index} className="text-xs text-gray-300 font-mono leading-relaxed">
+                        {log}
+                      </Text>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
           ))}
         </View>
 
-        <Text className="text-xs text-gray-500 mt-2 text-center">
-          {filteredTemplates.length} stories available
-        </Text>
-      </View>
-
-      <FlatList
-        data={filteredTemplates}
-        renderItem={renderStoryItem}
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
-        showsVerticalScrollIndicator={false}
-      />
-
-      <CustomAlert
-        visible={showAlert}
-        onClose={() => setShowAlert(false)}
-        title={alertConfig.title}
-        text={alertConfig.text}
-        type={alertConfig.type}
-      />
-    </SafeAreaView>
+        <View className="mt-8 p-4 bg-blue-50 rounded-lg">
+          <Text className="text-sm text-blue-800 font-medium mb-2">Debug Information:</Text>
+          <Text className="text-xs text-blue-700">
+            • Each story features a culturally appropriate character name{'\n'}
+            • All stories use the "cat adoption" theme with local variations{'\n'}
+            • Stories are hardcoded to level A2 (1) for consistent testing{'\n'}
+            • Audio generation is enabled for A1, A2, and B1 levels{'\n'}
+            • Each click will create a new story in the database
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
-export default CommonStories; 
+export default DebugStory; 

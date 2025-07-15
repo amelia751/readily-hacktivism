@@ -1,7 +1,9 @@
 import { CourseToggle } from '@/components/courseToggle';
+import { MAIN_FEATURES } from '@/constants/features';
+import { Image as ExpoImage } from 'expo-image';
 import { router } from 'expo-router';
 import React from 'react';
-import { Image, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PracticeScreen() {
@@ -12,6 +14,9 @@ export default function PracticeScreen() {
   const navigateToFlashcard = () => {
     router.push('/(practice)/(flashcard)/flashcard');
   };
+
+  const drillsFeature = MAIN_FEATURES.find(f => f.key === 'drills');
+  const flashcardsFeature = MAIN_FEATURES.find(f => f.key === 'flashcards');
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top']}>
@@ -32,20 +37,20 @@ export default function PracticeScreen() {
       <View className="flex-1 p-5 gap-5">
         {/* Custom Drills Section */}
         <View className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-          <View className="flex-row items-start p-5 gap-4">
-            <View className="w-15 h-15 bg-slate-50 rounded-xl items-center justify-center border border-slate-200">
-              <Image 
-                source={require('@/assets/images/organized-learning.png')} 
-                className="w-9 h-9" 
-                resizeMode="contain" 
+          <View className="flex-row p-5 gap-4">
+            <View className="w-20 rounded-xl items-center justify-center">
+              <ExpoImage
+                source={require('@/assets/images/custom-drills.png')}
+                style={{ width: 75, height: 75 }}
+                contentFit="contain"
               />
             </View>
-            <View className="flex-1">
+            <View className="flex-1 justify-center">
               <Text className="text-xl font-bold text-gray-900 mb-1.5" style={{ fontFamily: 'Inter-Bold' }}>
                 Custom Drills
               </Text>
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
-                Practice words you're actively learning with personalized exercises
+                {drillsFeature?.description}
               </Text>
             </View>
           </View>
@@ -76,20 +81,20 @@ export default function PracticeScreen() {
 
         {/* Flashcard Section */}
         <View className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-          <View className="flex-row items-start p-5 gap-4">
-            <View className="w-15 h-15 bg-slate-50 rounded-xl items-center justify-center border border-slate-200">
-              <Image 
-                source={require('@/assets/images/interactive-chat.png')} 
-                className="w-9 h-9" 
-                resizeMode="contain" 
+          <View className="flex-row p-5 gap-4">
+            <View className="w-20 rounded-xl items-center justify-center">
+              <ExpoImage
+                source={require('@/assets/images/book-placeholder.png')}
+                style={{ width: 100, height: 100 }}
+                contentFit="contain"
               />
             </View>
-            <View className="flex-1">
+            <View className="flex-1 justify-center">
               <Text className="text-xl font-bold text-gray-900 mb-1.5" style={{ fontFamily: 'Inter-Bold' }}>
                 Flashcards
               </Text>
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
-                Review vocabulary with interactive flashcards to reinforce memory
+                {flashcardsFeature?.description}
               </Text>
             </View>
           </View>
@@ -114,6 +119,50 @@ export default function PracticeScreen() {
               <Text className="text-sm font-semibold text-indigo-600" style={{ fontFamily: 'Inter-SemiBold' }}>
                 Start Review
               </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Your Collections Section */}
+        <View className="mt-3">
+          <Text className="text-2xl font-bold text-gray-900 mb-4 px-1" style={{ fontFamily: 'Inter-Black', letterSpacing: -0.5 }}>
+            Your collections
+          </Text>
+          
+          <View className="gap-3">
+            {/* Vocabulary Collection */}
+            <TouchableOpacity 
+              className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm"
+              onPress={() => router.push('/(practice)/vocabulary/vocabulary')}
+            >
+              <View className="flex-row items-center justify-between">
+                <Text className="py-6 text-xl font-semibold text-gray-700" style={{ fontFamily: 'Inter-SemiBold', letterSpacing: -0.3 }}>
+                  Vocabulary
+                </Text>
+                <View className="py-1 items-center justify-center">
+                  <ExpoImage
+                    source={require('@/assets/icons/learning-words.png')}
+                    style={{ width: 60, height: 60 }}
+                    contentFit="contain"
+                  />
+                </View>
+              </View>
+            </TouchableOpacity>
+
+            {/* Mistakes Collection */}
+            <TouchableOpacity className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm">
+              <View className="flex-row items-center justify-between">
+                <Text className="py-6 text-xl font-semibold text-gray-700" style={{ fontFamily: 'Inter-SemiBold', letterSpacing: -0.3 }}>
+                  Mistakes
+                </Text>
+                <View className="py-1 items-center justify-center">
+                  <ExpoImage
+                    source={require('@/assets/icons/puzzle.png')}
+                    style={{ width: 60, height: 60 }}
+                    contentFit="contain"
+                  />
+                </View>
+              </View>
             </TouchableOpacity>
           </View>
         </View>

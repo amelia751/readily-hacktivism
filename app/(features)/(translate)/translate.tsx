@@ -49,6 +49,36 @@ async function translateAndTokenize(message: string, targetLanguage: string): Pr
   return withRetry(async () => {
     const prompt = `You are a multilingual expert language assistant. 
 
+IMPORTANT LANGUAGE MAPPING - Translate to the specified target language only:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
 Given the following message, please perform these 4 tasks:
 
 1. TRANSLATE the message into ${targetLanguage} language (natural, conversational, appropriate for translation purposes)
@@ -159,24 +189,33 @@ const SavedPhraseItem = ({
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
-      const { translationX } = event.nativeEvent;
+      const { translationX, velocityX } = event.nativeEvent;
       
-      if (translationX < -80) {
-        // Swipe left to reveal delete button
-        setIsRevealed(true);
-        Animated.spring(translateX, {
-          toValue: -80,
-          useNativeDriver: true,
-        }).start();
-      } else if (translationX > 20 && isRevealed) {
-        // Swipe right to hide delete button
-        setIsRevealed(false);
-        Animated.spring(translateX, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
+      // Only handle horizontal swipes with significant movement or velocity
+      if (Math.abs(translationX) > 20 || Math.abs(velocityX) > 500) {
+        if (translationX < -80 || velocityX < -500) {
+          // Swipe left to reveal delete button
+          setIsRevealed(true);
+          Animated.spring(translateX, {
+            toValue: -80,
+            useNativeDriver: true,
+          }).start();
+        } else if ((translationX > 20 || velocityX > 500) && isRevealed) {
+          // Swipe right to hide delete button
+          setIsRevealed(false);
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          // Snap back to current state
+          Animated.spring(translateX, {
+            toValue: isRevealed ? -80 : 0,
+            useNativeDriver: true,
+          }).start();
+        }
       } else {
-        // Snap back to current state
+        // Snap back to current state for small movements
         Animated.spring(translateX, {
           toValue: isRevealed ? -80 : 0,
           useNativeDriver: true,
@@ -206,6 +245,8 @@ const SavedPhraseItem = ({
       <PanGestureHandler
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
+        activeOffsetX={[-10, 10]}
+        failOffsetY={[-5, 5]}
       >
         <Animated.View 
           style={{ 

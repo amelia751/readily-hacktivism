@@ -7,6 +7,12 @@ export const avatarFilenames = [
   'search.png',
   'biking.png',
   'creative-writer.png',
+  'doctor.png',
+  'easy-shopping.png',
+  'bitcoin.png',
+  'shopping.png',
+  'selfie.png',
+  'music.png',
 ];
 
 export const avatarMap: { [key: string]: any } = {
@@ -18,4 +24,10 @@ export const avatarMap: { [key: string]: any } = {
   'search.png': require('@/assets/avatars/search.png'),
   'biking.png': require('@/assets/avatars/biking.png'),
   'creative-writer.png': require('@/assets/avatars/creative-writer.png'),
+  'doctor.png': require('@/assets/avatars/doctor.png'),
+  'easy-shopping.png': require('@/assets/avatars/easy-shopping.png'),
+  'bitcoin.png': require('@/assets/avatars/bitcoin.png'),
+  'shopping.png': require('@/assets/avatars/shopping.png'),
+  'selfie.png': require('@/assets/avatars/selfie.png'),
+  'music.png': require('@/assets/avatars/music.png'),
 }; 

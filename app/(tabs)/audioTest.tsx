@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const FUNCTION_URL = "https://readily-googletts.deno.dev";
 
-const defaultStandardVoice = { languageCode: "en-US", voice: "en-US-Wavenet-D" };
+const defaultStandardVoice = { languageCode: "en-US", voice: "en-US-Neural2-D" };
 const defaultChirpVoices = [
   { label: "male1", voice: "en-US-Chirp3-HD-Charon" },
   { label: "male2", voice: "en-US-Chirp3-HD-Puck" },

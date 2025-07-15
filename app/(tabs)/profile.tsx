@@ -3,10 +3,12 @@ import { avatarMap } from '@/constants/preloadedAvatars';
 import useRevenueCat from '@/hooks/useRevenueCat';
 import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
 import { useInvalidateUserCaches } from '@/lib/queries';
+import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { router } from 'expo-router';
+import { AlertTriangle, ChevronRight, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Linking, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const APPWRITE_ENDPOINT = process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!;
@@ -21,10 +23,17 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
+  const [showConfirmDeleteModal, setShowConfirmDeleteModal] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
   const [alertConfig, setAlertConfig] = useState<{
     title: string;
     text: string;
     type: 'info' | 'success' | 'warning' | 'error';
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm?: () => void;
+    onCancel?: () => void;
+    showCancel?: boolean;
   }>({
     title: '',
     text: '',
@@ -96,196 +105,506 @@ export default function ProfileScreen() {
 
   const handleCancelSubscription = async () => {
     const subscriptionInfo = getSubscriptionInfo();
-    
+
     // Check if this is a sandbox subscription
     if (subscriptionInfo?.isSandbox) {
-      Alert.alert(
-        'Cancel Sandbox Subscription',
-        'This will stop the subscription renewal loop for testing.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Stop Subscription', 
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                setLoading(true);
-                await cancelSubscriptionSandbox();
-                Alert.alert(
-                  'Success', 
-                  'Sandbox subscription cancelled. The renewal loop should stop.',
-                  [{ text: 'OK' }]
-                );
-              } catch (error: any) {
-                Alert.alert(
-                  'Error', 
-                  'Failed to cancel sandbox subscription. Try restarting the app.',
-                  [{ text: 'OK' }]
-                );
-              } finally {
-                setLoading(false);
-              }
-            }
+      setAlertConfig({
+        title: 'Cancel Sandbox Subscription',
+        text: 'This will stop the subscription renewal loop for testing.',
+        type: 'warning',
+        confirmText: 'Stop Subscription',
+        cancelText: 'Cancel',
+        onConfirm: async () => {
+          try {
+            setLoading(true);
+            await cancelSubscriptionSandbox();
+            setAlertConfig({
+              title: 'Success',
+              text: 'Sandbox subscription cancelled. The renewal loop should stop.',
+              type: 'success'
+            });
+            setShowAlert(true);
+          } catch (error: any) {
+            setAlertConfig({
+              title: 'Error',
+              text: 'Failed to cancel sandbox subscription. Try restarting the app.',
+              type: 'error'
+            });
+            setShowAlert(true);
+          } finally {
+            setLoading(false);
           }
-        ]
-      );
+        },
+        onCancel: () => setShowAlert(false)
+      });
+      setShowAlert(true);
       return;
     }
     
     // Production subscription - redirect to App Store
     if (!subscriptionInfo?.managementURL) {
-      Alert.alert(
-        'Manage Subscription',
-        'To cancel your subscription, go to Settings > Apple ID > Subscriptions on your device.',
-        [{ text: 'OK' }]
-      );
+      setAlertConfig({
+        title: 'Manage Subscription',
+        text: 'To cancel your subscription, go to Settings > Apple ID > Subscriptions on your device.',
+        type: 'info'
+      });
+      setShowAlert(true);
       return;
     }
 
-    Alert.alert(
-      'Cancel Subscription',
-      'This will open the App Store where you can manage your subscription.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Open App Store', 
-          onPress: () => {
-            Linking.openURL(subscriptionInfo.managementURL!);
-          }
-        }
-      ]
-    );
+    setAlertConfig({
+      title: 'Cancel Subscription',
+      text: 'This will open the App Store where you can manage your subscription.',
+      type: 'warning',
+      confirmText: 'Open App Store',
+      cancelText: 'Cancel',
+      onConfirm: () => {
+        Linking.openURL(subscriptionInfo.managementURL!);
+        setShowAlert(false);
+      },
+      onCancel: () => setShowAlert(false)
+    });
+    setShowAlert(true);
   };
 
   const handleSignOut = async () => {
+    if (signingOut) return;
+    
     setSigningOut(true);
     try {
-      // Clear all React Query caches for user-related data
-      invalidateUserCaches();
-      
-      // Delete the current session
       await account.deleteSession('current');
-      
-      // Navigate to sign in screen
+      await invalidateUserCaches();
       router.replace('/(auth)/signIn');
-      setAlertConfig({
-        title: 'Success',
-        text: 'Successfully signed out',
-        type: 'success'
-      });
-      setShowAlert(true);
-    } catch (err) {
-      console.error('Sign out error:', err);
-      // Optionally show error
+    } catch (error) {
+      console.error('Sign out failed:', error);
+    } finally {
       setSigningOut(false);
-      setAlertConfig({
-        title: 'Error',
-        text: 'Failed to sign out',
-        type: 'error'
-      });
-      setShowAlert(true);
     }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (confirmText.toLowerCase() !== 'confirm') return;
+    
+    setShowConfirmDeleteModal(false);
+    setConfirmText('');
+    setAlertConfig({
+      title: 'Account Deletion',
+      text: 'Account deletion feature will be available in a future update. Please contact support@readily.app for assistance.',
+      type: 'info'
+    });
+    setShowAlert(true);
   };
 
   const subscriptionInfo = getSubscriptionInfo();
 
   return (
     <SafeAreaView className="flex-1 bg-[#f7f7fa]" edges={['top']}>
-      {/* Header */}
-      <View style={{ backgroundColor: '#F8D63A', height: 120, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
-      {/* Avatar - overlaps header */}
-      <View style={{ alignItems: 'center', marginTop: -60 }}>
-        <View style={{ borderWidth: 4, borderColor: '#fff', borderRadius: 60, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, backgroundColor: '#fff' }}>
-          {renderAvatarImage()}
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={{ backgroundColor: '#F8D63A', height: 120, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
+        {/* Avatar - overlaps header */}
+        <View style={{ alignItems: 'center', marginTop: -60 }}>
+          <View style={{ borderWidth: 4, borderColor: '#fff', borderRadius: 60, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, backgroundColor: '#fff' }}>
+            {renderAvatarImage()}
+          </View>
         </View>
-      </View>
-      {/* Username and handle */}
-      <View style={{ alignItems: 'center', marginTop: 12 }}>
-        <Text className="text-2xl font-bold text-gray-900">{displayName || 'Name'}</Text>
-        <Text className="text-base text-gray-500 mb-2">{username ? `@${username}` : '@username'}</Text>
-        <TouchableOpacity className="bg-indigo-600 rounded-full px-8 py-3 mt-2 mb-4" onPress={() => router.replace('/(settings)/editProfile')}>
-          <Text className="text-white font-bold text-base">Edit Profile</Text>
-        </TouchableOpacity>
-      </View>
-      {/* Member Since */}
-      <View className="mx-5 mt-2 bg-white rounded-2xl shadow-sm p-4 flex-row items-center">
-        <Text className="text-gray-500 text-base mr-2">Member Since</Text>
-        <Text className="text-gray-900 text-base font-semibold">{loading ? '...' : formattedDate}</Text>
-      </View>
+        {/* Username and handle */}
+        <View style={{ alignItems: 'center', marginTop: 12 }}>
+          <Text className="text-2xl font-bold text-gray-900">{displayName || 'Name'}</Text>
+          <Text className="text-base text-gray-500 mb-2">{username ? `@${username}` : '@username'}</Text>
+          <TouchableOpacity className="bg-indigo-600 rounded-full px-8 py-3 mt-2 mb-4" onPress={() => router.replace('/(settings)/editProfile')}>
+            <Text className="text-white font-bold text-base">Edit Profile</Text>
+          </TouchableOpacity>
+        </View>
+        {/* Member Since */}
+        <View className="mx-5 mt-2 bg-white rounded-2xl shadow-sm p-4 flex-row items-center">
+          <Text className="text-gray-500 text-base mr-2">Member Since</Text>
+          <Text className="text-gray-900 text-base font-semibold">{loading ? '...' : formattedDate}</Text>
+        </View>
 
-      {/* Subscription Section */}
-      {isLoaded && (
+        {/* Subscription Section */}
+        {isLoaded && (
+          <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
+            <Text className="text-lg font-bold text-gray-900 mb-3">Subscription</Text>
+            
+            {isPremiumMember && subscriptionInfo ? (
+              <View>
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-gray-500 text-base">Status</Text>
+                  <View className="bg-green-100 px-3 py-1 rounded-full">
+                    <Text className="text-green-700 font-semibold text-sm">Premium Active</Text>
+                  </View>
+                </View>
+                
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-gray-500 text-base">Plan</Text>
+                  <Text className="text-gray-900 font-semibold">
+                    {subscriptionInfo.productId === 'premium_monthly' ? 'Monthly' : 'Annual'}
+                  </Text>
+                </View>
+                
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-gray-500 text-base">Expires</Text>
+                  <Text className="text-gray-900 font-semibold">{subscriptionInfo.expiresDate}</Text>
+                </View>
+                
+                <View className="flex-row items-center justify-between mb-4">
+                  <Text className="text-gray-500 text-base">Auto-Renewal</Text>
+                  <Text className={`font-semibold ${subscriptionInfo.willRenew ? 'text-green-600' : 'text-orange-600'}`}>
+                    {subscriptionInfo.willRenew ? 'On' : 'Off'}
+                  </Text>
+                </View>
+                
+                <TouchableOpacity
+                  className="bg-orange-500 rounded-xl py-3 px-4"
+                  onPress={handleCancelSubscription}
+                >
+                  <Text className="text-white font-bold text-center">
+                    {subscriptionInfo.isSandbox ? 'Cancel Sandbox Subscription' : 'Manage Subscription'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View>
+                <View className="flex-row items-center justify-between mb-4">
+                  <Text className="text-gray-500 text-base">Status</Text>
+                  <View className="bg-gray-100 px-3 py-1 rounded-full">
+                    <Text className="text-gray-600 font-semibold text-sm">Free</Text>
+                  </View>
+                </View>
+                
+                <TouchableOpacity
+                  className="bg-indigo-600 rounded-xl py-3 px-4"
+                  onPress={() => router.push('/(upgrade)/paywall')}
+                >
+                  <Text className="text-white font-bold text-center">Upgrade to Premium</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Account Section */}
         <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
-          <Text className="text-lg font-bold text-gray-900 mb-3">Subscription</Text>
+          <Text className="text-lg font-semibold text-gray-900 mb-3">Account</Text>
           
-          {isPremiumMember && subscriptionInfo ? (
-            <View>
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-gray-500 text-base">Status</Text>
-                <View className="bg-green-100 px-3 py-1 rounded-full">
-                  <Text className="text-green-700 font-semibold text-sm">Premium Active</Text>
-                </View>
-              </View>
-              
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-gray-500 text-base">Plan</Text>
-                <Text className="text-gray-900 font-semibold">
-                  {subscriptionInfo.productId === 'premium_monthly' ? 'Monthly' : 'Annual'}
-                </Text>
-              </View>
-              
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-gray-500 text-base">Expires</Text>
-                <Text className="text-gray-900 font-semibold">{subscriptionInfo.expiresDate}</Text>
-              </View>
-              
-              <View className="flex-row items-center justify-between mb-4">
-                <Text className="text-gray-500 text-base">Auto-Renewal</Text>
-                <Text className={`font-semibold ${subscriptionInfo.willRenew ? 'text-green-600' : 'text-orange-600'}`}>
-                  {subscriptionInfo.willRenew ? 'On' : 'Off'}
-                </Text>
-              </View>
-              
-              <TouchableOpacity
-                className="bg-orange-500 rounded-xl py-3 px-4"
-                onPress={handleCancelSubscription}
-              >
-                <Text className="text-white font-bold text-center">
-                  {subscriptionInfo.isSandbox ? 'Cancel Sandbox Subscription' : 'Manage Subscription'}
-                </Text>
-              </TouchableOpacity>
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4 border-b border-gray-100"
+            onPress={() => router.push('/(settings)/editProfile')}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="person-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Account Settings</Text>
             </View>
-          ) : (
-            <View>
-              <View className="flex-row items-center justify-between mb-4">
-                <Text className="text-gray-500 text-base">Status</Text>
-                <View className="bg-gray-100 px-3 py-1 rounded-full">
-                  <Text className="text-gray-600 font-semibold text-sm">Free</Text>
-                </View>
-              </View>
-              
-              <TouchableOpacity
-                className="bg-indigo-600 rounded-xl py-3 px-4"
-                onPress={() => router.push('/(upgrade)/paywall')}
-              >
-                <Text className="text-white font-bold text-center">Upgrade to Premium</Text>
-              </TouchableOpacity>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4 border-b border-gray-100"
+            onPress={() => {
+              setAlertConfig({
+                title: 'Notifications',
+                text: 'Notification settings will be available in a future update.',
+                type: 'info'
+              });
+              setShowAlert(true);
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="notifications-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Notifications</Text>
             </View>
-          )}
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4 border-b border-gray-100"
+            onPress={() => {
+              Linking.openURL('https://learnreadily.com/privacy-policy').catch(() => {
+                setAlertConfig({
+                  title: 'Privacy Policy',
+                  text: 'Please visit learnreadily.com/privacy-policy to view our privacy policy.',
+                  type: 'info'
+                });
+                setShowAlert(true);
+              });
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="shield-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Privacy Policy</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4"
+            onPress={() => {
+              setAlertConfig({
+                title: 'Delete Account',
+                text: 'Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.',
+                type: 'error',
+                confirmText: 'Delete',
+                cancelText: 'Cancel',
+                showCancel: true,
+                onConfirm: () => {
+                  setShowAlert(false);
+                  setShowConfirmDeleteModal(true);
+                },
+                onCancel: () => setShowAlert(false)
+              });
+              setShowAlert(true);
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="trash-outline" size={20} color="#ef4444" style={{ marginRight: 12 }} />
+              <Text className="text-red-600 font-medium text-base">Delete Account</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
         </View>
-      )}
 
-      {/* Sign Out Button */}
-      <View style={{ alignItems: 'center', marginTop: 24 }}>
-        <TouchableOpacity
-          className="bg-red-500 rounded-full px-8 py-3 mt-2 mb-4"
-          onPress={handleSignOut}
-          disabled={signingOut}
-        >
-          <Text className="text-white font-bold text-base">{signingOut ? 'Signing Out...' : 'Sign Out'}</Text>
-        </TouchableOpacity>
-      </View>
-      {/* Friends and Note sections removed as requested */}
+        {/* More Section */}
+        <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
+          <Text className="text-lg font-semibold text-gray-900 mb-3">More</Text>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4 border-b border-gray-100"
+            onPress={() => {
+              const subject = 'Bug Report - Readily App';
+              const body = `Please describe the bug you encountered:\n\n1. What happened?\n2. What did you expect to happen?\n3. Steps to reproduce:\n\nDevice Info:\n- App Version: ${require('../../package.json').version || 'Unknown'}\n- Platform: ${Platform.OS}\n\nThank you for helping us improve Readily!`;
+              const mailtoUrl = `mailto:support@readily.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              
+              Linking.openURL(mailtoUrl).catch(() => {
+                setAlertConfig({
+                  title: 'Report a Bug',
+                  text: 'Please email us at support@readily.app with details about the bug you encountered.',
+                  type: 'info'
+                });
+                setShowAlert(true);
+              });
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="warning-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Report a Bug</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4 border-b border-gray-100"
+            onPress={() => {
+              const subject = 'Feature Request - Readily App';
+              const body = `I would like to suggest a new feature for Readily:\n\n1. Feature Description:\n2. How would this help you?\n3. Additional details:\n\nThank you for considering my suggestion!`;
+              const mailtoUrl = `mailto:support@readily.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              
+              Linking.openURL(mailtoUrl).catch(() => {
+                setAlertConfig({
+                  title: 'Feature Request',
+                  text: 'Please email us at support@readily.app with your feature suggestions.',
+                  type: 'info'
+                });
+                setShowAlert(true);
+              });
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="bulb-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Feature Request</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4"
+            onPress={() => {
+              const subject = 'Help & Support - Readily App';
+              const body = `Hi Readily team,\n\nI need help with:\n\n(Please describe your question or issue)\n\nThank you!`;
+              const mailtoUrl = `mailto:contact@learnreadily.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              
+              Linking.openURL(mailtoUrl).catch(() => {
+                setAlertConfig({
+                  title: 'Help & Support',
+                  text: 'Please email us at contact@learnreadily.com for assistance.',
+                  type: 'info'
+                });
+                setShowAlert(true);
+              });
+            }}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="help-circle-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+              <Text className="text-gray-900 font-medium text-base">Help & Support</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Sign Out Section */}
+        <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4" style={{ marginBottom: 40 }}>
+          <TouchableOpacity
+            className="flex-row items-center justify-between py-4"
+            onPress={handleSignOut}
+            disabled={signingOut}
+          >
+            <View className="flex-row items-center">
+              <Ionicons name="log-out-outline" size={20} color="#ef4444" style={{ marginRight: 12 }} />
+              <Text className="text-red-600 font-medium text-base">{signingOut ? 'Signing Out...' : 'Sign Out'}</Text>
+            </View>
+            <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+
+      {/* Confirm Delete Modal */}
+      <Modal
+        visible={showConfirmDeleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setShowConfirmDeleteModal(false);
+          setConfirmText('');
+        }}
+      >
+        <View style={{ 
+          flex: 1, 
+          backgroundColor: 'rgba(0,0,0,0.5)', 
+          justifyContent: 'center', 
+          alignItems: 'center',
+          paddingHorizontal: 20
+        }}>
+          <View style={{ 
+            backgroundColor: 'white', 
+            borderRadius: 20, 
+            padding: 24, 
+            width: '100%', 
+            maxWidth: 400 
+          }}>
+            {/* Header */}
+            <View style={{ 
+              flexDirection: 'row', 
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              marginBottom: 20 
+            }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <AlertTriangle size={24} color="#ef4444" strokeWidth={2} />
+                <Text style={{ 
+                  fontSize: 18, 
+                  fontWeight: 'bold', 
+                  color: '#1f2937' 
+                }}>
+                  Delete Account
+                </Text>
+              </View>
+              <TouchableOpacity 
+                onPress={() => {
+                  setShowConfirmDeleteModal(false);
+                  setConfirmText('');
+                }}
+                style={{ 
+                  width: 32, 
+                  height: 32, 
+                  borderRadius: 16, 
+                  backgroundColor: '#f3f4f6', 
+                  justifyContent: 'center', 
+                  alignItems: 'center' 
+                }}
+              >
+                <X size={18} color="#6b7280" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Content */}
+            <Text style={{ 
+              fontSize: 16, 
+              color: '#374151', 
+              lineHeight: 24, 
+              marginBottom: 12 
+            }}>
+              This is your final warning. Deleting your account will permanently remove all your data, progress, and settings.
+            </Text>
+            
+            <Text style={{ 
+              fontSize: 14, 
+              color: '#6b7280', 
+              lineHeight: 20, 
+              marginBottom: 20 
+            }}>
+              This action cannot be undone. Type <Text style={{ fontWeight: 'bold', color: '#ef4444' }}>confirm</Text> to proceed.
+            </Text>
+
+            {/* Text Input */}
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: '#e5e7eb',
+                borderRadius: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 16,
+                marginBottom: 20,
+                backgroundColor: '#f9fafb'
+              }}
+              placeholder="Type 'confirm' to delete your account"
+              value={confirmText}
+              onChangeText={setConfirmText}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+
+            {/* Buttons */}
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  backgroundColor: '#f8fafc',
+                  borderWidth: 1,
+                  borderColor: '#e2e8f0',
+                  paddingVertical: 12,
+                  paddingHorizontal: 16,
+                  borderRadius: 12,
+                  alignItems: 'center'
+                }}
+                onPress={() => {
+                  setShowConfirmDeleteModal(false);
+                  setConfirmText('');
+                }}
+              >
+                <Text style={{ 
+                  color: '#475569', 
+                  fontSize: 16, 
+                  fontWeight: '500' 
+                }}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  backgroundColor: confirmText.toLowerCase() === 'confirm' ? '#ef4444' : '#d1d5db',
+                  paddingVertical: 12,
+                  paddingHorizontal: 16,
+                  borderRadius: 12,
+                  alignItems: 'center'
+                }}
+                onPress={handleConfirmDelete}
+                disabled={confirmText.toLowerCase() !== 'confirm'}
+              >
+                <Text style={{ 
+                  color: 'white', 
+                  fontSize: 16, 
+                  fontWeight: '600' 
+                }}>
+                  Delete Account
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <CustomAlert
         visible={showAlert}
@@ -293,6 +612,11 @@ export default function ProfileScreen() {
         title={alertConfig.title}
         text={alertConfig.text}
         type={alertConfig.type}
+        confirmText={alertConfig.confirmText}
+        cancelText={alertConfig.cancelText}
+        onConfirm={alertConfig.onConfirm}
+        onCancel={alertConfig.onCancel}
+        showCancel={alertConfig.showCancel}
       />
     </SafeAreaView>
   );

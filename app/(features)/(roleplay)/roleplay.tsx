@@ -66,24 +66,33 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
-      const { translationX } = event.nativeEvent;
+      const { translationX, velocityX } = event.nativeEvent;
       
-      if (translationX < -80) {
-        // Swipe left to reveal delete button
-        setIsRevealed(true);
-        Animated.spring(translateX, {
-          toValue: -80,
-          useNativeDriver: true,
-        }).start();
-      } else if (translationX > 20 && isRevealed) {
-        // Swipe right to hide delete button
-        setIsRevealed(false);
-        Animated.spring(translateX, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
+      // Only handle horizontal swipes with significant movement or velocity
+      if (Math.abs(translationX) > 20 || Math.abs(velocityX) > 500) {
+        if (translationX < -80 || velocityX < -500) {
+          // Swipe left to reveal delete button
+          setIsRevealed(true);
+          Animated.spring(translateX, {
+            toValue: -80,
+            useNativeDriver: true,
+          }).start();
+        } else if ((translationX > 20 || velocityX > 500) && isRevealed) {
+          // Swipe right to hide delete button
+          setIsRevealed(false);
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          // Snap back to current state
+          Animated.spring(translateX, {
+            toValue: isRevealed ? -80 : 0,
+            useNativeDriver: true,
+          }).start();
+        }
       } else {
-        // Snap back to current state
+        // Snap back to current state for small movements
         Animated.spring(translateX, {
           toValue: isRevealed ? -80 : 0,
           useNativeDriver: true,
@@ -111,6 +120,8 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
       <PanGestureHandler
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
+        activeOffsetX={[-10, 10]}
+        failOffsetY={[-5, 5]}
       >
         <Animated.View 
           style={{ 
@@ -226,28 +237,37 @@ const ScenarioItem = ({
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
-      const { translationX } = event.nativeEvent;
+      const { translationX, velocityX } = event.nativeEvent;
       
       // Adjust threshold based on whether user is creator (2 buttons) or not (1 button)
       const revealThreshold = isUserCreator ? -120 : -80;
       const hideThreshold = 20;
       
-      if (translationX < revealThreshold) {
-        // Swipe left to reveal action buttons
-        setIsRevealed(true);
-        Animated.spring(translateX, {
-          toValue: revealThreshold,
-          useNativeDriver: true,
-        }).start();
-      } else if (translationX > hideThreshold && isRevealed) {
-        // Swipe right to hide action buttons
-        setIsRevealed(false);
-        Animated.spring(translateX, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
+      // Only handle horizontal swipes with significant movement or velocity
+      if (Math.abs(translationX) > 20 || Math.abs(velocityX) > 500) {
+        if (translationX < revealThreshold || velocityX < -500) {
+          // Swipe left to reveal action buttons
+          setIsRevealed(true);
+          Animated.spring(translateX, {
+            toValue: revealThreshold,
+            useNativeDriver: true,
+          }).start();
+        } else if ((translationX > hideThreshold || velocityX > 500) && isRevealed) {
+          // Swipe right to hide action buttons
+          setIsRevealed(false);
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        } else {
+          // Snap back to current state
+          Animated.spring(translateX, {
+            toValue: isRevealed ? revealThreshold : 0,
+            useNativeDriver: true,
+          }).start();
+        }
       } else {
-        // Snap back to current state
+        // Snap back to current state for small movements
         Animated.spring(translateX, {
           toValue: isRevealed ? revealThreshold : 0,
           useNativeDriver: true,
@@ -371,6 +391,8 @@ const ScenarioItem = ({
         <PanGestureHandler
           onGestureEvent={onGestureEvent}
           onHandlerStateChange={onHandlerStateChange}
+          activeOffsetX={[-10, 10]}
+          failOffsetY={[-5, 5]}
         >
           <Animated.View 
             style={{ 
@@ -1403,22 +1425,22 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
               }}
             />
           </GestureHandlerRootView>
-        ) : (
-          <View className="flex-1 justify-center items-center mb-20">
-            <LottieView
-              source={require('@/assets/lottie/empty-box.json')}
-              autoPlay
-              loop
-              style={{ width: 200, height: 200 }}
-            />
-            <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+      ) : (
+        <View className="flex-1 justify-center items-center mb-20">
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 200, height: 200 }}
+          />
+          <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
               {activeTab === 'explore' ? "No public scenarios found" : "You don't have any scenarios yet"}
-            </Text>
-            <Text className="text-gray-600 text-base text-center max-w-xs">
+          </Text>
+          <Text className="text-gray-600 text-base text-center max-w-xs">
               {activeTab === 'explore' ? "Try again later or create a new scenario!" : "Create your first scenario or exploring ones crafted by others"}
-            </Text>
-          </View>
-        )}
+          </Text>
+        </View>
+      )}
 
       {/* Pagination for Explore */}
       {activeTab === 'explore' && (

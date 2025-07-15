@@ -531,7 +531,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
      } else {
        // Generate TTS and upload (JWT-protected)
        const langInfo = GOOGLE_TTS_STANDARD_CODES[current_learn as keyof typeof GOOGLE_TTS_STANDARD_CODES]
-         || { languageCode: "en-US", voice: "en-US-Wavenet-D" };
+         || { languageCode: "en-US", voice: "en-US-Neural2-D" };
        const resp = await fetchWithJwt(GOOGLE_TTS_FUNCTION_URL, {
          method: 'POST',
          headers: {

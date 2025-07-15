@@ -738,6 +738,6 @@ export const bookCache = {
     ];
     await Promise.all(keys.map(key => redis.del(key)));
     console.log(`🗑️ [REDIS] Chapter cache cleared: ${chapterId}`);
-  }
+ }
 };
 

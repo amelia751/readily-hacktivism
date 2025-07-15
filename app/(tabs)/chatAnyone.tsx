@@ -56,22 +56,37 @@ const SavedPhraseItem = ({ item, onDelete }: {
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
-      const { translationX } = event.nativeEvent;
+      const { translationX, velocityX } = event.nativeEvent;
       
-      if (translationX < -80) {
-        // Reveal delete button
-        Animated.spring(translateX, {
-          toValue: -80,
-          useNativeDriver: true,
-        }).start();
-        setIsRevealed(true);
+      // Only handle horizontal swipes with significant movement or velocity
+      if (Math.abs(translationX) > 20 || Math.abs(velocityX) > 500) {
+        if (translationX < -80 || velocityX < -500) {
+          // Reveal delete button
+          Animated.spring(translateX, {
+            toValue: -80,
+            useNativeDriver: true,
+          }).start();
+          setIsRevealed(true);
+        } else if ((translationX > 20 || velocityX > 500) && isRevealed) {
+          // Hide delete button
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+          setIsRevealed(false);
+        } else {
+          // Snap back to current state
+          Animated.spring(translateX, {
+            toValue: isRevealed ? -80 : 0,
+            useNativeDriver: true,
+          }).start();
+        }
       } else {
-        // Hide delete button
+        // Snap back to current state for small movements
         Animated.spring(translateX, {
-          toValue: 0,
+          toValue: isRevealed ? -80 : 0,
           useNativeDriver: true,
         }).start();
-        setIsRevealed(false);
       }
     }
   };
@@ -94,6 +109,8 @@ const SavedPhraseItem = ({ item, onDelete }: {
       <PanGestureHandler
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
+        activeOffsetX={[-10, 10]}
+        failOffsetY={[-5, 5]}
       >
         <Animated.View
           style={{

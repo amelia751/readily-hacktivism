@@ -50,12 +50,16 @@ This is a React Native language learning app called "Readily" built with Expo 53
 
 ### Key App Structure
 The app uses Expo Router with grouped routes:
-- `(auth)/` - Authentication screens
-- `(tabs)/` - Main tab navigation
-- `(features)/` - Feature-specific screens (roleplay, stories, etc.)
+- `(auth)/` - Authentication screens (sign-in, email OTP)
+- `(tabs)/` - Main tab navigation (chat, practice, story, profile, read)
+- `(features)/` - Feature-specific screens (roleplay, stories, ocr, aiTutor, translate, pinyin)
 - `(onboarding)/` - User onboarding flow
-- `(settings)/` - User settings
-- `(upgrade)/` - Premium features
+- `(settings)/` - User settings and profile management
+- `(upgrade)/` - Premium features (paywall, free trial)
+- `(practice)/` - Learning exercises (drills, flashcards, vocabulary)
+- `(chat)/` - AI conversation features
+- `(read)/` - Reading comprehension features
+- `(friends)/` - Social features
 
 ## Backend Architecture
 
@@ -125,8 +129,11 @@ Key environment variables (set in `.env` or Expo config):
 - **Stories**: Interactive mini-stories with vocabulary
 - **Roleplay**: Scenario-based conversation practice
 - **Translation**: Text translation with pronunciation
+- **OCR**: Optical Character Recognition for text extraction
+- **Pinyin**: Chinese pronunciation and tone practice
 - **Dictionary**: Smart vocabulary with usage examples
-- **Practice**: Drills and flashcards
+- **Practice**: Drills, flashcards, and vocabulary exercises
+- **Reading**: Comprehension exercises with books
 
 ### Technical Features
 - **Real-time Audio**: LiveKit integration for voice calls
@@ -140,11 +147,13 @@ Key environment variables (set in `.env` or Expo config):
 ### TODO.md Integration
 When working on this project, always follow this workflow:
 
-1. **Check TODO.md** - Read the `TODO.md` file to see current tasks
+1. **Check TODO.md** - Read the `TODO.md` file to see current tasks (may be empty)
 2. **Work on Tasks** - Complete tasks from the TODO list in priority order
 3. **Delete Completed Tasks** - When a task is finished, delete it from `TODO.md`
 4. **Add New Tasks** - Add new discovered tasks to `TODO.md` during development
 5. **Use Claude 4 Sonnet** - Always use Claude 4 Sonnet model for development work
+
+Note: The TODO.md file may be empty between development cycles.
 
 ### Task Format in TODO.md
 ```markdown

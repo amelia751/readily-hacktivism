@@ -15,8 +15,7 @@ const GEMINI_FUNCTION_URL = "https://readily-geminiai.deno.dev";
 const GOOGLE_TTS_FUNCTION_URL = "https://readily-googletts.deno.dev";
 
 const SUPPORTED_TRANSLATION_ATTRS = [
-  "en", "zh-CN", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur",
-  "id", "de", "ja", "mr", "te", "tr", "ta", "vi", "th", "it"
+  "ar", "bn", "zh-CN", "zh-TW", "cs", "da", "nl", "en", "et", "fil", "fi", "fr", "de", "el", "gu", "he", "hi", "hu", "id", "it", "ja", "kn", "ko", "lv", "lt", "ms", "ml", "mr", "no", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "ur", "vi"
 ];
 
 function stripCodeFences(str: string) {
@@ -37,23 +36,30 @@ function isValidSentenceJson(json: any) {
 async function generateAndUploadUsageAudio(
   sentence: string,
   language: string,
-  voiceName: string
+  voiceName: string,
+  speechRate: number = 1.0
 ) {
   const audioID = uuid.v4() as string;
   const langInfo = {
     languageCode: GOOGLE_TTS_CHIRP_CODES[language as keyof typeof GOOGLE_TTS_CHIRP_CODES]?.languageCode || language,
     voice: voiceName,
   };
+  
+  const requestBody = {
+    text: sentence,
+    langCode: langInfo.languageCode,
+    voiceName: langInfo.voice,
+    speakingRate: speechRate
+  };
+  
+  console.log('🎵 [TTS] Generating audio with request:', requestBody);
+  
   const resp = await fetchWithJwt(GOOGLE_TTS_FUNCTION_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      text: sentence,
-      langCode: langInfo.languageCode,
-      voiceName: langInfo.voice
-    }),
+    body: JSON.stringify(requestBody),
   });
   const data = await resp.json();
   if (!data.audioContent) throw new Error('TTS audioContent missing');
@@ -249,11 +255,20 @@ Here is the sentence: "${sentence}"
   }
   if (!parsed) throw new Error('Gemini failed to generate sentence JSON: ' + lastErr);
 
-  // Generate 1 voice (usage only needs one audio)
+  // Generate both normal and turtle audio (0.5 speech rate)
   const lang = language as keyof typeof GOOGLE_TTS_CHIRP_CODES;
   const voices = GOOGLE_TTS_CHIRP_CODES[lang]?.voices;
   if (!voices || voices.length < 1) throw new Error('No TTS voice info for this language');
-  const audio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice);
+  
+  console.log('🎵 [USAGE] Generating normal speed audio for:', sentence);
+  // Generate normal speed audio
+  const audio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice, 1.0);
+  console.log('✅ [USAGE] Normal audio generated:', audio);
+  
+  console.log('🐢 [USAGE] Generating turtle speed audio (0.5 rate) for:', sentence);
+  // Generate turtle speed audio (0.5 speech rate)
+  const turtle_audio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice, 0.5);
+  console.log('✅ [USAGE] Turtle audio generated:', turtle_audio);
 
   await saveUsageToAppwrite({
     sentence,
@@ -261,6 +276,7 @@ Here is the sentence: "${sentence}"
     tokens: parsed.tokens,
     voice: voices[0].voice,
     audio,
+    turtle_audio,
     translations: parsed.translations
   });
 
@@ -270,7 +286,35 @@ Here is the sentence: "${sentence}"
     tokens: parsed.tokens,
     voice: voices[0].voice,
     audio,
+    turtle_audio,
     translations: parsed.translations,
     [current_instruct]: parsed.translations[current_instruct],
   };
+} 
+
+export async function testTurtleAudio(sentence: string, language: string) {
+  console.log('🧪 [TEST] Testing turtle audio generation...');
+  
+  const lang = language as keyof typeof GOOGLE_TTS_CHIRP_CODES;
+  const voices = GOOGLE_TTS_CHIRP_CODES[lang]?.voices;
+  if (!voices || voices.length < 1) {
+    throw new Error('No TTS voice info for this language');
+  }
+  
+  try {
+    // Test normal speed
+    console.log('🎵 [TEST] Testing normal speed (1.0)...');
+    const normalAudio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice, 1.0);
+    console.log('✅ [TEST] Normal audio generated:', normalAudio);
+    
+    // Test turtle speed
+    console.log('🐢 [TEST] Testing turtle speed (0.5)...');
+    const turtleAudio = await generateAndUploadUsageAudio(sentence, language, voices[0].voice, 0.5);
+    console.log('✅ [TEST] Turtle audio generated:', turtleAudio);
+    
+    return { normalAudio, turtleAudio };
+  } catch (error) {
+    console.error('❌ [TEST] Test failed:', error);
+    throw error;
+  }
 } 

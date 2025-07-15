@@ -1152,25 +1152,41 @@ class UnifiedTokenManager {
   
    return tokens.map((tokenString: string) => {
      try {
-       const [tokenText, dataJson] = tokenString.split(':', 2);
-      
-       if (!dataJson) {
-           return this.calculateTokenStats({
-           text: tokenText || tokenString,
+       // Find the first colon to separate token text from JSON data
+       const colonIndex = tokenString.indexOf(':');
+       
+       if (colonIndex === -1) {
+         // No colon found - treat entire string as token text
+         return this.calculateTokenStats({
+           text: tokenString,
            first_encountered: new Date().toISOString(),
            last_clicked: new Date().toISOString(),
            click_count: 1
          });
        }
       
-         const rawData = JSON.parse(dataJson);
+       const tokenText = tokenString.substring(0, colonIndex);
+       const dataJson = tokenString.substring(colonIndex + 1);
+       
+       if (!dataJson) {
          return this.calculateTokenStats({
+           text: tokenText,
+           first_encountered: new Date().toISOString(),
+           last_clicked: new Date().toISOString(),
+           click_count: 1
+         });
+       }
+      
+       const rawData = JSON.parse(dataJson);
+       return this.calculateTokenStats({
          text: tokenText,
          ...rawData
        });
      } catch (parseError) {
-         return this.calculateTokenStats({
-         text: tokenString.split(':')[0] || tokenString,
+       console.error('🚨 [TOKEN PARSING] Failed to parse token:', tokenString, parseError);
+       const tokenText = tokenString.split(':')[0] || tokenString;
+       return this.calculateTokenStats({
+         text: tokenText,
          first_encountered: new Date().toISOString(),
          last_clicked: new Date().toISOString(),
          click_count: 1

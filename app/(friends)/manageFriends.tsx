@@ -5,7 +5,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { TriangleAlert as AlertTriangle, Check, ChevronLeft, MessageCircle, MoveVertical as MoreVertical, Search, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
@@ -888,9 +888,35 @@ export default function FriendsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-slate-50 justify-center items-center">
-        <ActivityIndicator size="large" color="#4f46e5" />
-        <Text className="text-slate-600 mt-4">Loading friends...</Text>
+      <SafeAreaView className="flex-1 bg-white">
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-slate-200 shadow-xs">
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity 
+              onPress={() => router.back()}
+              className="bg-slate-100 rounded-full p-2"
+            >
+              <ChevronLeft size={24} color="#475569" strokeWidth={2} />
+            </TouchableOpacity>
+            <Text className="text-xl font-bold text-slate-800">Friends</Text>
+          </View>
+        </View>
+
+        {/* Tab Navigation */}
+        <View className="flex-row bg-white border-b border-slate-200">
+          <View className="flex-1 py-4 px-5 border-b-2 border-indigo-600">
+            <Text className="text-center font-semibold text-indigo-600">Friends</Text>
+          </View>
+          <View className="flex-1 py-4 px-5">
+            <Text className="text-center font-semibold text-slate-500">Pending</Text>
+          </View>
+          <View className="flex-1 py-4 px-5">
+            <Text className="text-center font-semibold text-slate-500">Requests</Text>
+          </View>
+        </View>
+
+        {/* Friends Loading Skeleton */}
+        <FriendsLoadingSkeleton />
       </SafeAreaView>
     );
   }
@@ -1040,3 +1066,42 @@ export default function FriendsScreen() {
     </SafeAreaView>
   );
 }
+
+// 🎨 FRIENDS LOADING SKELETON COMPONENT
+const FriendsLoadingSkeleton = () => (
+  <ScrollView className="flex-1 px-5 pt-4">
+    {Array.from({ length: 8 }).map((_, index) => (
+      <View
+        key={index}
+        className="flex-row items-center py-4 border-b border-slate-100"
+      >
+        {/* Avatar Skeleton */}
+        <View className="w-12 h-12 rounded-full bg-slate-200 mr-4" />
+        
+        {/* Content Skeleton */}
+        <View className="flex-1">
+          {/* Name */}
+          <View 
+            className="bg-slate-200 rounded-md mb-2"
+            style={{
+              width: Math.random() * 60 + 80, // Random width between 80-140
+              height: 16,
+            }}
+          />
+          
+          {/* Username */}
+          <View 
+            className="bg-slate-200 rounded-md"
+            style={{
+              width: Math.random() * 40 + 60, // Random width between 60-100
+              height: 14,
+            }}
+          />
+        </View>
+        
+        {/* Status/Action Skeleton */}
+        <View className="w-20 h-8 bg-slate-200 rounded-lg" />
+      </View>
+    ))}
+  </ScrollView>
+);

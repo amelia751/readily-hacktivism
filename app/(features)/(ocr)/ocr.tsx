@@ -132,7 +132,37 @@ async function translateText(text: string, targetLanguage: string): Promise<stri
 
 CRITICAL INSTRUCTION: You MUST translate the text to EXACTLY ${targetLanguage} language. Do NOT translate to any other language, even if the text is short or unclear.
 
-IMPORTANT LANGUAGE ENFORCEMENT:
+IMPORTANT LANGUAGE MAPPING - Translate to the specified target language only:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
+TARGET LANGUAGE ENFORCEMENT FOR ${targetLanguage}:
 - If ${targetLanguage} is "zh-CN" or contains "Chinese", translate ONLY to Chinese
 - If ${targetLanguage} is "en" or contains "English", translate ONLY to English
 - If ${targetLanguage} is "es" or contains "Spanish", translate ONLY to Spanish

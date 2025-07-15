@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { ChevronLeft, ChevronRight, Minus, Plus, Search, Settings, Trash2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -177,6 +177,69 @@ const prideAndPrejudiceChapters: Chapter[] = [
     ]
   }
 ];
+
+// 🎨 BOOKS LOADING SKELETON COMPONENTS
+const BooksLoadingSkeleton = () => (
+  <View className="flex-1 px-5 pt-4">
+    {Array.from({ length: 6 }).map((_, index) => (
+      <View
+        key={index}
+        className="flex-row items-center py-4 border-b border-gray-100"
+      >
+        {/* Book Cover Skeleton */}
+        <View className="w-16 h-20 rounded-lg bg-gray-200 mr-4" />
+        
+        {/* Content Skeleton */}
+        <View className="flex-1">
+          {/* Title */}
+          <View 
+            className="bg-gray-200 rounded-md mb-2"
+            style={{
+              width: Math.random() * 80 + 120, // Random width between 120-200
+              height: 18,
+            }}
+          />
+          
+          {/* Author */}
+          <View 
+            className="bg-gray-200 rounded-md mb-2"
+            style={{
+              width: Math.random() * 60 + 80, // Random width between 80-140
+              height: 14,
+            }}
+          />
+          
+          {/* Level and Genre */}
+          <View className="flex-row items-center">
+            <View className="w-8 h-6 bg-gray-200 rounded mr-2" />
+            <View 
+              className="bg-gray-200 rounded-md"
+              style={{
+                width: Math.random() * 40 + 60, // Random width between 60-100
+                height: 12,
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    ))}
+  </View>
+);
+
+const CategoriesLoadingSkeleton = () => (
+  <View className="flex-row items-center">
+    {Array.from({ length: 4 }).map((_, index) => (
+      <View
+        key={index}
+        className="bg-gray-200 rounded-full mr-2"
+        style={{
+          width: Math.random() * 30 + 60, // Random width between 60-90
+          height: 32,
+        }}
+      />
+    ))}
+  </View>
+);
 
 export default function ReadScreen() {
   const router = useRouter();
@@ -1136,10 +1199,7 @@ export default function ReadScreen() {
               <Text className="text-xl font-bold text-gray-900 mb-4">Popular Categories</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-6">
                 {categoriesLoading ? (
-                  <View className="flex-row items-center">
-                    <ActivityIndicator size="small" color="#4f46e5" />
-                    <Text className="text-gray-600 ml-2">Loading categories...</Text>
-                  </View>
+                  <CategoriesLoadingSkeleton />
                 ) : popularCategories.length > 0 ? (
                   popularCategories.map(category => (
                 <TouchableOpacity 
@@ -1164,10 +1224,7 @@ export default function ReadScreen() {
 
               <Text className="text-xl font-bold text-gray-900 mb-4">Books for You</Text>
               {searchLoading ? (
-                <View className="flex-1 justify-center items-center py-10">
-                  <ActivityIndicator size="large" color="#4f46e5" />
-                  <Text className="text-gray-600 mt-4">Loading books...</Text>
-        </View>
+                <BooksLoadingSkeleton />
               ) : searchBooks.length > 0 ? (
                 <View className="mb-6">
                   {searchBooks.slice(0, 5).map(book => (
@@ -1214,10 +1271,7 @@ export default function ReadScreen() {
         </View>
 
           {libraryLoading ? (
-            <View className="flex-1 justify-center items-center py-10">
-              <ActivityIndicator size="large" color="#4f46e5" />
-              <Text className="text-gray-600 mt-4">Loading your library...</Text>
-                  </View>
+            <BooksLoadingSkeleton />
           ) : libraryBooks.length > 0 ? (
             <View className="mb-5">
               {libraryBooks.map(book => (
