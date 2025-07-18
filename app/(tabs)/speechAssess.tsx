@@ -507,11 +507,7 @@ export default function SpeechTestScreen() {
         {/* Center: Record button with tooltip - always fixed position */}
         <Tooltip
           isVisible={showRecordTooltip}
-          content={
-            <View className="bg-black/90 px-3 py-2 rounded-lg border border-white/20">
-              <Text className="text-white text-base font-medium">Tap to record</Text>
-            </View>
-          }
+          content={<Text className="text-black text-base font-medium">Tap to record</Text>}
           placement="top"
           onClose={() => setShowRecordTooltip(false)}
           backgroundColor="transparent"
@@ -519,6 +515,14 @@ export default function SpeechTestScreen() {
           childContentSpacing={8}
           closeOnChildInteraction={true}
           closeOnContentInteraction={false}
+          contentStyle={{
+            backgroundColor: 'white',
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#e5e7eb'
+          }}
         >
           <Animated.View 
             style={{ 
@@ -590,11 +594,7 @@ export default function SpeechTestScreen() {
           {/* Center: Record button for try again with tooltip */}
           <Tooltip
             isVisible={showTryAgainTooltip}
-            content={
-              <View className="bg-black/90 px-3 py-2 rounded-lg border border-white/20">
-                <Text className="text-white text-base font-medium">Tap to try again</Text>
-              </View>
-            }
+            content={<Text className="text-black text-base font-medium">Tap to try again</Text>}
             placement="top"
             onClose={() => setShowTryAgainTooltip(false)}
             backgroundColor="transparent"
@@ -602,6 +602,14 @@ export default function SpeechTestScreen() {
             childContentSpacing={8}
             closeOnChildInteraction={true}
             closeOnContentInteraction={false}
+            contentStyle={{
+              backgroundColor: 'white',
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: '#e5e7eb'
+            }}
           >
             <TouchableOpacity 
               className="w-20 h-20"
