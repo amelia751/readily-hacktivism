@@ -460,22 +460,33 @@ export default function SpeechTestScreen() {
 
   const RecordingControls = () => (
     <View className="flex-1 justify-center items-center py-8">
+      {/* Tooltip above mic button */}
       {isRecording && (
-        <Text className="text-white text-lg font-medium mb-4">Listening...</Text>
+        <View className="mb-4">
+          <Text className="text-black text-lg font-medium text-center">Listening...</Text>
+        </View>
+      )}
+      {!isRecording && !isProcessing && (
+        <View className="mb-4">
+          <Text className="text-black text-lg font-medium text-center">Tap to record</Text>
+        </View>
       )}
       
-      <View className="flex-row items-center justify-center">
-        {isRecording && (
-          <Animated.View style={{ marginRight: 40 }}>
+      {/* Fixed 3-button layout */}
+      <View className="flex-row items-center justify-between w-full px-12">
+        {/* Left: Trash button - only visible when recording */}
+        <View className="w-16 h-16 items-center justify-center">
+          {isRecording && (
             <TouchableOpacity
               className="w-16 h-16 rounded-full bg-gray-700 items-center justify-center"
               onPress={abortRecording}
             >
               <Trash2 size={24} color="white" />
             </TouchableOpacity>
-          </Animated.View>
-        )}
+          )}
+        </View>
         
+        {/* Center: Record button - always fixed position */}
         <Animated.View 
           style={{ 
             transform: [{ scale: pulseAnim }] 
@@ -515,17 +526,19 @@ export default function SpeechTestScreen() {
             </LinearGradient>
           </TouchableOpacity>
         </Animated.View>
+        
+        {/* Right: Next button - only visible when processing is done and there's a result */}
+        <View className="w-16 h-16 items-center justify-center">
+          {showSuccessMessage && (
+            <TouchableOpacity
+              className="bg-white rounded-full w-16 h-16 items-center justify-center shadow-lg"
+              onPress={nextSentence}
+            >
+              <ArrowRight size={24} color="#4F46E5" />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-      
-      <Text className="mt-4 text-lg font-medium text-gray-700">
-        {isProcessing ? 'Processing...' : isRecording ? 'Tap to Stop' : 'Tap to Record'}
-      </Text>
-      
-      {!isProcessing && (
-        <Text className="mt-2 text-sm text-gray-500 text-center max-w-xs">
-          {isRecording ? 'Recording your pronunciation...' : 'Read the sentence above clearly and naturally'}
-        </Text>
-      )}
     </View>
   );
 
@@ -535,13 +548,17 @@ export default function SpeechTestScreen() {
         {/* Recording Playback */}
         <RecordingPlayback />
         
-        {/* Try Again Tooltip - just visual hint */}
-        <View className="bg-gray-600 rounded-full py-4 mb-6 items-center">
-          <Text className="text-white text-lg font-medium">Tap to Try Again</Text>
+        {/* Tooltip above mic button */}
+        <View className="mb-4">
+          <Text className="text-black text-lg font-medium text-center">Tap to try again</Text>
         </View>
         
-        {/* Bottom Section with Mic and Next */}
-        <View className="flex-row items-center justify-between px-8">
+        {/* Fixed 3-button layout - same as RecordingControls */}
+        <View className="flex-row items-center justify-between w-full px-12">
+          {/* Left: Empty space for consistency */}
+          <View className="w-16 h-16 items-center justify-center" />
+          
+          {/* Center: Record button for try again */}
           <TouchableOpacity 
             className="w-20 h-20"
             onPress={tryAgain}
@@ -560,17 +577,13 @@ export default function SpeechTestScreen() {
             </LinearGradient>
           </TouchableOpacity>
           
+          {/* Right: Next button */}
           <TouchableOpacity
             className="bg-white rounded-full w-16 h-16 items-center justify-center shadow-lg"
             onPress={nextSentence}
           >
             <ArrowRight size={24} color="#4F46E5" />
           </TouchableOpacity>
-        </View>
-        
-        {/* Pointing Triangle */}
-        <View className="absolute bottom-16 right-20">
-          <View className="w-0 h-0 border-l-8 border-r-0 border-b-8 border-l-transparent border-r-transparent border-b-red-500" />
         </View>
       </View>
     )

@@ -18,7 +18,7 @@ This is a React Native language learning app called "Readily" built with Expo 53
 
 ### Build Commands
 - `npx prebuild` - Generate native code for development builds
-- `npx expo dev client` - Start development client
+- `npx expo dev-client` - Start development client
 - `eas build --platform ios --profile development` - Build iOS development client
 - `eas build --platform android --profile development` - Build Android development client
 - `eas build --platform ios --profile preview` - Build iOS preview/distribution
@@ -194,3 +194,42 @@ Note: The TODO.md file may be empty between development cycles.
 - Add new language keys to `locales/[lang].json`
 - Use `useTranslation()` hook in components
 - Update language constants in `constants/`
+
+## Important Development Notes
+
+### Task Management with TodoWrite
+- Always use the TodoWrite tool for planning and tracking complex tasks
+- Mark todos as completed immediately when finished
+- Only have one task `in_progress` at any time
+- Create specific, actionable todo items rather than vague descriptions
+
+### Error Handling Patterns
+- Use `suppressAppwriteErrors()` for expected realtime connection issues
+- Handle network offline states with `useOnlineStatus` hook
+- Validate user sessions in layout files before rendering protected screens
+- Audio errors should be caught and handled gracefully with fallback UI
+
+### Performance Considerations
+- Audio files are cached locally to avoid repeated network requests
+- React Query uses 5-minute stale time for server data caching
+- Use `FileSystem.cacheDirectory` for temporary file storage
+- Audio UUIDs in Appwrite Storage should be unique per audio file
+
+### Security and Best Practices
+- JWT tokens are cached and refreshed automatically via `getValidJwt()`
+- Never commit API keys or tokens to the repository
+- Environment variables should use `EXPO_PUBLIC_` prefix for client-side access
+- User authentication is handled through Appwrite's OAuth providers
+
+### Development Troubleshooting
+- If Expo dev-client fails to load, run `npx prebuild --clean`
+- For audio issues, check device permissions and Audio.setAudioModeAsync configuration
+- LiveKit connection issues may require checking network firewall settings
+- Missing translations will fall back to English keys automatically
+
+### Code Organization Principles
+- All database operations must go through `lib/appwrite.ts`
+- State management follows the pattern: Zustand for global, React Query for server, hooks for local
+- UI components should be styled with NativeWind classes
+- Audio utilities are centralized in `utils/storyAudio.ts`
+- Language constants and TTS configuration are in `constants/` directory
