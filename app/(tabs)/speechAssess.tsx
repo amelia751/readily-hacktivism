@@ -516,6 +516,7 @@ export default function SpeechTestScreen() {
           childContentSpacing={8}
           closeOnChildInteraction={true}
           closeOnContentInteraction={false}
+          disableShadow={true}
           contentStyle={{
             backgroundColor: 'white',
             paddingHorizontal: 12,
@@ -524,6 +525,9 @@ export default function SpeechTestScreen() {
             borderWidth: 1,
             borderColor: '#e5e7eb',
             shadowOpacity: 0,
+            shadowOffset: { width: 0, height: 0 },
+            shadowRadius: 0,
+            shadowColor: 'transparent',
             elevation: 0
           }}
         >
@@ -606,6 +610,7 @@ export default function SpeechTestScreen() {
             childContentSpacing={8}
             closeOnChildInteraction={true}
             closeOnContentInteraction={false}
+            disableShadow={true}
             contentStyle={{
               backgroundColor: 'white',
               paddingHorizontal: 12,
@@ -614,6 +619,9 @@ export default function SpeechTestScreen() {
               borderWidth: 1,
               borderColor: '#e5e7eb',
               shadowOpacity: 0,
+              shadowOffset: { width: 0, height: 0 },
+              shadowRadius: 0,
+              shadowColor: 'transparent',
               elevation: 0
             }}
           >
