@@ -496,10 +496,11 @@ export default function SpeechTestScreen() {
         <View className="w-16 h-16 items-center justify-center">
           {isRecording && (
             <TouchableOpacity
-              className="w-16 h-16 rounded-full bg-gray-700 items-center justify-center"
+              className="bg-white rounded-full w-16 h-16 items-center justify-center border border-gray-200"
               onPress={abortRecording}
+              style={{ shadowOpacity: 0, elevation: 0 }}
             >
-              <Trash2 size={24} color="white" />
+              <Trash2 size={24} color="#4F46E5" />
             </TouchableOpacity>
           )}
         </View>
@@ -507,7 +508,7 @@ export default function SpeechTestScreen() {
         {/* Center: Record button with tooltip - always fixed position */}
         <Tooltip
           isVisible={showRecordTooltip}
-          content={<Text className="text-black text-base font-medium">Tap to record</Text>}
+          content={<Text className="text-black text-base">Tap to record</Text>}
           placement="top"
           onClose={() => setShowRecordTooltip(false)}
           backgroundColor="transparent"
@@ -521,7 +522,9 @@ export default function SpeechTestScreen() {
             paddingVertical: 8,
             borderRadius: 8,
             borderWidth: 1,
-            borderColor: '#e5e7eb'
+            borderColor: '#e5e7eb',
+            shadowOpacity: 0,
+            elevation: 0
           }}
         >
           <Animated.View 
@@ -569,8 +572,9 @@ export default function SpeechTestScreen() {
         <View className="w-16 h-16 items-center justify-center">
           {showSuccessMessage && (
             <TouchableOpacity
-              className="bg-white rounded-full w-16 h-16 items-center justify-center shadow-lg"
+              className="bg-white rounded-full w-16 h-16 items-center justify-center border border-gray-200"
               onPress={nextSentence}
+              style={{ shadowOpacity: 0, elevation: 0 }}
             >
               <ArrowRight size={24} color="#4F46E5" />
             </TouchableOpacity>
@@ -594,7 +598,7 @@ export default function SpeechTestScreen() {
           {/* Center: Record button for try again with tooltip */}
           <Tooltip
             isVisible={showTryAgainTooltip}
-            content={<Text className="text-black text-base font-medium">Tap to try again</Text>}
+            content={<Text className="text-black text-base">Tap to try again</Text>}
             placement="top"
             onClose={() => setShowTryAgainTooltip(false)}
             backgroundColor="transparent"
@@ -608,7 +612,9 @@ export default function SpeechTestScreen() {
               paddingVertical: 8,
               borderRadius: 8,
               borderWidth: 1,
-              borderColor: '#e5e7eb'
+              borderColor: '#e5e7eb',
+              shadowOpacity: 0,
+              elevation: 0
             }}
           >
             <TouchableOpacity 
@@ -632,8 +638,9 @@ export default function SpeechTestScreen() {
           
           {/* Right: Next button */}
           <TouchableOpacity
-            className="bg-white rounded-full w-16 h-16 items-center justify-center shadow-lg"
+            className="bg-white rounded-full w-16 h-16 items-center justify-center border border-gray-200"
             onPress={nextSentence}
+            style={{ shadowOpacity: 0, elevation: 0 }}
           >
             <ArrowRight size={24} color="#4F46E5" />
           </TouchableOpacity>
