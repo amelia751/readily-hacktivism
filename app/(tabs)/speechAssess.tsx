@@ -128,6 +128,7 @@ export default function SpeechTestScreen() {
   // Animation
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const rotationAnim = useRef(new Animated.Value(0)).current;
+  const circleAnim = useRef(new Animated.Value(0)).current;
 
   // Get current sentence
   const currentSentence = selectedLanguage.sentences[currentSentenceIndex];
@@ -164,6 +165,22 @@ export default function SpeechTestScreen() {
       rotationAnim.setValue(0);
     }
   }, [isRecording]);
+
+  useEffect(() => {
+    // Animated circle when processing
+    if (isProcessing) {
+      Animated.loop(
+        Animated.timing(circleAnim, {
+          toValue: 1,
+          duration: 1500,
+          useNativeDriver: true,
+        })
+      ).start();
+    } else {
+      circleAnim.stopAnimation();
+      circleAnim.setValue(0);
+    }
+  }, [isProcessing]);
 
   useEffect(() => {
     // Show "Tap to record" tooltip when ready to record
@@ -491,7 +508,7 @@ export default function SpeechTestScreen() {
       )}
       
       {/* Fixed 3-button layout */}
-      <View className="flex-row items-center justify-between w-full px-12">
+      <View className="flex-row items-center justify-between w-full px-8">
         {/* Left: Trash button - only visible when recording */}
         <View className="w-16 h-16 items-center justify-center">
           {isRecording && (
@@ -531,45 +548,78 @@ export default function SpeechTestScreen() {
             elevation: 0
           }}
         >
-          <Animated.View 
-            style={{ 
-              transform: [{ scale: pulseAnim }] 
-            }}
-          >
-            <TouchableOpacity
-              className="w-20 h-20 rounded-full items-center justify-center"
-              onPress={handleRecordToggle}
-              disabled={isProcessing}
-            >
-              <LinearGradient
-                colors={isProcessing ? ['#f97316', '#ea580c'] : isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
+          <View style={{ position: 'relative' }}>
+            {/* Animated circle around button when processing */}
+            {isProcessing && (
+              <Animated.View
                 style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 40,
-                  justifyContent: 'center',
-                  alignItems: 'center'
+                  position: 'absolute',
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  borderWidth: 3,
+                  borderColor: '#facc15',
+                  borderTopColor: 'transparent',
+                  top: -10,
+                  left: -10,
+                  transform: [{
+                    rotate: circleAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ['0deg', '360deg']
+                    })
+                  }]
+                }}
+              />
+            )}
+            
+            <Animated.View 
+              style={{ 
+                transform: [{ scale: pulseAnim }] 
+              }}
+            >
+              <TouchableOpacity
+                className="w-20 h-20 rounded-full items-center justify-center"
+                onPress={handleRecordToggle}
+                disabled={isProcessing}
+                style={{
+                  backgroundColor: isProcessing ? '#facc15' : undefined
                 }}
               >
-                {isRecording ? (
-                  <Animated.View 
-                    style={{ 
-                      transform: [{ 
-                        rotate: rotationAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0deg', '360deg']
-                        })
-                      }] 
+                {!isProcessing && (
+                  <LinearGradient
+                    colors={isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
+                    style={{
+                      width: 80,
+                      height: 80,
+                      borderRadius: 40,
+                      justifyContent: 'center',
+                      alignItems: 'center'
                     }}
                   >
-                    <AudioWaveform size={32} color="white" />
-                  </Animated.View>
-                ) : (
+                    {isRecording ? (
+                      <Animated.View 
+                        style={{ 
+                          transform: [{ 
+                            rotate: rotationAnim.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: ['0deg', '360deg']
+                            })
+                          }] 
+                        }}
+                      >
+                        <AudioWaveform size={32} color="white" />
+                      </Animated.View>
+                    ) : (
+                      <Mic size={32} color="white" />
+                    )}
+                  </LinearGradient>
+                )}
+                {isProcessing && (
                   <Mic size={32} color="white" />
                 )}
-              </LinearGradient>
-            </TouchableOpacity>
-          </Animated.View>
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
         </Tooltip>
         
         {/* Right: Next button - only visible when processing is done and there's a result */}
@@ -595,7 +645,7 @@ export default function SpeechTestScreen() {
         <RecordingPlayback />
         
         {/* Fixed 3-button layout - same as RecordingControls */}
-        <View className="flex-row items-center justify-between w-full px-12">
+        <View className="flex-row items-center justify-between w-full px-8">
           {/* Left: Empty space for consistency */}
           <View className="w-16 h-16 items-center justify-center" />
           
