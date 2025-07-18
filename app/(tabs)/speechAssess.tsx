@@ -507,10 +507,14 @@ export default function SpeechTestScreen() {
         {/* Center: Record button with tooltip - always fixed position */}
         <Tooltip
           isVisible={showRecordTooltip}
-          content={<Text className="text-white text-base font-medium">Tap to record</Text>}
+          content={
+            <View className="bg-black/90 px-3 py-2 rounded-lg border border-white/20">
+              <Text className="text-white text-base font-medium">Tap to record</Text>
+            </View>
+          }
           placement="top"
           onClose={() => setShowRecordTooltip(false)}
-          backgroundColor="rgba(0,0,0,0.8)"
+          backgroundColor="transparent"
           arrowSize={{ width: 16, height: 8 }}
           childContentSpacing={8}
           closeOnChildInteraction={true}
@@ -586,10 +590,14 @@ export default function SpeechTestScreen() {
           {/* Center: Record button for try again with tooltip */}
           <Tooltip
             isVisible={showTryAgainTooltip}
-            content={<Text className="text-white text-base font-medium">Tap to try again</Text>}
+            content={
+              <View className="bg-black/90 px-3 py-2 rounded-lg border border-white/20">
+                <Text className="text-white text-base font-medium">Tap to try again</Text>
+              </View>
+            }
             placement="top"
             onClose={() => setShowTryAgainTooltip(false)}
-            backgroundColor="rgba(0,0,0,0.8)"
+            backgroundColor="transparent"
             arrowSize={{ width: 16, height: 8 }}
             childContentSpacing={8}
             closeOnChildInteraction={true}
