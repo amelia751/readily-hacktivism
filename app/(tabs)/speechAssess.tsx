@@ -19,6 +19,7 @@ import {
   View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Tooltip from 'react-native-walkthrough-tooltip';
 import { LanguageSpeechTest, SPEECH_ASSESSMENT_LANGUAGES } from '../../constants/speechAssess';
 
 const { width, height } = Dimensions.get('window');
@@ -121,6 +122,8 @@ export default function SpeechTestScreen() {
   const [recordedAudioUri, setRecordedAudioUri] = useState<string | null>(null);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showExitAlert, setShowExitAlert] = useState(false);
+  const [showRecordTooltip, setShowRecordTooltip] = useState(false);
+  const [showTryAgainTooltip, setShowTryAgainTooltip] = useState(false);
 
   // Animation
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -161,6 +164,26 @@ export default function SpeechTestScreen() {
       rotationAnim.setValue(0);
     }
   }, [isRecording]);
+
+  useEffect(() => {
+    // Show "Tap to record" tooltip when ready to record
+    if (!isRecording && !isProcessing && !showSuccessMessage) {
+      const timer = setTimeout(() => setShowRecordTooltip(true), 500);
+      return () => clearTimeout(timer);
+    } else {
+      setShowRecordTooltip(false);
+    }
+  }, [isRecording, isProcessing, showSuccessMessage]);
+
+  useEffect(() => {
+    // Show "Tap to try again" tooltip in success state
+    if (showSuccessMessage) {
+      const timer = setTimeout(() => setShowTryAgainTooltip(true), 500);
+      return () => clearTimeout(timer);
+    } else {
+      setShowTryAgainTooltip(false);
+    }
+  }, [showSuccessMessage]);
 
   const addDebugLog = (message: string, data?: any) => {
     // Debug logs removed for production
@@ -460,15 +483,10 @@ export default function SpeechTestScreen() {
 
   const RecordingControls = () => (
     <View className="flex-1 justify-center items-center py-8">
-      {/* Tooltip above mic button */}
+      {/* Status text for recording */}
       {isRecording && (
         <View className="mb-4">
           <Text className="text-black text-lg font-medium text-center">Listening...</Text>
-        </View>
-      )}
-      {!isRecording && !isProcessing && (
-        <View className="mb-4">
-          <Text className="text-black text-lg font-medium text-center">Tap to record</Text>
         </View>
       )}
       
@@ -486,46 +504,58 @@ export default function SpeechTestScreen() {
           )}
         </View>
         
-        {/* Center: Record button - always fixed position */}
-        <Animated.View 
-          style={{ 
-            transform: [{ scale: pulseAnim }] 
-          }}
+        {/* Center: Record button with tooltip - always fixed position */}
+        <Tooltip
+          isVisible={showRecordTooltip}
+          content={<Text className="text-white text-base font-medium">Tap to record</Text>}
+          placement="top"
+          onClose={() => setShowRecordTooltip(false)}
+          backgroundColor="rgba(0,0,0,0.8)"
+          arrowSize={{ width: 16, height: 8 }}
+          childContentSpacing={8}
+          closeOnChildInteraction={true}
+          closeOnContentInteraction={false}
         >
-          <TouchableOpacity
-            className="w-20 h-20 rounded-full items-center justify-center"
-            onPress={handleRecordToggle}
-            disabled={isProcessing}
+          <Animated.View 
+            style={{ 
+              transform: [{ scale: pulseAnim }] 
+            }}
           >
-            <LinearGradient
-              colors={isProcessing ? ['#f97316', '#ea580c'] : isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}
+            <TouchableOpacity
+              className="w-20 h-20 rounded-full items-center justify-center"
+              onPress={handleRecordToggle}
+              disabled={isProcessing}
             >
-              {isRecording ? (
-                <Animated.View 
-                  style={{ 
-                    transform: [{ 
-                      rotate: rotationAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: ['0deg', '360deg']
-                      })
-                    }] 
-                  }}
-                >
-                  <AudioWaveform size={32} color="white" />
-                </Animated.View>
-              ) : (
-                <Mic size={32} color="white" />
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        </Animated.View>
+              <LinearGradient
+                colors={isProcessing ? ['#f97316', '#ea580c'] : isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 40,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
+              >
+                {isRecording ? (
+                  <Animated.View 
+                    style={{ 
+                      transform: [{ 
+                        rotate: rotationAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: ['0deg', '360deg']
+                        })
+                      }] 
+                    }}
+                  >
+                    <AudioWaveform size={32} color="white" />
+                  </Animated.View>
+                ) : (
+                  <Mic size={32} color="white" />
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </Animated.View>
+        </Tooltip>
         
         {/* Right: Next button - only visible when processing is done and there's a result */}
         <View className="w-16 h-16 items-center justify-center">
@@ -548,34 +578,41 @@ export default function SpeechTestScreen() {
         {/* Recording Playback */}
         <RecordingPlayback />
         
-        {/* Tooltip above mic button */}
-        <View className="mb-4">
-          <Text className="text-black text-lg font-medium text-center">Tap to try again</Text>
-        </View>
-        
         {/* Fixed 3-button layout - same as RecordingControls */}
         <View className="flex-row items-center justify-between w-full px-12">
           {/* Left: Empty space for consistency */}
           <View className="w-16 h-16 items-center justify-center" />
           
-          {/* Center: Record button for try again */}
-          <TouchableOpacity 
-            className="w-20 h-20"
-            onPress={tryAgain}
+          {/* Center: Record button for try again with tooltip */}
+          <Tooltip
+            isVisible={showTryAgainTooltip}
+            content={<Text className="text-white text-base font-medium">Tap to try again</Text>}
+            placement="top"
+            onClose={() => setShowTryAgainTooltip(false)}
+            backgroundColor="rgba(0,0,0,0.8)"
+            arrowSize={{ width: 16, height: 8 }}
+            childContentSpacing={8}
+            closeOnChildInteraction={true}
+            closeOnContentInteraction={false}
           >
-            <LinearGradient
-              colors={['#6366f1', '#4f46e5', '#7c3aed']}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}
+            <TouchableOpacity 
+              className="w-20 h-20"
+              onPress={tryAgain}
             >
-              <Mic size={32} color="white" />
-            </LinearGradient>
-          </TouchableOpacity>
+              <LinearGradient
+                colors={['#6366f1', '#4f46e5', '#7c3aed']}
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 40,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
+              >
+                <Mic size={32} color="white" />
+              </LinearGradient>
+            </TouchableOpacity>
+          </Tooltip>
           
           {/* Right: Next button */}
           <TouchableOpacity
