@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { ArrowRight, AudioWaveform, Globe, Mic, Trash2, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   Dimensions,
@@ -283,6 +284,17 @@ export default function SpeechTestScreen() {
       if (!result.NBest || result.NBest.length === 0) {
         throw new Error('Invalid response from Azure Speech API');
       }
+
+      // Console log analysis results for debugging
+      console.log('=== Speech Assessment Results ===');
+      console.log('Overall Assessment:', result.NBest[0].PronunciationAssessment);
+      console.log('Word Analysis:', result.NBest[0].Words);
+      
+      const phonemeAnalysis = analyzePhonemePerformance(result.NBest[0].Words);
+      console.log('Phoneme Analysis:', phonemeAnalysis);
+      console.log('Strengths:', phonemeAnalysis.filter(p => p.isStrength));
+      console.log('Focus Areas:', phonemeAnalysis.filter(p => !p.isStrength));
+      console.log('================================');
   
       setResults(result);
       setShowSuccessMessage(true);
@@ -500,15 +512,20 @@ export default function SpeechTestScreen() {
 
   const RecordingControls = () => (
     <View className="flex-1 justify-center items-center py-8">
-      {/* Status text for recording */}
+      {/* Status text for recording/processing */}
       {isRecording && (
         <View className="mb-4">
           <Text className="text-black text-lg font-medium text-center">Listening...</Text>
         </View>
       )}
+      {isProcessing && (
+        <View className="mb-4">
+          <Text className="text-black text-lg font-medium text-center">Processing...</Text>
+        </View>
+      )}
       
       {/* Fixed 3-button layout */}
-      <View className="flex-row items-center justify-between w-full px-8">
+      <View className="flex-row items-center justify-between w-full px-4">
         {/* Left: Trash button - only visible when recording */}
         <View className="w-16 h-16 items-center justify-center">
           {isRecording && (
@@ -548,78 +565,47 @@ export default function SpeechTestScreen() {
             elevation: 0
           }}
         >
-          <View style={{ position: 'relative' }}>
-            {/* Animated circle around button when processing */}
-            {isProcessing && (
-              <Animated.View
-                style={{
-                  position: 'absolute',
-                  width: 100,
-                  height: 100,
-                  borderRadius: 50,
-                  borderWidth: 3,
-                  borderColor: '#facc15',
-                  borderTopColor: 'transparent',
-                  top: -10,
-                  left: -10,
-                  transform: [{
-                    rotate: circleAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: ['0deg', '360deg']
-                    })
-                  }]
-                }}
-              />
-            )}
-            
-            <Animated.View 
-              style={{ 
-                transform: [{ scale: pulseAnim }] 
-              }}
+          <Animated.View 
+            style={{ 
+              transform: [{ scale: pulseAnim }] 
+            }}
+          >
+            <TouchableOpacity
+              className="w-20 h-20 rounded-full items-center justify-center"
+              onPress={handleRecordToggle}
+              disabled={isProcessing}
             >
-              <TouchableOpacity
-                className="w-20 h-20 rounded-full items-center justify-center"
-                onPress={handleRecordToggle}
-                disabled={isProcessing}
+              <LinearGradient
+                colors={isProcessing ? ['#f97316', '#ea580c'] : isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
                 style={{
-                  backgroundColor: isProcessing ? '#facc15' : undefined
+                  width: 80,
+                  height: 80,
+                  borderRadius: 40,
+                  justifyContent: 'center',
+                  alignItems: 'center'
                 }}
               >
-                {!isProcessing && (
-                  <LinearGradient
-                    colors={isRecording ? ['#6366f1', '#4f46e5'] : ['#6366f1', '#4f46e5', '#7c3aed']}
-                    style={{
-                      width: 80,
-                      height: 80,
-                      borderRadius: 40,
-                      justifyContent: 'center',
-                      alignItems: 'center'
+                {isProcessing ? (
+                  <ActivityIndicator size="large" color="white" />
+                ) : isRecording ? (
+                  <Animated.View 
+                    style={{ 
+                      transform: [{ 
+                        rotate: rotationAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: ['0deg', '360deg']
+                        })
+                      }] 
                     }}
                   >
-                    {isRecording ? (
-                      <Animated.View 
-                        style={{ 
-                          transform: [{ 
-                            rotate: rotationAnim.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: ['0deg', '360deg']
-                            })
-                          }] 
-                        }}
-                      >
-                        <AudioWaveform size={32} color="white" />
-                      </Animated.View>
-                    ) : (
-                      <Mic size={32} color="white" />
-                    )}
-                  </LinearGradient>
-                )}
-                {isProcessing && (
+                    <AudioWaveform size={32} color="white" />
+                  </Animated.View>
+                ) : (
                   <Mic size={32} color="white" />
                 )}
-              </TouchableOpacity>
-            </Animated.View>
-          </View>
+              </LinearGradient>
+            </TouchableOpacity>
+          </Animated.View>
         </Tooltip>
         
         {/* Right: Next button - only visible when processing is done and there's a result */}
@@ -645,7 +631,7 @@ export default function SpeechTestScreen() {
         <RecordingPlayback />
         
         {/* Fixed 3-button layout - same as RecordingControls */}
-        <View className="flex-row items-center justify-between w-full px-8">
+        <View className="flex-row items-center justify-between w-full px-4">
           {/* Left: Empty space for consistency */}
           <View className="w-16 h-16 items-center justify-center" />
           
