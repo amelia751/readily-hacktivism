@@ -552,7 +552,7 @@ export default function SpeechTestScreen() {
           onClose={() => {}}
           backgroundColor="transparent"
           arrowSize={{ width: 16, height: 8 }}
-          childContentSpacing={8}
+          childContentSpacing={12}
           closeOnChildInteraction={false}
           closeOnContentInteraction={false}
           allowChildInteraction={true}
@@ -632,9 +632,12 @@ export default function SpeechTestScreen() {
 
   const ActionButtons = () => (
     showSuccessMessage && (
-      <View className="px-4 pb-8">
+      <View className="px-4 pb-12">
         {/* Recording Playback */}
         <RecordingPlayback />
+        
+        {/* Spacing between recording and buttons */}
+        <View className="h-8" />
         
         {/* Fixed 3-button layout - same as RecordingControls */}
         <View className="flex-row items-center justify-between w-full px-4">
