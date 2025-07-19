@@ -290,6 +290,9 @@ export default function SpeechTestScreen() {
       console.log('Overall Assessment:', result.NBest[0].PronunciationAssessment);
       console.log('Word Analysis:', result.NBest[0].Words);
       
+      // Defensive logging to verify phoneme structure
+      console.log('First word phoneme example:', JSON.stringify(result.NBest[0].Words[0]?.Phonemes?.[0], null, 2));
+      
       const phonemeAnalysis = analyzePhonemePerformance(result.NBest[0].Words);
       console.log('Phoneme Analysis:', phonemeAnalysis);
       console.log('Strengths:', phonemeAnalysis.filter(p => p.isStrength));
@@ -349,16 +352,18 @@ export default function SpeechTestScreen() {
 
   const analyzePhonemePerformance = (words: WordAssessment[]): PhonemeAnalysis[] => {
     const phonemeScores: Record<string, number[]> = {};
-    
+
     words.forEach(word => {
       word.Phonemes?.forEach(phoneme => {
-        if (!phonemeScores[phoneme.Phoneme]) {
-          phonemeScores[phoneme.Phoneme] = [];
+        // Correctly access the nested AccuracyScore
+        const score = phoneme?.PronunciationAssessment?.AccuracyScore;
+        if (typeof score === 'number' && !isNaN(score)) {
+          if (!phonemeScores[phoneme.Phoneme]) phonemeScores[phoneme.Phoneme] = [];
+          phonemeScores[phoneme.Phoneme].push(score);
         }
-        phonemeScores[phoneme.Phoneme].push(phoneme.AccuracyScore);
       });
     });
-    
+
     return Object.entries(phonemeScores).map(([phoneme, scores]) => {
       const averageScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
       return {
