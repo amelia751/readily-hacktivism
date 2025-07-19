@@ -549,12 +549,13 @@ export default function SpeechTestScreen() {
           isVisible={showRecordTooltip}
           content={<Text className="text-black text-base">Tap to record</Text>}
           placement="top"
-          onClose={() => setShowRecordTooltip(false)}
+          onClose={() => {}}
           backgroundColor="transparent"
           arrowSize={{ width: 16, height: 8 }}
           childContentSpacing={8}
-          closeOnChildInteraction={true}
+          closeOnChildInteraction={false}
           closeOnContentInteraction={false}
+          allowChildInteraction={true}
           disableShadow={true}
           contentStyle={{
             backgroundColor: 'white',
@@ -645,12 +646,13 @@ export default function SpeechTestScreen() {
             isVisible={showTryAgainTooltip}
             content={<Text className="text-black text-base">Tap to try again</Text>}
             placement="top"
-            onClose={() => setShowTryAgainTooltip(false)}
+            onClose={() => {}}
             backgroundColor="transparent"
             arrowSize={{ width: 16, height: 8 }}
             childContentSpacing={8}
-            closeOnChildInteraction={true}
+            closeOnChildInteraction={false}
             closeOnContentInteraction={false}
+            allowChildInteraction={true}
             disableShadow={true}
             contentStyle={{
               backgroundColor: 'white',
