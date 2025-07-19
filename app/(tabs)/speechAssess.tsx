@@ -893,15 +893,11 @@ export default function SpeechTestScreen() {
         )}
         
         {showSuccessMessage && (
-          <ScrollView className="flex-1">
+          <View className="flex-1">
             <SuccessMessage />
+            <View className="flex-1" />
             <ActionButtons />
-            
-            {/* Debug Results - Show below action buttons when available */}
-            {results && (
-              <ResultsDisplay />
-            )}
-          </ScrollView>
+          </View>
         )}
       </View>
       
