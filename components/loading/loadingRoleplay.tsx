@@ -1,12 +1,27 @@
 import LottieView from 'lottie-react-native';
-import React from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
+
+// Random loading animations to make it less boring
+const getRandomLoadingAnimation = () => {
+  const animations = [
+    require('@/assets/lottie/shopping-fun.json'),
+    require('@/assets/lottie/skateboard-skating.json'),
+    require('@/assets/lottie/shopping.json'),
+    require('@/assets/lottie/dog-walking.json'),
+    require('@/assets/lottie/city-car.json'),
+    require('@/assets/lottie/biking.json'),
+  ];
+  return animations[Math.floor(Math.random() * animations.length)];
+};
 
 interface LoadingRoleplayProps {
   visible?: boolean;
 }
 
 export default function LoadingRoleplay({ visible = true }: LoadingRoleplayProps) {
+  const [randomAnimation] = useState(() => getRandomLoadingAnimation());
+  
   if (!visible) return null;
 
   return (
@@ -14,7 +29,7 @@ export default function LoadingRoleplay({ visible = true }: LoadingRoleplayProps
       {/* Main Loading Animation */}
       <View className="mb-8">
         <LottieView
-          source={require('@/assets/lottie/skateboard-skating.json')}
+          source={randomAnimation}
           autoPlay
           loop
           style={{ width: 200, height: 200 }}

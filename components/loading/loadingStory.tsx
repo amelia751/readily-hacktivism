@@ -1,6 +1,19 @@
 import LottieView from 'lottie-react-native';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+
+// Random loading animations to make it less boring
+const getRandomLoadingAnimation = () => {
+  const animations = [
+    require('@/assets/lottie/shopping-fun.json'),
+    require('@/assets/lottie/skateboard-skating.json'),
+    require('@/assets/lottie/shopping.json'),
+    require('@/assets/lottie/dog-walking.json'),
+    require('@/assets/lottie/city-car.json'),
+    require('@/assets/lottie/biking.json'),
+  ];
+  return animations[Math.floor(Math.random() * animations.length)];
+};
 
 type LoadingStage = 
   | 'preparing'
@@ -49,6 +62,8 @@ export default function LoadingScreen({
   autoProgress = true 
 }: LoadingScreenProps) {
   const [stage, setStage] = useState<LoadingStage>(currentStage);
+  const [progress, setProgress] = useState(0);
+  const [randomAnimation] = useState(() => getRandomLoadingAnimation());
   
   // Stage progression logic
   const stages: LoadingStage[] = ['preparing', 'generating', 'processing', 'finalizing', 'complete'];
@@ -85,7 +100,7 @@ export default function LoadingScreen({
       {/* Main Loading Animation */}
       <View className="mb-8">
         <LottieView
-          source={require('@/assets/lottie/shopping-fun.json')}
+          source={randomAnimation}
           autoPlay
           loop
           style={{ width: 200, height: 200 }}

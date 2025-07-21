@@ -6,6 +6,7 @@ import {
   DrillPerformanceData,
   updateTokenFromDrillAssessment
 } from '@/utils/drillAssessment';
+import { MistakeData, saveMistake } from '@/utils/mistakeTracking';
 import { generatePersonalizedDrills, PersonalizedDrill } from '@/utils/personalizedDrills';
 import { SmartToken } from '@/utils/smartToken';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +15,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { router } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Image, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,6 +25,19 @@ const { width, height } = Dimensions.get('window');
 const PUNCTUATION_SET = new Set([
   '.', ',', '!', '?', ';', ':', '…', '—', '-', '–', '(', ')', '[', ']', '{', '}', '"', '\'', '“', '”', '‘', '’', '«', '»', '‹', '›', '„', '‟', '‚', '‛', '。', '，', '！', '？', '；', '：', '、', '《', '》', '〈', '〉', '「', '」', '『', '』', '【', '】', '〜', '·', '•', '‧', '﹏', '﹑', '﹔', '﹕', '﹖', '﹗', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹢', '﹣', '﹤', '﹥', '﹦', '﹨', '﹩', '﹪', '﹫', '￥', '€', '£', '¥', '₩', '₽', '₺', '₪', '₫', '₴', '₦', '₲', '₵', '₡', '₢', '₠', '₣', '₤', '₧', '₨', '₯', '₰', '₱', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '₹', '₠', '₡', '₢', '₣', '₤', '₥', '₦', '₧', '₨', '₩', '₪', '₫', '₭', '₮', '₯', '₰', '₱', '₲', '₳', '₴', '₵', '₸', '₺', '₼', '₽', '₾', '₿', '¡', '¿', '/', '\\', '|', '@', '#', '$', '%', '^', '&', '*', '_', '=', '+', '<', '>', '~', '`'
 ]);
+
+// Random loading animations to make it less boring
+const getRandomLoadingAnimation = () => {
+  const animations = [
+    require('@/assets/lottie/shopping-fun.json'),
+    require('@/assets/lottie/skateboard-skating.json'),
+    require('@/assets/lottie/shopping.json'),
+    require('@/assets/lottie/dog-walking.json'),
+    require('@/assets/lottie/city-car.json'),
+    require('@/assets/lottie/biking.json'),
+  ];
+  return animations[Math.floor(Math.random() * animations.length)];
+};
 
 // Download audio to local cache
 async function downloadAudioToLocal(audioId: string, bucketType: 'vocab' | 'usage' = 'vocab'): Promise<string | null> {
@@ -449,7 +463,7 @@ export default function DrillsScreen() {
     return (
       <SafeAreaView className="flex-1 bg-white justify-center items-center">
         <LottieView
-          source={require('@/assets/lottie/shopping-fun.json')}
+          source={getRandomLoadingAnimation()}
           autoPlay
           loop
           style={{ width: 200, height: 200 }}
@@ -463,23 +477,35 @@ export default function DrillsScreen() {
 
   if (error) {
     return (
-      <SafeAreaView className="flex-1 bg-white justify-center items-center px-5">
-        <View className="items-center">
-          <Text className="text-6xl mb-4">📚</Text>
-          <Text className="text-xl font-bold text-gray-800 font-inter-bold text-center mb-2">
-            No Drills Available
+      <SafeAreaView className="flex-1 bg-gray-50" edges={["top"]}>
+        <View className="flex-row items-center px-5 py-4 bg-white gap-4">
+          <TouchableOpacity 
+            onPress={() => router.back()}
+            className="bg-white rounded-full p-2 border border-gray-200 items-center justify-center"
+          >
+            <Ionicons name="chevron-back" size={22} color="#111827" />
+          </TouchableOpacity>
+          
+          <View className="flex-1">
+            <Text className="text-lg font-semibold text-gray-900">
+              Custom Drills
+            </Text>
+          </View>
+        </View>
+        
+        <View className="flex-1 justify-center items-center py-20">
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 200, height: 200 }}
+          />
+          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+            No drills available
           </Text>
-          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
+          <Text className="text-gray-600 text-base text-center max-w-xs">
             {error}
           </Text>
-          <TouchableOpacity
-            className="bg-indigo-600 py-3 px-6 rounded-xl"
-            onPress={() => router.push('/(tabs)/practice')}
-          >
-            <Text className="text-white text-base font-semibold font-inter-semibold">
-              Back to Practice
-            </Text>
-          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -487,23 +513,35 @@ export default function DrillsScreen() {
 
   if (exercises.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-white justify-center items-center px-5">
-        <View className="items-center">
-          <Text className="text-6xl mb-4">🎯</Text>
-          <Text className="text-xl font-bold text-gray-800 font-inter-bold text-center mb-2">
-            No Drills Generated
+      <SafeAreaView className="flex-1 bg-gray-50" edges={["top"]}>
+        <View className="flex-row items-center px-5 py-4 bg-white gap-4">
+          <TouchableOpacity 
+            onPress={() => router.back()}
+            className="bg-white rounded-full p-2 border border-gray-200 items-center justify-center"
+          >
+            <Ionicons name="chevron-back" size={22} color="#111827" />
+          </TouchableOpacity>
+          
+          <View className="flex-1">
+            <Text className="text-lg font-semibold text-gray-900">
+              Custom Drills
+            </Text>
+          </View>
+        </View>
+        
+        <View className="flex-1 justify-center items-center py-20">
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 200, height: 200 }}
+          />
+          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+            No drills generated
           </Text>
-          <Text className="text-base text-gray-500 font-inter-regular text-center mb-6">
+          <Text className="text-gray-600 text-base text-center max-w-xs">
             Start reading content to build your vocabulary, then come back for personalized drills!
           </Text>
-          <TouchableOpacity
-            className="bg-indigo-600 py-3 px-6 rounded-xl"
-            onPress={() => router.push('/(tabs)/practice')}
-          >
-            <Text className="text-white text-base font-semibold font-inter-semibold">
-              Back to Practice
-            </Text>
-          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -568,6 +606,32 @@ export default function DrillsScreen() {
       setResultMessage(randomMessage);
     }
 
+    console.log(`🎯 [DRILL] Exercise: ${exercise.type}, Correct: ${correct}, Attempts: ${finalAttemptCount}`);
+
+    // Save mistake if answer is incorrect
+    if (!correct && userId && current_learn) {
+      try {
+        const userAnswer = exercise.type === 'sentenceBuilder' 
+          ? selectedAnswers.join(' ').trim()
+          : selectedAnswer || '';
+
+        const mistakeData: MistakeData = {
+          userId,
+          drillType: exercise.type,
+          question: exercise.question,
+          correctAnswer: exercise.correctAnswer,
+          userAnswer,
+          sourceToken: exercise.sourceToken,
+          language: current_learn
+        };
+
+        await saveMistake(mistakeData);
+      } catch (error) {
+        console.error('Failed to save mistake:', error);
+      }
+    }
+
+    // Continue with drill assessment
     try {
       // Create performance data for assessment
       const performanceData: DrillPerformanceData = {
@@ -774,16 +838,19 @@ export default function DrillsScreen() {
     router.push('/(tabs)/practice');
   };
 
-  const renderCharacter = () => (
-    <View className="mb-8">
-      <View className="w-32 h-32 bg-slate-50 rounded-full items-center justify-center relative">
-        <Image 
-          source={require('@/assets/images/interactive-chat.png')} 
-          className="w-20 h-20"
-        />
+  const renderCharacter = () => {
+    const exercise = exercises[currentExercise];
+    return (
+      <View className="mb-8">
+        <View className="w-32 h-32 bg-slate-50 rounded-full items-center justify-center relative">
+          <Image 
+            source={exercise?.characterImage || require('@/assets/images/interactive-chat.png')} 
+            className="w-28 h-28"
+          />
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderListeningExercise = () => (
     <View className="flex-1 items-center pt-5">
@@ -1191,13 +1258,7 @@ export default function DrillsScreen() {
         <View className="flex-row items-center px-5 py-4 bg-white gap-4">
           <TouchableOpacity
             onPress={handleBackPress}
-            className="bg-white rounded-full p-2 border border-gray-200 shadow-sm items-center justify-center"
-            style={{
-              shadowColor: '#000',
-              shadowOpacity: 0.06,
-              shadowRadius: 4,
-              shadowOffset: { width: 0, height: 2 },
-            }}
+            className="bg-white rounded-full p-2 border border-gray-200 items-center justify-center"
           >
             <Ionicons name="chevron-back" size={22} color="#111827" />
           </TouchableOpacity>

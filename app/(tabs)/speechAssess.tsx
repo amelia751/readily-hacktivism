@@ -1,27 +1,25 @@
+import { CourseToggle } from '@/components/courseToggle';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { fetchWithJwt } from '@/lib/appwrite';
+import { useCourse } from '@/lib/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioRecorder } from '@siteed/expo-audio-studio';
 import * as FileSystem from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ArrowRight, AudioWaveform, Globe, Mic, Trash2, X } from 'lucide-react-native';
+import { ArrowRight, AudioWaveform, Mic, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Animated,
-  Dimensions,
-  FlatList,
-  Modal,
-  ScrollView,
-  Text,
+  Dimensions, ScrollView, Text,
   TouchableOpacity,
   View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Tooltip from 'react-native-walkthrough-tooltip';
-import { LanguageSpeechTest, SPEECH_ASSESSMENT_LANGUAGES } from '../../constants/speechAssess';
+import { AZURE_LOCALE_MAPPING, SPEECH_ASSESSMENT_LANGUAGES } from '../../constants/speechAssess';
 
 const { width, height } = Dimensions.get('window');
 
@@ -73,9 +71,18 @@ interface WordAssessment {
     ErrorType?: string;
   };
   Phonemes: PhonemeAssessment[];
+  Syllables?: Array<{
+    Syllable: string;
+    PronunciationAssessment: {
+      AccuracyScore: number;
+    };
+    Offset: number;
+    Duration: number;
+  }>;
 }
 
 interface PhonemeAssessment {
+  PronunciationAssessment: any;
   Phoneme: string;
   AccuracyScore: number;
   NBest?: Array<{
@@ -111,15 +118,19 @@ export default function SpeechTestScreen() {
     outputFormat: 'wav',
   } as any);
 
-  // State management - Use only English for easier debugging
-  const englishOnly = SPEECH_ASSESSMENT_LANGUAGES.find(lang => lang.code === 'en') || SPEECH_ASSESSMENT_LANGUAGES[0];
-  const [selectedLanguage, setSelectedLanguage] = useState<LanguageSpeechTest>(englishOnly);
+  // Get current language from course data
+  const { data: course = {} } = useCourse();
+  const current_learn = course.current_learn || 'en';
+  
+  // Find the language test data for current learning language
+  const selectedLanguage = SPEECH_ASSESSMENT_LANGUAGES.find(lang => lang.code === current_learn) || 
+                          SPEECH_ASSESSMENT_LANGUAGES.find(lang => lang.code === 'en') || 
+                          SPEECH_ASSESSMENT_LANGUAGES[0];
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<AzureSpeechResult | null>(null);
   const [showResults, setShowResults] = useState(false);
-  const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [recordedAudioUri, setRecordedAudioUri] = useState<string | null>(null);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showExitAlert, setShowExitAlert] = useState(false);
@@ -247,15 +258,39 @@ export default function SpeechTestScreen() {
         encoding: FileSystem.EncodingType.Base64,
       });
   
-      // Map language code to Azure format
-      const languageCode = mapToAzureLanguageCode(selectedLanguage.code);
+      // Map language code to Azure format using centralized mapping
+      const languageCode = AZURE_LOCALE_MAPPING[selectedLanguage.code] || 'en-US';
+      
+      // Determine phoneme alphabet based on language
+      const phonemeAlphabet = selectedLanguage.code === 'zh-CN' ? 'SAPI' : 'IPA';
   
-      // Prepare request data for Azure Speech API
+      // Prepare request data for Azure Speech API with pronunciation assessment config
       const requestData = {
         audioData,
         referenceText: currentSentence.text,
-        languageCode
+        languageCode,
+        // Add pronunciation assessment configuration
+        pronunciationAssessment: {
+          gradingSystem: 'HundredMark',
+          granularity: 'Phoneme', 
+          phonemeAlphabet: phonemeAlphabet,
+          enableMiscue: false,
+          nBestPhonemeCount: 5, // Get top 5 phoneme candidates
+          // Add extra parameters that might be needed for Chinese
+          ...(selectedLanguage.code === 'zh-CN' && {
+            enableProsodyAssessment: false, // Chinese might not support prosody
+            scenarioId: undefined // Let Azure use default
+          })
+        }
       };
+
+      console.log('=== Azure Request Configuration ===');
+      console.log('Language Code:', languageCode);
+      console.log('Language Label:', selectedLanguage.label);
+      console.log('Phoneme Alphabet:', phonemeAlphabet);
+      console.log('Reference Text:', currentSentence.text);
+      console.log('Full Request Config:', JSON.stringify(requestData.pronunciationAssessment, null, 2));
+      console.log('====================================');
   
       // Call Azure Speech API via our proxy
       const response = await fetchWithJwt(AZURE_SPEECH_ENDPOINT, {
@@ -285,24 +320,52 @@ export default function SpeechTestScreen() {
         throw new Error('Invalid response from Azure Speech API');
       }
 
-      // Console log analysis results for debugging
+      // Enhanced console logging for debugging different languages
       console.log('=== Speech Assessment Results ===');
+      console.log('Language:', selectedLanguage.label, '(' + selectedLanguage.code + ')');
+      console.log('Phoneme Alphabet Used:', phonemeAlphabet);
       console.log('Overall Assessment:', result.NBest[0].PronunciationAssessment);
-      console.log('Word Analysis:', result.NBest[0].Words);
+      console.log('Words Count:', result.NBest[0].Words?.length || 0);
       
-      // Defensive logging to verify phoneme structure
-      console.log('First word phoneme example:', JSON.stringify(result.NBest[0].Words[0]?.Phonemes?.[0], null, 2));
+      // Debug first word structure
+      const firstWord = result.NBest[0].Words?.[0];
+      if (firstWord) {
+        console.log('First Word Structure:', {
+          word: firstWord.Word,
+          hasPhonemes: !!firstWord.Phonemes,
+          phonemesCount: firstWord.Phonemes?.length || 0,
+          hasSyllables: !!firstWord.Syllables,
+          syllablesCount: firstWord.Syllables?.length || 0
+        });
+        
+        // Debug first phoneme structure
+        const firstPhoneme = firstWord.Phonemes?.[0];
+        if (firstPhoneme) {
+          console.log('First Phoneme Structure:', JSON.stringify(firstPhoneme, null, 2));
+        } else {
+          console.log('❌ No phonemes found in first word');
+        }
+      }
       
       const phonemeAnalysis = analyzePhonemePerformance(result.NBest[0].Words);
-      console.log('Phoneme Analysis:', phonemeAnalysis);
-      console.log('Strengths:', phonemeAnalysis.filter(p => p.isStrength));
-      console.log('Focus Areas:', phonemeAnalysis.filter(p => !p.isStrength));
+      console.log('Phoneme Analysis Results:', {
+        totalPhonemes: phonemeAnalysis.length,
+        strengths: phonemeAnalysis.filter(p => p.isStrength).length,
+        focusAreas: phonemeAnalysis.filter(p => !p.isStrength).length
+      });
+      
+      if (phonemeAnalysis.length === 0) {
+        console.log('❌ No phoneme analysis generated - checking data structure...');
+        console.log('Raw Words Data:', JSON.stringify(result.NBest[0].Words, null, 2));
+      }
+      
       console.log('================================');
   
       setResults(result);
       setShowSuccessMessage(true);
   
     } catch (error) {
+      console.error('❌ Azure Processing Error:', error);
       Alert.alert(
         'Assessment Failed', 
         'Failed to assess speech. Please check your network connection and try again.'
@@ -330,48 +393,92 @@ export default function SpeechTestScreen() {
     }
   };
 
-  const mapToAzureLanguageCode = (languageCode: string): string => {
-    // Map our language codes to Azure Speech API language codes
-    const languageMap: Record<string, string> = {
-      'ar': 'ar-SA',
-      'bn': 'bn-IN',
-      'zh-CN': 'zh-CN',
-      'en': 'en-US',
-      'fr': 'fr-FR',
-      'de': 'de-DE',
-      'hi': 'hi-IN',
-      'ja': 'ja-JP',
-      'ko': 'ko-KR',
-      'es': 'es-ES',
-      'th': 'th-TH',
-      'vi': 'vi-VN',
-    };
-    
-    return languageMap[languageCode] || 'en-US';
-  };
 
   const analyzePhonemePerformance = (words: WordAssessment[]): PhonemeAnalysis[] => {
     const phonemeScores: Record<string, number[]> = {};
-
-    words.forEach(word => {
-      word.Phonemes?.forEach(phoneme => {
-        // Correctly access the nested AccuracyScore
-        const score = phoneme?.PronunciationAssessment?.AccuracyScore;
-        if (typeof score === 'number' && !isNaN(score)) {
-          if (!phonemeScores[phoneme.Phoneme]) phonemeScores[phoneme.Phoneme] = [];
+    const syllableScores: Record<string, number[]> = {};
+    
+    console.log('🔍 Analyzing phoneme performance...');
+    console.log('Words to analyze:', words?.length || 0);
+    
+    words?.forEach((word, wordIndex) => {
+      console.log(`Word ${wordIndex + 1}: "${word.Word}" - Phonemes: ${word.Phonemes?.length || 0}, Syllables: ${word.Syllables?.length || 0}`);
+      
+      // Try phoneme analysis first
+      word.Phonemes?.forEach((phoneme, phonemeIndex) => {
+        // Handle different phoneme data structures (Chinese vs English)
+        let score: number | undefined;
+        
+        // Try different ways to access the score
+        if (phoneme?.PronunciationAssessment?.AccuracyScore !== undefined) {
+          score = phoneme.PronunciationAssessment.AccuracyScore;
+        } else if (phoneme?.AccuracyScore !== undefined) {
+          score = phoneme.AccuracyScore;
+        }
+        
+        console.log(`  Phoneme ${phonemeIndex + 1}: "${phoneme.Phoneme}" - Score: ${score}`);
+        
+        if (typeof score === 'number' && !isNaN(score) && phoneme.Phoneme) {
+          if (!phonemeScores[phoneme.Phoneme]) {
+            phonemeScores[phoneme.Phoneme] = [];
+          }
           phonemeScores[phoneme.Phoneme].push(score);
         }
       });
+      
+      // For Chinese or when phonemes are empty, try syllable analysis
+      if ((word.Phonemes?.length === 0 || !word.Phonemes) && word.Syllables && word.Syllables.length > 0) {
+        console.log(`  🎌 Using syllable analysis for Chinese word "${word.Word}"`);
+        word.Syllables?.forEach((syllable, syllableIndex) => {
+          const score = syllable?.PronunciationAssessment?.AccuracyScore;
+          const syllableText = syllable?.Syllable || `${word.Word}-syllable-${syllableIndex + 1}`;
+          
+          console.log(`  Syllable ${syllableIndex + 1}: "${syllableText}" - Score: ${score}`);
+          
+          if (typeof score === 'number' && !isNaN(score)) {
+            if (!syllableScores[syllableText]) {
+              syllableScores[syllableText] = [];
+            }
+            syllableScores[syllableText].push(score);
+          }
+        });
+      }
     });
-
-    return Object.entries(phonemeScores).map(([phoneme, scores]) => {
+    
+    // Combine phoneme and syllable analysis
+    const phonemeAnalysis = Object.entries(phonemeScores).map(([phoneme, scores]) => {
       const averageScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
       return {
         phoneme,
         averageScore,
         isStrength: averageScore >= 80
       };
-    }).sort((a, b) => b.averageScore - a.averageScore);
+    });
+    
+    const syllableAnalysis = Object.entries(syllableScores).map(([syllable, scores]) => {
+      const averageScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
+      return {
+        phoneme: `${syllable} (syllable)`,
+        averageScore,
+        isStrength: averageScore >= 80
+      };
+    });
+    
+    const analysis = [...phonemeAnalysis, ...syllableAnalysis].sort((a, b) => b.averageScore - a.averageScore);
+    
+    console.log('📊 Analysis complete:', {
+      phonemes: phonemeAnalysis.length,
+      syllables: syllableAnalysis.length,
+      total: analysis.length,
+      scores: analysis.map(a => `${a.phoneme}: ${a.averageScore}%`)
+    });
+    
+    if (analysis.length === 0) {
+      console.log('❌ No phoneme OR syllable analysis possible');
+      console.log('💡 Recommendation: Check backend pronunciation assessment configuration');
+    }
+    
+    return analysis;
   };
 
   const getPhonemeDisplayName = (phoneme: string): string => {
@@ -447,14 +554,6 @@ export default function SpeechTestScreen() {
     }
   };
 
-  const LanguageSelector = () => (
-    <View className="flex-row items-center bg-white rounded-lg p-3 mx-4 mb-4 shadow-sm border border-gray-200">
-      <Globe size={20} color="#4F46E5" />
-      <Text className="ml-2 text-base font-medium text-gray-800 flex-1">
-        {selectedLanguage.label}
-      </Text>
-    </View>
-  );
 
   const SentenceCard = () => (
     <View className="bg-white rounded-lg p-5 m-4 shadow-sm border border-gray-200">
@@ -474,11 +573,6 @@ export default function SpeechTestScreen() {
         </Text>
       )}
       
-      {currentSentence.translation && (
-        <Text className="text-base text-gray-500 text-center">
-          {currentSentence.translation}
-        </Text>
-      )}
     </View>
   );
 
@@ -549,13 +643,14 @@ export default function SpeechTestScreen() {
           isVisible={showRecordTooltip}
           content={<Text className="text-black text-base">Tap to record</Text>}
           placement="top"
-          onClose={() => {}}
+          onClose={() => setShowRecordTooltip(false)}
           backgroundColor="transparent"
           arrowSize={{ width: 16, height: 8 }}
           childContentSpacing={12}
           closeOnChildInteraction={false}
-          closeOnContentInteraction={false}
+          closeOnContentInteraction={true}
           allowChildInteraction={true}
+          closeOnBackgroundInteraction={true}
           disableShadow={true}
           contentStyle={{
             backgroundColor: 'white',
@@ -649,13 +744,14 @@ export default function SpeechTestScreen() {
             isVisible={showTryAgainTooltip}
             content={<Text className="text-black text-base">Tap to try again</Text>}
             placement="top"
-            onClose={() => {}}
+            onClose={() => setShowTryAgainTooltip(false)}
             backgroundColor="transparent"
             arrowSize={{ width: 16, height: 8 }}
             childContentSpacing={8}
             closeOnChildInteraction={false}
-            closeOnContentInteraction={false}
+            closeOnContentInteraction={true}
             allowChildInteraction={true}
+            closeOnBackgroundInteraction={true}
             disableShadow={true}
             contentStyle={{
               backgroundColor: 'white',
@@ -799,53 +895,6 @@ export default function SpeechTestScreen() {
     );
   };
 
-  const LanguageModal = () => (
-    <Modal visible={false} animationType="slide" presentationStyle="pageSheet">
-      <SafeAreaView className="flex-1 bg-gray-50">
-        <View className="flex-row justify-between items-center p-4 bg-white border-b border-gray-200">
-          <Text className="text-xl font-bold text-gray-800">Select Language</Text>
-          <TouchableOpacity onPress={() => setShowLanguageModal(false)}>
-            <X size={24} color="#6B7280" />
-          </TouchableOpacity>
-        </View>
-        
-        <FlatList
-          data={SPEECH_ASSESSMENT_LANGUAGES}
-          keyExtractor={(item) => item.code}
-          className="flex-1"
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              className={`flex-row justify-between items-center p-3 rounded-lg mb-2 mx-4 bg-white border border-gray-200 ${
-                !item.azureSupported && "opacity-50"
-              }`}
-              onPress={() => {
-                setSelectedLanguage(item);
-                setCurrentSentenceIndex(0);
-                setShowResults(false);
-                setResults(null);
-                setShowLanguageModal(false);
-              }}
-              disabled={!item.azureSupported}
-            >
-              <Text className="text-lg font-medium text-gray-800">{item.label}</Text>
-              <View className="flex-row items-center">
-                <View className={`px-2 py-1 rounded mr-2 ${
-                  item.azureSupported ? "bg-green-100" : "bg-red-100"
-                }`}>
-                  <Text className={`text-xs font-medium ${
-                    item.azureSupported ? "text-green-800" : "text-red-800"
-                  }`}>
-                    {item.azureSupported ? 'Azure ✓' : 'Azure ✗'}
-                  </Text>
-                </View>
-                <Text className="text-gray-500">{item.code}</Text>
-              </View>
-            </TouchableOpacity>
-          )}
-        />
-      </SafeAreaView>
-    </Modal>
-  );
 
   const handleBackPress = () => {
     setShowExitAlert(true);
@@ -862,16 +911,27 @@ export default function SpeechTestScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top", "bottom"]}>
-      {/* Header with Back Button and Progress Bar */}
-      <View className="flex-row items-center px-5 py-4 bg-white gap-4">
-        <TouchableOpacity
-          onPress={handleBackPress}
-          className="bg-white rounded-full p-2 border border-gray-200 items-center justify-center"
-        >
-          <Ionicons name="chevron-back" size={22} color="#111827" />
-        </TouchableOpacity>
+      {/* Header with Back Button, Progress Bar, and Course Toggle */}
+      <View className="pt-4 pb-3 bg-white border-b border-gray-200">
+        <View className="flex-row items-center justify-between px-4 mb-3">
+          <TouchableOpacity
+            onPress={handleBackPress}
+            className="bg-white rounded-full p-2 border border-gray-200 items-center justify-center"
+          >
+            <Ionicons name="chevron-back" size={22} color="#111827" />
+          </TouchableOpacity>
+          
+          <View className="flex-1 mx-4">
+            <Text className="text-[18px] font-semibold text-[#393B3C] text-center">Speech Assessment</Text>
+            <Text className="text-sm text-gray-500 text-center mt-1">{selectedLanguage.label}</Text>
+          </View>
+          
+          <View className="mr-1">
+            <CourseToggle />
+          </View>
+        </View>
         
-        <View className="flex-1">
+        <View className="px-4">
           <View className="h-2 bg-gray-200 rounded">
             <LinearGradient
               colors={['#4f46e5', '#7c3aed']}
@@ -888,7 +948,6 @@ export default function SpeechTestScreen() {
       </View>
       
       <View className="flex-1">
-        <LanguageSelector />
         <SentenceCard />
         
         {!showSuccessMessage && (
@@ -896,15 +955,19 @@ export default function SpeechTestScreen() {
         )}
         
         {showSuccessMessage && (
-          <View className="flex-1">
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             <SuccessMessage />
-            <View className="flex-1" />
             <ActionButtons />
-          </View>
+            
+            {/* Debug Results - Show below action buttons when available */}
+            {results && (
+              <View className="mt-4">
+                <ResultsDisplay />
+              </View>
+            )}
+          </ScrollView>
         )}
       </View>
-      
-      <LanguageModal />
       
       <CustomAlert
         visible={showExitAlert}

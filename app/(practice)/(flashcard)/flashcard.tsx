@@ -1,12 +1,14 @@
 import Flashcard from '@/components/cards';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { APPWRITE_TOKEN_COLLECTION_ID, APPWRITE_USER_DATABASE_ID, APPWRITE_VOCAB_AUDIO_BUCKET_ID, databases, getCurrentUser, getDictionaryEntries, getTranslationFromArray, storage } from '@/lib/appwrite';
+import { useCourse } from '@/lib/queries';
 import { CalculatedTokenData, getUserTokens } from '@/utils/tokenTracking';
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { BookOpen, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react-native';
+import LottieView from 'lottie-react-native';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -106,6 +108,11 @@ export default function FlashcardScreen() {
     timeSpent: 0,
   });
 
+  // Get current learning language from course data
+  const { data: course = {} } = useCourse();
+  const currentLearnLanguage = course.current_learn || 'en';
+  const currentInstructLanguage = course.current_instruct || 'en';
+
   // Shared audio state (like smartDictionary)
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
@@ -166,7 +173,7 @@ export default function FlashcardScreen() {
   // Load user's learning tokens as flashcards
   useEffect(() => {
     loadUserFlashcards();
-  }, []);
+  }, [currentLearnLanguage]); // Reload when learning language changes
 
   // Load audio when flashcard changes
   useEffect(() => {
@@ -192,8 +199,13 @@ export default function FlashcardScreen() {
       }
 
       // For now, using Chinese as default - could be made dynamic
-      const languageCode = 'zh-CN';
-      const instructLanguage = 'en';
+      const languageCode = currentLearnLanguage;
+      const instructLanguage = currentInstructLanguage;
+      
+      console.log('=== Loading Flashcards ===');
+      console.log('Learning language:', languageCode);
+      console.log('Instruction language:', instructLanguage);
+      console.log('========================');
       
       console.log('Loading user tokens...');
       const userTokens = await getUserTokens(user.$id, languageCode);
@@ -398,7 +410,7 @@ export default function FlashcardScreen() {
       }
 
       // Get the current token document
-      const documentId = `${user.$id}_zh-CN`; // TODO: Make language dynamic
+      const documentId = `${user.$id}_${currentLearnLanguage}`; // TODO: Make language dynamic
       try {
         const tokenDoc = await databases.getDocument(
           APPWRITE_USER_DATABASE_ID,
@@ -642,28 +654,24 @@ export default function FlashcardScreen() {
           
           <View className="flex-1">
             <Text className="text-lg font-semibold text-gray-900 font-inter-semibold">
-              Loading Flashcards...
+              Flashcards
             </Text>
       </View>
         </View>
         
-        <View className="flex-1 items-center justify-center px-10">
-          <BookOpen size={64} color="#9ca3af" />
-          <Text className="text-xl font-bold text-gray-700 font-inter-bold mt-4 mb-2">
+        <View className="flex-1 justify-center items-center py-20">
+          <LottieView
+            source={require('@/assets/lottie/empty-box.json')}
+            autoPlay
+            loop
+            style={{ width: 200, height: 200 }}
+          />
+          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
             No flashcards available
           </Text>
-          <Text className="text-base text-gray-600 font-inter-regular text-center leading-6 mb-6">
-            Start learning words in Chat or Practice to create your personalized flashcards.
+          <Text className="text-gray-600 text-base text-center max-w-xs">
+            You don't have any words to review right now. Try reading some stories to add words to your collection!
           </Text>
-          
-          <TouchableOpacity
-            onPress={handleRefresh}
-            className="bg-indigo-600 px-6 py-3 rounded-lg"
-          >
-            <Text className="text-white font-inter-semibold text-base">
-              Refresh Cards
-            </Text>
-          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -698,9 +706,17 @@ export default function FlashcardScreen() {
             <ActivityIndicator size="large" color="#6366f1" />
           </View>
         ) : flashcards.length === 0 ? (
-          <View className="flex-1 justify-center items-center px-6">
-            <Text className="text-xl font-bold text-center mb-4">No flashcards available</Text>
-            <Text className="text-base text-gray-600 text-center">
+          <View className="flex-1 justify-center items-center py-20">
+            <LottieView
+              source={require('@/assets/lottie/empty-box.json')}
+              autoPlay
+              loop
+              style={{ width: 200, height: 200 }}
+            />
+            <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+              No flashcards available
+            </Text>
+            <Text className="text-gray-600 text-base text-center max-w-xs">
               You don't have any words to review right now. Try reading some stories to add words to your collection!
             </Text>
           </View>

@@ -2,7 +2,6 @@ import { CourseToggle } from '@/components/courseToggle';
 import { MAIN_FEATURES } from '@/constants/features';
 import { Image as ExpoImage } from 'expo-image';
 import { router } from 'expo-router';
-import React from 'react';
 import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -150,7 +149,10 @@ export default function PracticeScreen() {
             </TouchableOpacity>
 
             {/* Mistakes Collection */}
-            <TouchableOpacity className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm">
+            <TouchableOpacity 
+              className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm"
+              onPress={() => router.push('/(practice)/(mistakes)/mistakes')}
+            >
               <View className="flex-row items-center justify-between">
                 <Text className="py-6 text-xl font-semibold text-gray-700" style={{ fontFamily: 'Inter-SemiBold', letterSpacing: -0.3 }}>
                   Mistakes

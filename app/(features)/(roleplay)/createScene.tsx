@@ -1,4 +1,5 @@
 import ErrorContent from '@/components/error/errorContent';
+import LoadingRoleplay from '@/components/loading/loadingRoleplay';
 import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
@@ -8,8 +9,8 @@ import { fetchCourse } from '@/lib/queries';
 import { processSentence } from '@/utils/storySentence';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
 const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_DATABASE_ID;
@@ -580,6 +581,11 @@ Important:
     }
   };
 
+  // Show loading screen when generating
+  if (loading) {
+    return <LoadingRoleplay />;
+  }
+
   // Show error screen if content was inappropriate
   if (showError) {
     return <ErrorContent onRegenerate={handleRegenerate} />;
@@ -750,11 +756,6 @@ Important:
               </View>
 
               {/* Loading and Error States */}
-              {loading && (
-                <View className="items-center my-4">
-                  <ActivityIndicator size="large" color="#6366f1" />
-                </View>
-              )}
               {error && (
                 <Text className="text-red-500 my-2 text-center">{error}</Text>
               )}

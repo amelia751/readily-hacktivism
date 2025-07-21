@@ -60,7 +60,7 @@ export const generateListeningDrill = async (
       options,
       correctAnswer: token.text,
       sentence: token.text, // Show just the token, not the full usage sentence
-      characterImage: require('@/assets/images/interactive-chat.png'),
+      characterImage: require('@/assets/practice/listening.png'),
       sourceToken: token.text,
       audioUrl: tokenAudioId // Use the token's specific audio
     };
@@ -126,7 +126,7 @@ export const generateTranslationDrill = async (
       options,
       correctAnswer: correctTranslation,
       // Remove sentence display - just use audio button since question already shows the token
-      characterImage: require('@/assets/images/organized-learning.png'),
+      characterImage: require('@/assets/practice/translation.png'),
       sourceToken: token.text,
       audioUrl: entry.audioID // Add audio for pronunciation
     };
@@ -182,7 +182,7 @@ export const generateSentenceBuilderDrill = async (
       options: wordBank,
       correctAnswer: tokens,
       sentence: entry.usage,
-      characterImage: require('@/assets/images/creative-writing.png'),
+      characterImage: require('@/assets/practice/sentenceBuilder.png'),
       sourceToken: token.text,
       audioUrl: usageData.audio // Use the audio field, not audioID
     };
@@ -237,7 +237,7 @@ export const generateMatchingDrill = async (
       leftItems, // Shuffled left items for display
       rightItems, // Shuffled right items for display
       correctAnswer: 'pairs',
-      characterImage: require('@/assets/images/online-relationships.png'),
+      characterImage: require('@/assets/practice/matching.png'),
       sourceToken: selectedTokens[0].text
     };
   } catch (error) {
@@ -330,7 +330,7 @@ export const generateFillBlankDrill = async (
       options,
       correctAnswer: tokens[targetIndex],
       blankIndex: targetIndex,
-      characterImage: require('@/assets/images/about-you.png'),
+      characterImage: require('@/assets/practice/fillBlank.png'),
       sourceToken: token.text
     };
   } catch (error) {
