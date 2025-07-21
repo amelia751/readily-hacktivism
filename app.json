@@ -15,7 +15,14 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "This app uses the microphone to record audio.",
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to let you upload profile pictures."
+        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to let you upload profile pictures.",
+        "UIBackgroundModes": ["remote-notification"]
+      },
+      "entitlements": {
+        "aps-environment": "development",
+        "com.apple.security.application-groups": [
+          "group.com.learnreadily.readily.onesignal"
+        ]
       }
     },
     "android": {
@@ -46,6 +53,12 @@
       "favicon": "./assets/images/target-icon.png"
     },
     "plugins": [
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development"
+        }
+      ],
       "expo-router",
       [
         "expo-splash-screen",
@@ -86,8 +99,7 @@
           ]
         }
       ],
-      "expo-web-browser",
-      "onesignal-expo-plugin"
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

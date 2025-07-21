@@ -1,6 +1,7 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import i18n from '@/i18n';
+import { initializeOneSignal } from '@/lib/oneSignal';
 import { registerGlobals } from '@livekit/react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,6 +22,11 @@ export default function RootLayout() {
   // Global online status management
   useOnlineStatus();
   
+  // Initialize OneSignal
+  React.useEffect(() => {
+    initializeOneSignal();
+  }, []);
+
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
