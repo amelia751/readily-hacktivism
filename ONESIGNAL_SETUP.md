@@ -15,7 +15,8 @@ Your OneSignal integration has been configured with the following changes:
 
 ### 3. **Integration Added**
 - ✅ `lib/oneSignal.ts` created with helper functions
-- ✅ OneSignal initialized in root layout (`app/_layout.tsx`)
+- ✅ OneSignal initialized in enableReminders page (`app/(popover)/enableReminders.tsx`)
+- ✅ User-friendly permission request flow with success/error handling
 
 ## 🚨 Next Steps Required
 
@@ -54,6 +55,12 @@ Update `app.json` when ready for production:
 ```
 
 ## 🧪 Testing Push Notifications
+
+### Enable Notifications in App
+1. Navigate to the "Enable Reminders" page in your app
+2. Tap "Allow" button to initialize OneSignal and request permissions
+3. Grant permission when iOS/Android prompts appear
+4. You should see "Notifications Enabled! 🎉" success message
 
 ### Send Test Notification
 1. Go to OneSignal dashboard

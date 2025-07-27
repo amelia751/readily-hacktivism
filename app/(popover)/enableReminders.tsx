@@ -1,11 +1,32 @@
+import { initializeOneSignal } from '@/lib/oneSignal';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React from 'react';
+import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
 export default function EnableReminders() {
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleAllowNotifications = async () => {
+    try {
+      setIsLoading(true);
+      
+      // Initialize OneSignal and request permissions
+      initializeOneSignal();
+      
+      // Redirect to home on success
+      router.replace('/(tabs)/');
+    } catch (error) {
+      console.error('Failed to enable notifications:', error);
+      // Still redirect even if there's an error
+      router.replace('/(tabs)/');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <View className="flex-1 bg-white px-6 pt-20 pb-8 justify-between">
       {/* Illustration */}
@@ -45,12 +66,20 @@ export default function EnableReminders() {
       </View>
       {/* Allow Button */}
       <View>
-        <TouchableOpacity className="bg-[#5C4CE2] rounded-full py-4 mb-4" onPress={() => {/* handle allow */}}>
-          <Text className="text-white text-center text-lg font-semibold">Allow</Text>
+        <TouchableOpacity 
+          className={`bg-[#5C4CE2] rounded-full py-4 mb-4 ${isLoading ? 'opacity-70' : ''}`}
+          onPress={handleAllowNotifications}
+          disabled={isLoading}
+        >
+          <Text className="text-white text-center text-lg font-semibold">
+            {isLoading ? 'Enabling...' : 'Allow'}
+          </Text>
         </TouchableOpacity>
         {/* Maybe Later */}
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text className="text-center text-gray-500 text-base font-medium mb-10">Maybe Later</Text>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)/')} disabled={isLoading}>
+          <Text className={`text-center text-gray-500 text-base font-medium mb-10 ${isLoading ? 'opacity-50' : ''}`}>
+            Maybe Later
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

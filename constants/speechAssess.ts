@@ -2,6 +2,8 @@ export interface SpeechTestSentence {
   text: string;
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   phonetic?: string; // Pronunciation guide for all languages
+  demoAudio?: string; // Normal speed demo audio ID
+  demoTurtleAudio?: string; // Slow speed demo audio ID
 }
 
 export interface LanguageSpeechTest {
@@ -24,7 +26,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'التكنولوجيا الحديثة تساعدنا في حياتنا اليومية', difficulty: 'intermediate', phonetic: 'Altiknulujiya alhaditha tusa\'iduna fi hayatina alyawmiyya' },
       { text: 'المعرفة والعلم هما أساس التقدم والحضارة', difficulty: 'advanced', phonetic: 'Alma\'rifa wal\'ilm huma asas altaqaddum walhazara' },
       { text: 'يجب أن نحترم الثقافات المختلفة ونتعلم منها', difficulty: 'advanced', phonetic: 'Yajib an nahtarim althaqafat almukhtalifa wanatalam minha' },
-      { text: 'الفن والأدب يعبران عن روح الشعوب وتاريخها العريق', difficulty: 'advanced', phonetic: 'Alfann wal\'adab yu\'abbiran \'an ruh alshu\'ub watarikhiha al\'ariq' }
+      { text: 'الفن والأدب يعبران عن روح الشعوب وتاريخها العريق', difficulty: 'advanced', phonetic: 'Alfann wal\'adab yu\'abbiran \'an ruh alshu\'ub watarikhiha al\'ariq' },
+      { text: 'السلام والأمان أهم ما يحتاجه الإنسان', difficulty: 'intermediate', phonetic: 'Alsalam wal\'aman ahamm ma yahtajuhu al\'insan' },
+      { text: 'الصداقة الحقيقية كنز لا يقدر بثمن', difficulty: 'advanced', phonetic: 'Alsadaqa alhaqiqiyya kanz la yuqaddar bithamn' }
     ]
   },
   {
@@ -39,7 +43,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'শিক্ষা মানুষের জীবনে অত্যন্ত গুরুত্বপূর্ণ', difficulty: 'intermediate', phonetic: 'Shikkha manusher jibone ottyonto gurutbopurno'},
       { text: 'প্রযুক্তি আমাদের জীবনযাত্রার মান উন্নত করেছে', difficulty: 'advanced', phonetic: 'Projukti amader jibonjatraar man unnoto koreche'},
       { text: 'সাহিত্য ও কলা মানব সভ্যতার অমূল্য সম্পদ', difficulty: 'advanced', phonetic: 'Shahitto o kola manob shobhotar omulyo shompod'},
-      { text: 'বিশ্বায়নের যুগে আন্তর্জাতিক সহযোগিতা অপরিহার্য', difficulty: 'advanced', phonetic: 'Bishwayoner juge antarjatik sohojogita oporoharjo'}
+      { text: 'বিশ্বায়নের যুগে আন্তর্জাতিক সহযোগিতা অপরিহার্য', difficulty: 'advanced', phonetic: 'Bishwayoner juge antarjatik sohojogita oporoharjo'},
+      { text: 'পরিবার হলো আমাদের প্রথম শিক্ষালয়', difficulty: 'intermediate', phonetic: 'Poribar holo amader prothom shikkhaloy'},
+      { text: 'ভালোবাসা এবং সহানুভূতি মানবতার মূল ভিত্তি', difficulty: 'advanced', phonetic: 'Bhalobasha ebong shohanubhuti manobatar mul bhitti'}
     ]
   },
   {
@@ -54,7 +60,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: '科学技术的发展改变了我们的生活方式', difficulty: 'intermediate', phonetic: 'Kēxué jìshù de fāzhǎn gǎibiàn le wǒmen de shēnghuó fāngshì'},
       { text: '教育是促进社会进步的重要力量', difficulty: 'advanced', phonetic: 'Jiàoyù shì cùjìn shèhuì jìnbù de zhòngyào lìliang'},
       { text: '文化交流有助于增进各国人民之间的友谊', difficulty: 'advanced', phonetic: 'Wénhuà jiāoliú yǒuzhù yú zēngjìn gèguó rénmín zhījiān de yǒuyì'},
-      { text: '可持续发展是人类面临的重大挑战和机遇', difficulty: 'advanced', phonetic: 'Kě chíxù fāzhǎn shì rénlèi miànlín de zhòngdà tiǎozhàn hé jīyù'}
+      { text: '可持续发展是人类面临的重大挑战和机遇', difficulty: 'advanced', phonetic: 'Kě chíxù fāzhǎn shì rénlèi miànlín de zhòngdà tiǎozhàn hé jīyù'},
+      { text: '家庭是社会的基本单位', difficulty: 'intermediate', phonetic: 'Jiātíng shì shèhuì de jīběn dānwèi'},
+      { text: '诚实守信是做人的基本原则', difficulty: 'advanced', phonetic: 'Chéngshí shǒuxìn shì zuòrén de jīběn yuánzé'}
     ]
   },
   {
@@ -69,7 +77,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'Technologie heeft ons dagelijks leven veranderd', difficulty: 'intermediate', phonetic: 'tekh-noh-loh-KHEE hayft ons DAH-khə-ləks LEH-vən vər-AHN-dərt' },
       { text: 'Onderwijs speelt een cruciale rol in persoonlijke ontwikkeling', difficulty: 'advanced', phonetic: 'ON-dər-vights spaylt ayn kru-see-AH-lə rol in per-SOHN-lə-kə ont-VIK-ə-ling' },
       { text: 'Culturele diversiteit verrijkt onze samenleving aanzienlijk', difficulty: 'advanced', phonetic: 'kul-tu-REH-lə dee-ver-see-TIGHT vər-RIGHKT ON-zə SAH-mən-leh-ving AHN-seen-lək' },
-      { text: 'Duurzame ontwikkeling vereist internationale samenwerking en innovatie', difficulty: 'advanced', phonetic: 'DUHR-sah-mə ont-VIK-ə-ling vər-AYST in-tər-nah-see-oh-NAH-lə SAH-mən-ver-king ən in-noh-VAH-tsee' }
+      { text: 'Duurzame ontwikkeling vereist internationale samenwerking en innovatie', difficulty: 'advanced', phonetic: 'DUHR-sah-mə ont-VIK-ə-ling vər-AYST in-tər-nah-see-oh-NAH-lə SAH-mən-ver-king ən in-noh-VAH-tsee' },
+      { text: 'Familie is het fundament van onze samenleving', difficulty: 'intermediate', phonetic: 'fah-MEE-lee is het fun-dah-MENT vahn ON-zə SAH-mən-leh-ving' },
+      { text: 'Eerlijkheid en respect zijn belangrijke waarden', difficulty: 'advanced', phonetic: 'AYR-lək-hayt ən res-PEKT zayn bə-LAHNG-ree-kə VAH-dən' }
     ]
   },
   {
@@ -84,7 +94,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'Technology has revolutionized the way we communicate and share information', difficulty: 'intermediate', phonetic: 'tɛkˈnɑːlədʒi hæz ˌrɛvəˈluːʃəˌnaɪzd ðə weɪ wi kəˈmjuːnəˌkeɪt ænd ʃɛr ˌɪnfərˈmeɪʃən' },
       { text: 'Environmental conservation requires collective action and sustainable practices', difficulty: 'advanced', phonetic: 'ɪnˌvaɪrənˈmɛntəl ˌkɑːnsərˈveɪʃən rɪˈkwaɪərz kəˈlɛktɪv ˈækʃən ænd səˈsteɪnəbəl ˈpræktəsəz' },
       { text: 'Innovation and creativity drive economic growth and social progress', difficulty: 'advanced', phonetic: 'ˌɪnəˈveɪʃən ænd ˌkrieɪˈtɪvəti draɪv ˌiːkəˈnɑːmɪk ɡroʊθ ænd ˈsoʊʃəl ˈprɑːɡrəs' },
-      { text: 'Globalization has created unprecedented opportunities for cultural exchange', difficulty: 'advanced', phonetic: 'ˌɡloʊbələˈzeɪʃən hæz kriˈeɪtəd ʌnˈprɛsəˌdɛntəd ˌɑːpərˈtuːnətiz fɔːr ˈkʌltʃərəl ɪksˈtʃeɪndʒ' }
+      { text: 'Globalization has created unprecedented opportunities for cultural exchange', difficulty: 'advanced', phonetic: 'ˌɡloʊbələˈzeɪʃən hæz kriˈeɪtəd ʌnˈprɛsəˌdɛntəd ˌɑːpərˈtuːnətiz fɔːr ˈkʌltʃərəl ɪksˈtʃeɪndʒ' },
+      { text: 'Honesty and integrity form the foundation of trust in relationships', difficulty: 'intermediate', phonetic: 'ˈɑːnəsti ænd ɪnˈtɛɡrəti fɔːrm ðə faʊnˈdeɪʃən ʌv trʌst ɪn rɪˈleɪʃənˌʃɪps' },
+      { text: 'Critical thinking skills enable us to analyze complex problems effectively', difficulty: 'advanced', phonetic: 'ˈkrɪtɪkəl ˈθɪŋkɪŋ skɪlz ɪˈneɪbəl ʌs tu ˈænəˌlaɪz ˈkɑːmplɛks ˈprɑːbləmz ɪˈfɛktɪvli' }
     ]
   },
   {
@@ -92,14 +104,16 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
     label: 'French',
     azureSupported: true,
     sentences: [
-      { text: 'Bonjour, comment allez-vous aujourd\'hui?', difficulty: 'beginner', phonetic: '/bon-ZHOOR, ko-mahn tah-lay VOO oh-zhoor-DWEE/' },
-      { text: 'J\'aime beaucoup lire des livres intéressants', difficulty: 'beginner', phonetic: '/zhem boh-KOO leer day LEE-vruh an-tay-ray-SAHN/' },
-      { text: 'Le temps est magnifique et le soleil brille', difficulty: 'intermediate', phonetic: '/luh tahn ay mahn-nee-FEEK ay luh so-LAY BREE-yuh/' },
-      { text: 'Nous apprenons quelque chose de nouveau chaque jour', difficulty: 'intermediate', phonetic: '/noo zah-pruh-NOHN kel-kuh SHOHZ duh noo-VOH shahk ZHOOR/' },
-      { text: 'La technologie moderne facilite notre vie quotidienne', difficulty: 'intermediate', phonetic: '/lah tek-no-lo-ZHEE mo-DEHRN fah-see-LEET noh-truh vee ko-tee-dee-EHN/' },
-      { text: 'L\'éducation joue un rôle fondamental dans le développement personnel', difficulty: 'advanced', phonetic: '/lay-du-kah-see-OHN zhoo uhn rohl fohn-dah-mahn-TAHL dahn luh day-vlo-pmahn per-so-NEHL/' },
-      { text: 'La diversité culturelle enrichit considérablement notre société', difficulty: 'advanced', phonetic: '/lah dee-vehr-see-TAY kul-tu-REHL ahn-ree-SHEE kon-see-day-rah-bluh-MAHN noh-truh so-see-ay-TAY/' },
-      { text: 'Le développement durable nécessite une coopération internationale', difficulty: 'advanced', phonetic: '/luh day-vlo-pmahn du-RAHBL nay-say-SEET un ko-o-pay-rah-see-OHN an-tehr-nah-see-o-NAHL/' }
+      { text: 'Bonjour, comment allez-vous aujourd\'hui?', difficulty: 'beginner', phonetic: 'bon-ZHOOR, ko-mahn tah-lay VOO oh-zhoor-DWEE' },
+      { text: 'J\'aime beaucoup lire des livres intéressants', difficulty: 'beginner', phonetic: 'zhem boh-KOO leer day LEE-vruh an-tay-ray-SAHN' },
+      { text: 'Le temps est magnifique et le soleil brille', difficulty: 'intermediate', phonetic: 'luh tahn ay mahn-nee-FEEK ay luh so-LAY BREE-yuh' },
+      { text: 'Nous apprenons quelque chose de nouveau chaque jour', difficulty: 'intermediate', phonetic: 'noo zah-pruh-NOHN kel-kuh SHOHZ duh noo-VOH shahk ZHOOR' },
+      { text: 'La technologie moderne facilite notre vie quotidienne', difficulty: 'intermediate', phonetic: 'lah tek-no-lo-ZHEE mo-DEHRN fah-see-LEET noh-truh vee ko-tee-dee-EHN' },
+      { text: 'L\'éducation joue un rôle fondamental dans le développement personnel', difficulty: 'advanced', phonetic: 'lay-du-kah-see-OHN zhoo uhn rohl fohn-dah-mahn-TAHL dahn luh day-vlo-pmahn per-so-NEHL' },
+      { text: 'La diversité culturelle enrichit considérablement notre société', difficulty: 'advanced', phonetic: 'lah dee-vehr-see-TAY kul-tu-REHL ahn-ree-SHEE kon-see-day-rah-bluh-MAHN noh-truh so-see-ay-TAY' },
+      { text: 'Le développement durable nécessite une coopération internationale', difficulty: 'advanced', phonetic: 'luh day-vlo-pmahn du-RAHBL nay-say-SEET un ko-o-pay-rah-see-OHN an-tehr-nah-see-o-NAHL' },
+      { text: 'La famille représente le pilier de notre société', difficulty: 'intermediate', phonetic: 'lah fah-MEEL ruh-pray-ZAHN luh pee-lee-YAY duh noh-truh so-see-ay-TAY' },
+      { text: 'L\'honnêteté et le respect sont des valeurs essentielles', difficulty: 'advanced', phonetic: 'lo-net-TAY ay luh reh-SPEH sohn day va-LUHR eh-sahn-see-EHL' }
     ]
   },
   {
@@ -114,7 +128,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'Moderne Technologie erleichtert unser tägliches Leben', difficulty: 'intermediate', phonetic: 'mo-DEHR-nə tekh-no-lo-GEE ər-LAYKH-tət UN-zər TAHK-li-khəs LEH-bən'},
       { text: 'Bildung spielt eine entscheidende Rolle in der persönlichen Entwicklung', difficulty: 'advanced', phonetic: 'BIL-dung shpeelt AY-nə ent-SHAY-dən-də RO-lə in dər pər-ZØHN-li-khən ent-VIK-lung'},
       { text: 'Kulturelle Vielfalt bereichert unsere Gesellschaft erheblich', difficulty: 'advanced', phonetic: 'kul-tu-REL-ə FEEL-falt bə-RAY-khərt UN-zə-rə gə-ZEL-shaft ər-HEP-likh'},
-      { text: 'Nachhaltige Entwicklung erfordert internationale Zusammenarbeit', difficulty: 'advanced', phonetic: 'NAHKH-hal-ti-gə ent-VIK-lung ər-FOR-dərt in-tər-nah-tsio-NAH-lə TSOO-za-mən-ar-bayt'}
+      { text: 'Nachhaltige Entwicklung erfordert internationale Zusammenarbeit', difficulty: 'advanced', phonetic: 'NAHKH-hal-ti-gə ent-VIK-lung ər-FOR-dərt in-tər-nah-tsio-NAH-lə TSOO-za-mən-ar-bayt'},
+      { text: 'Familie ist das Fundament unserer Gesellschaft', difficulty: 'intermediate', phonetic: 'fah-MEE-lee ist das fun-dah-MENT UN-zə-rər gə-ZEL-shaft'},
+      { text: 'Ehrlichkeit und Respekt sind wichtige Tugenden', difficulty: 'advanced', phonetic: 'EHR-likh-kayt unt res-PEKT zint VIKH-ti-gə TU-gən-dən'}
     ]
   },
   {
@@ -144,7 +160,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'प्रौद्योगिकी ने हमारे जीवन को बदल दिया है', difficulty: 'intermediate', phonetic: 'Praudyogiki ne hamare jivan ko badal diya hai'},
       { text: 'शिक्षा व्यक्तित्व विकास में महत्वपूर्ण भूमिका निभाती है', difficulty: 'advanced', phonetic: 'Shiksha vyaktitva vikas mein mahattvapurna bhumika nibhati hai'},
       { text: 'सांस्कृतिक विविधता हमारे समाज को समृद्ध बनाती है', difficulty: 'advanced', phonetic: 'Sanskritik vividhata hamare samaj ko samriddh banati hai'},
-      { text: 'सतत विकास के लिए अंतर्राष्ट्रीय सहयोग आवश्यक है', difficulty: 'advanced', phonetic: 'Satat vikas ke liye antarrashtriya sahyog aavashyak hai'}
+      { text: 'सतत विकास के लिए अंतर्राष्ट्रीय सहयोग आवश्यक है', difficulty: 'advanced', phonetic: 'Satat vikas ke liye antarrashtriya sahyog aavashyak hai'},
+      { text: 'परिवार हमारी शक्ति और खुशी का स्रोत है', difficulty: 'intermediate', phonetic: 'Parivar hamari shakti aur khushi ka srot hai'},
+      { text: 'ईमानदारी और सत्यता जीवन के मूल्यवान गुण हैं', difficulty: 'advanced', phonetic: 'Imandari aur satyata jivan ke mulyavan gun hain'}
     ]
   },
   {
@@ -159,7 +177,9 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'Teknologi modern memudahkan kehidupan sehari-hari', difficulty: 'intermediate', phonetic: 'tek-no-lo-GEE mo-DERN me-mu-DAH-kan ke-hee-DU-pan se-hah-ree HAH-ree'},
       { text: 'Pendidikan berperan penting dalam pengembangan karakter', difficulty: 'advanced', phonetic: 'pen-dee-dee-KAN ber-pe-RAN pen-TING dah-LAM peng-em-BANG-an ka-rak-TER'},
       { text: 'Keragaman budaya memperkaya kehidupan masyarakat kita', difficulty: 'advanced', phonetic: 'ke-ra-ga-MAN bu-da-YA mem-per-ka-YA ke-hee-DU-pan ma-sya-ra-KAT kee-TA'},
-      { text: 'Pembangunan berkelanjutan memerlukan kerjasama internasional', difficulty: 'advanced', phonetic: 'pem-ba-gu-NAN ber-ke-lan-JU-tan me-mer-LU-kan ker-ja-sa-MA in-ter-na-sio-NAL'}
+      { text: 'Pembangunan berkelanjutan memerlukan kerjasama internasional', difficulty: 'advanced', phonetic: 'pem-ba-gu-NAN ber-ke-lan-JU-tan me-mer-LU-kan ker-ja-sa-MA in-ter-na-sio-NAL'},
+      { text: 'Keluarga adalah fondasi terpenting dalam hidup kita', difficulty: 'intermediate', phonetic: 'ke-LU-ar-ga a-da-LAH fon-DA-si ter-pen-TING da-LAM hee-DUP kee-TA'},
+      { text: 'Kejujuran dan integritas adalah nilai-nilai yang mulia', difficulty: 'advanced', phonetic: 'ke-ju-JU-ran dan in-te-gri-TAS a-da-LAH ni-LAI ni-LAI yang mu-LEE-a'}
     ]
   },
   {
@@ -201,10 +221,12 @@ export const SPEECH_ASSESSMENT_LANGUAGES: LanguageSpeechTest[] = [
       { text: 'ನಾನು ಕನ್ನಡ ಭಾಷೆ ಕಲಿಯುತ್ತಿದ್ದೇನೆ', difficulty: 'beginner', phonetic: 'Nanu kannada bhashe kaliyuttiddene'},
       { text: 'ಇಂದು ಹವಾಮಾನ ಬಹಳ ಚೆನ್ನಾಗಿದೆ', difficulty: 'intermediate', phonetic: 'Indu havamana bahala chennagide'},
       { text: 'ನಾವು ಪ್ರತಿದಿನ ಹೊಸದನ್ನು ಕಲಿಯುತ್ತೇವೆ', difficulty: 'intermediate', phonetic: 'Navu pratidina hosadannu kaliyutteve'},
-      { text: 'ಆಧുನಿಕ ಸಾಙ്ಕേತಿಕವಿದ്ಯ ನಮ്ಮുಟ್ಟು ಜೀವಿತಂ ಮಾಱ್ಱಿಮಱಿಚ್ಚು', difficulty: 'intermediate', phonetic: 'Adhunika sanketika vidya nammude jeevitham maattimarichchu'},
-      { text: 'ವಿದ್ಯಾಭ್ಯಾಸಂ ವ್ಯಕ್ತಿತ್ವ ವಿಕಸನತ്ತೀಲ್ಲಿ ಪ್ರಧಾನ ಪಾತ್ರ ವಹಿಸುತ್ತದೆ', difficulty: 'advanced', phonetic: 'Vidyabhyasam vyaktithva vikasanathil pradhana pank vahikkunnu'},
-      { text: 'ಸಾಂಸ್ಕಾರಿಕ ವೈವಿಧ್ಯಂ ನಮ്ಮುಟ್ಟು ಸಮೂಹತ್ತು ಸಮೃದ್ಧಗೊಳಿಸುತ್ತದೆ', difficulty: 'advanced', phonetic: 'Samskaarika vaividhyam nammude samuhathe sampannamaakkunnu'},
-      { text: 'ಸುಸ್ಥಿರ ಅಭಿವೃದ್ಧಿಗೆ ಅಂತರರಾಷ್ಟ್ರೀಯ ಸಹಯೋಗ ಅಗತ್ಯ', difficulty: 'advanced', phonetic: 'Susthira abhivruddhige antarashtriya sahayoga agatya'}
+      { text: 'ಆಧುನಿಕ ತಂತ್ರಜ್ಞಾನ ನಮ್ಮ ದೈನಂದಿನ ಜೀವನವನ್ನು ಬದಲಾಯಿಸಿದೆ', difficulty: 'intermediate', phonetic: 'Adhunika tantrajnana namma dainandina jeevavannu badalayiside'},
+      { text: 'ಶಿಕ್ಷಣವು ವ್ಯಕ್ತಿತ್ವ ವಿಕಾಸದಲ್ಲಿ ಪ್ರಮುಖ ಪಾತ್ರ ವಹಿಸುತ್ತದೆ', difficulty: 'advanced', phonetic: 'Shikshanavu vyaktitva vikasadalli pramukha patra vahisuttade'},
+      { text: 'ಸಾಂಸ್ಕೃತಿಕ ವೈವಿಧ್ಯತೆ ನಮ್ಮ ಸಮಾಜವನ್ನು ಸಮೃದ್ಧಗೊಳಿಸುತ್ತದೆ', difficulty: 'advanced', phonetic: 'Sanskrutika vaividhyate namma samajavannu samruddhagolisuttade'},
+      { text: 'ಸುಸ್ಥಿರ ಅಭಿವೃದ್ಧಿಗೆ ಅಂತರರಾಷ್ಟ್ರೀಯ ಸಹಯೋಗ ಅಗತ್ಯ', difficulty: 'advanced', phonetic: 'Susthira abhivruddhige antarashtriya sahayoga agatya'},
+      { text: 'ಕುಟುಂಬವು ನಮ್ಮ ಶಕ್ತಿ ಮತ್ತು ಸಂತೋಷದ ಮೂಲವಾಗಿದೆ', difficulty: 'intermediate', phonetic: 'Kutumbavu namma shakti mattu santoshada moolavagide'},
+      { text: 'ಪ್ರಾಮಾಣಿಕತೆ ಮತ್ತು ಸತ್ಯತೆ ಜೀವನದ ಅಮೂಲ್ಯ ಗುಣಗಳು', difficulty: 'advanced', phonetic: 'Pramanikate mattu satyate jeevanad amoolya gunagalu'}
     ]
   },
   {

@@ -36,14 +36,7 @@ const getAuthenticatedScenarioImageUrl = (imageID: string) => {
   return storage.getFileView(APPWRITE_SCENARIO_IMAGE_BUCKET_ID, imageID).toString();
 };
 
-// Debug environment variables
-console.log('🔧 [ENV] Environment variables check:');
-console.log('🔧 [ENV] APPWRITE_RESOURCE_DATABASE_ID:', !!APPWRITE_RESOURCE_DATABASE_ID);
-console.log('🔧 [ENV] APPWRITE_ROLEPLAY_COLLECTION_ID:', !!APPWRITE_ROLEPLAY_COLLECTION_ID);
-console.log('🔧 [ENV] APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID:', !!APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID);
-console.log('🔧 [ENV] APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID:', !!APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID);
-console.log('🔧 [ENV] APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID value:', APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID);
-console.log('🔧 [ENV] GOOGLE_TTS_FUNCTION_URL:', GOOGLE_TTS_FUNCTION_URL);
+
 
 interface RoleplayScenario {
   $id: string;
@@ -191,7 +184,6 @@ REMINDER: Translate ONLY to ${toLanguage}, no other language allowed.`;
       staticTokens: Array.isArray(parsed.staticTokens) ? parsed.staticTokens : []
     };
   }, retryConfig.translation).catch(error => {
-    console.error('Translation failed after retries:', error);
     return {
       translation: 'Translation unavailable',
       allTokens: [],
@@ -389,7 +381,6 @@ export default function RolePlayChat() {
   // Watch for language changes and reload messages
   useEffect(() => {
     if (current_learn && chatID && messagesLoaded) {
-      console.log('🌐 [LANGUAGE] Language is now:', current_learn);
       // Always reload messages when language changes to ensure proper translation context
       if (typeof chatID === 'string') {
         loadMessages(chatID, current_learn);
@@ -400,16 +391,12 @@ export default function RolePlayChat() {
   // Monitor current_learn changes for background translation when already in chatID room
   useEffect(() => {
     if (current_learn && messages.length > 0 && messagesLoaded && scenario) {
-      console.log('🌐 [LANGUAGE] Checking for missing translations in language:', current_learn);
-      
       // Find messages that need translation (have 'Translating...' as translation)
       const messagesToTranslate = messages.filter(msg => {
         return msg.translation === 'Translating...' || !msg.translation;
       });
 
       if (messagesToTranslate.length > 0) {
-        console.log(`🌐 [LANGUAGE] Found ${messagesToTranslate.length} messages needing translation for ${current_learn}`);
-        
         // These messages already have "Translating..." set, so we can directly start translation
         // We need to simulate the database structure for translateMessagesInBackground
         const messagesToTranslateWithDB = messagesToTranslate.map(msg => ({
@@ -434,7 +421,6 @@ export default function RolePlayChat() {
   // Only start conversation if we have a scenario, messages are loaded, no messages exist, and we haven't started yet
   useEffect(() => {
     if (scenario && messagesLoaded && messages.length === 0 && !conversationStarted) {
-      console.log('🎬 [CONVERSATION] Starting new conversation - no existing messages found');
       startConversation();
     }
   }, [scenario, messagesLoaded, messages.length, conversationStarted]);
@@ -458,11 +444,8 @@ export default function RolePlayChat() {
   useEffect(() => {
     const handleAppStateChange = (nextAppState: string) => {
       if (nextAppState === 'active') {
-        console.log('📱 [REALTIME] App became active');
-        
         // Reset attempts when app becomes active and try to reconnect if disconnected
         if (connectionState === 'disconnected') {
-          console.log('📱 [REALTIME] App became active, attempting to reconnect...');
           reconnectAttemptsRef.current = 0;
           setupRealtimeSubscriptions();
         }
@@ -472,7 +455,6 @@ export default function RolePlayChat() {
           reconnectAttemptsRef.current = Math.max(0, reconnectAttemptsRef.current - 1);
         }
       } else if (nextAppState === 'background') {
-        console.log('📱 [REALTIME] App went to background');
         // Don't immediately disconnect, but stop aggressive reconnection
         if (reconnectTimeoutRef.current) {
           clearTimeout(reconnectTimeoutRef.current);
@@ -727,7 +709,6 @@ export default function RolePlayChat() {
         ) : { documents: [] }
       ]);
 
-      console.log('✅ [PARALLEL LOAD] Scenario and messages loaded simultaneously');
       setScenario(scenarioResponse as unknown as RoleplayScenario);
 
       // Process messages for display
@@ -739,12 +720,6 @@ export default function RolePlayChat() {
         // Set pagination state
         setOldestMessageId(messagesResponse.documents[messagesResponse.documents.length - 1].$id);
         setHasMoreMessages(messagesResponse.documents.length === INITIAL_MESSAGE_LOAD);
-        
-        console.log('📥 [PAGINATION] Loaded initial messages:', {
-          messagesCount: loadedMessages.length,
-          hasMore: messagesResponse.documents.length === INITIAL_MESSAGE_LOAD,
-          oldestId: messagesResponse.documents[messagesResponse.documents.length - 1].$id
-        });
       } else {
         setMessages([]);
         setConversationStarted(false);
@@ -758,7 +733,7 @@ export default function RolePlayChat() {
         setLoadingRoleplay(true);
       }
     } catch (error) {
-      console.error('Failed to load scenario and messages:', error);
+      // Error loading scenario and messages
     } finally {
       setLoading(false);
     }
@@ -770,8 +745,6 @@ export default function RolePlayChat() {
     
     setLoadingOlderMessages(true);
     try {
-      console.log('📥 [PAGINATION] Loading more messages before:', oldestMessageId);
-      
       const olderMessagesResponse = await databases.listDocuments(
         APPWRITE_RESOURCE_DATABASE_ID!,
         APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
@@ -793,18 +766,11 @@ export default function RolePlayChat() {
         // Update pagination state
         setOldestMessageId(olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id);
         setHasMoreMessages(olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE);
-        
-        console.log('📥 [PAGINATION] Loaded older messages:', {
-          count: olderMessages.length,
-          hasMore: olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE,
-          newOldestId: olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id
-        });
       } else {
         setHasMoreMessages(false);
-        console.log('📥 [PAGINATION] No more messages to load');
       }
     } catch (error) {
-      console.error('Failed to load more messages:', error);
+      // Error loading more messages
     } finally {
       setLoadingOlderMessages(false);
     }
@@ -833,7 +799,7 @@ export default function RolePlayChat() {
         clickableTokens = clickableTokensStr ? JSON.parse(clickableTokensStr) : [];
         staticTokens = staticTokensStr ? JSON.parse(staticTokensStr) : [];
       } catch (parseError) {
-        console.error('Failed to parse tokens:', parseError);
+        // Failed to parse tokens
       }
 
       return {
@@ -865,7 +831,6 @@ export default function RolePlayChat() {
     try {
       // Check if audio is already cached
       if (audioUris[messageId]) {
-        console.log('🎵 [AUDIO CACHE] Playing cached audio for message:', messageId);
         setPlayingAudioId(messageId);
         await player.replace(audioUris[messageId]);
         await player.play();
@@ -875,7 +840,6 @@ export default function RolePlayChat() {
       // Check if we have audio ID for current language
       const audioIDForLanguage = audioIDs.find(id => id.startsWith(`${current_learn}:`));
       if (!audioIDForLanguage) {
-        console.log('🎵 [AUDIO] No audio available for current language:', current_learn);
         return;
       }
 
@@ -883,11 +847,9 @@ export default function RolePlayChat() {
       
       // Set loading state
       setAudioLoading(prev => ({ ...prev, [messageId]: true }));
-      console.log('🎵 [AUDIO] Loading audio for message:', messageId, 'audioID:', audioID);
 
       // Load audio using Appwrite storage
       if (!APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID) {
-        console.error('🎵 [AUDIO] Missing audio bucket ID');
         return;
       }
 
@@ -1036,7 +998,6 @@ Your response:`;
         feedback: ''
       };
     } catch (error) {
-      console.error('Grammar check failed:', error);
       return {
         hasIssues: false,
         correctedMessage: userMessage,
@@ -1047,16 +1008,8 @@ Your response:`;
 
   const startConversation = async () => {
     if (!scenario || conversationStarted || !currentUserId) {
-      console.log('🚫 [CONVERSATION] Blocking conversation start:', {
-        hasScenario: !!scenario,
-        conversationStarted,
-        hasUserId: !!currentUserId,
-        messagesCount: messages.length
-      });
       return;
     }
-
-    console.log('🎬 [CONVERSATION] Starting conversation for scenario:', scenario.$id);
 
     try {
       setAiGenerating(true); // Show loading state for initial conversation
@@ -1105,7 +1058,6 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
       await sendAIMessage(aiMessage);
       setConversationStarted(true);
     } catch (error) {
-      console.error('Failed to start conversation after retries:', error);
       // Send a fallback opening message if AI generation completely fails
       await sendAIMessage('Hello! Let\'s start our roleplay.');
       setConversationStarted(true);
@@ -1118,9 +1070,6 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
     if (!message.trim() || sending || !scenario || !currentUserId) return;
 
     const messageToSend = message.trim();
-    console.log('📨 [USER MSG] Sending user message:', messageToSend);
-    console.log('🎭 [USER MSG] Scenario voices - user:', scenario.your_voice, 'bot:', scenario.bot_voice);
-    console.log('🌍 [USER MSG] Languages - learn:', current_learn, 'instruct:', current_instruct);
     
     setMessage('');
     setSending(true);
@@ -1419,7 +1368,6 @@ Your response:`;
 
       await sendAIMessage(aiMessage);
     } catch (error) {
-      console.error('Failed to generate AI response after retries:', error);
       // Send a fallback message if AI generation completely fails
       await sendAIMessage('I apologize, but I\'m having trouble responding right now. Please try again.');
     } finally {
@@ -1508,17 +1456,15 @@ Your response:`;
           const validSuggestions = parts.map(part => part.trim());
           setSuggestions(validSuggestions);
           setShowSuggestions(true);
-          console.log('✅ [SUGGESTIONS] Generated successfully:', validSuggestions);
           return;
         } else {
-          console.log(`❌ [SUGGESTIONS] Invalid format (attempt ${attempt}/3):`, cleanResponse);
           if (attempt === 3) {
             throw new Error('Failed to generate properly formatted suggestions after 3 attempts');
           }
         }
       }
     } catch (error) {
-      console.error('💥 [SUGGESTIONS] Generation failed:', error);
+      // Suggestions generation failed
     } finally {
       setLoadingSuggestions(false);
     }
@@ -1904,7 +1850,7 @@ Your response:`;
             defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
             fadeDuration={Platform.OS === 'android' ? 300 : 0}
             onError={(error) => {
-              console.log('Header scenario image loading error:', error.nativeEvent.error);
+              // Header scenario image loading error
             }}
           />
         <View className="flex-1">

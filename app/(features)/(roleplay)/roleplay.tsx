@@ -14,7 +14,7 @@ import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { Bot, Eye, EyeOff, MessageCircle, Search, Trash2, Volume2, X } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, FlatList, Image, LayoutChangeEvent, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
@@ -49,12 +49,13 @@ const getAuthenticatedScenarioImageUrl = (imageID: string) => {
 };
 
 // Separate component for saved phrase items to handle state properly
-const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoading }: { 
+const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoading, playingAudioId }: { 
   item: SavedPhrase; 
   onDelete: (phrase: SavedPhrase) => void; 
   onAudioPress: (phraseId: string, audioIds: string[]) => void; 
   audioStatus: any;
   audioLoading: boolean;
+  playingAudioId: string | null;
 }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const [isRevealed, setIsRevealed] = useState(false);
@@ -154,25 +155,21 @@ const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoadi
                 onPress={() => onAudioPress(item.id, item.audioID || [])}
                 style={{
                   padding: 8,
-                  backgroundColor: '#f9fafb',
+                  backgroundColor: playingAudioId === item.id ? '#ede9fe' : '#f9fafb',
                   borderRadius: 8,
                   borderWidth: 1,
-                  borderColor: '#e5e7eb',
-                  ...(audioStatus?.playing && {
-                    backgroundColor: '#ede9fe',
-                    borderColor: '#6366f1',
-                  })
+                  borderColor: playingAudioId === item.id ? '#6366f1' : '#e5e7eb',
                 }}
                 disabled={audioLoading}
                 accessible={true}
                 accessibilityLabel="Play pronunciation"
               >
-                {audioLoading ? (
+                {audioLoading && playingAudioId === item.id ? (
                   <ActivityIndicator size="small" color="#6b7280" />
                 ) : (
                   <Volume2 
                     size={20} 
-                    color={audioStatus?.playing ? "#4f46e5" : "#6b7280"} 
+                    color={playingAudioId === item.id ? "#4f46e5" : "#6b7280"} 
                     strokeWidth={2} 
                   />
                 )}
@@ -278,15 +275,9 @@ const ScenarioItem = ({
 
   // Get display text based on language toggle
   const currentLangCode = showLearn ? current_instruct : current_learn;
-  const scenarioName = showLearn && item.scenario_translate 
-    ? (getTranslation(item.scenario_translate, current_instruct) || item.scenario)
-    : item.scenario;
-  const yourRole = showLearn && item.your_role_translate
-    ? (getTranslation(item.your_role_translate, current_instruct) || item.your_role)
-    : item.your_role;
-  const botRole = showLearn && item.bot_role_translate
-    ? (getTranslation(item.bot_role_translate, current_instruct) || item.bot_role)
-    : item.bot_role;
+  const scenarioName = getTranslation(item.scenario_translate, currentLangCode) || item.scenario;
+  const yourRole = getTranslation(item.your_role_translate, currentLangCode) || item.your_role;
+  const botRole = getTranslation(item.bot_role_translate, currentLangCode) || item.bot_role;
 
   const ScenarioContent = (
     <TouchableOpacity
@@ -340,11 +331,25 @@ const ScenarioItem = ({
           </Text>
         </View>
         <View className="flex-row items-center mt-2">
-          {item.tags && item.tags.slice(0, 3).map((tag: string, index: number) => (
-            <View key={index} className="bg-gray-100 rounded px-2 py-1 mr-2">
-              <Text className="text-gray-600 text-xs">{tag}</Text>
-            </View>
-          ))}
+          {(() => {
+            // Helper function to get all translated tags for a specific language
+            const getTranslatedTags = (tagsTranslateArray: string[], languageCode: string): string[] => {
+              if (!tagsTranslateArray || !Array.isArray(tagsTranslateArray)) return [];
+              return tagsTranslateArray
+                .filter(tagStr => tagStr.startsWith(`${languageCode}:`))
+                .map(tagStr => tagStr.substring(languageCode.length + 1));
+            };
+
+            // Get translated tags or fall back to original tags
+            const translatedTags = getTranslatedTags(item.tags_translate, currentLangCode);
+            const tagsToShow = translatedTags.length > 0 ? translatedTags : (item.tags || []);
+            
+            return tagsToShow.slice(0, 3).map((tag: string, index: number) => (
+              <View key={index} className="bg-gray-100 rounded px-2 py-1 mr-2">
+                <Text className="text-gray-600 text-xs">{tag}</Text>
+              </View>
+            ));
+          })()}
         </View>
       </View>
     </TouchableOpacity>
@@ -435,6 +440,7 @@ const Roleplay = () => {
   // Audio playback state
   const [audioUris, setAudioUris] = useState<{ [key: string]: string }>({});
   const [audioLoading, setAudioLoading] = useState(false);
+  const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const player = useAudioPlayer();
   const status = useAudioPlayerStatus(player);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -857,7 +863,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
   };
 
   const renderSavedPhrase = ({ item }: { item: SavedPhrase }) => {
-    return <SavedPhraseItem item={item} onDelete={showDeleteConfirmation} onAudioPress={playAudio} audioStatus={status} audioLoading={audioLoading} />;
+    return <SavedPhraseItem item={item} onDelete={showDeleteConfirmation} onAudioPress={playAudio} audioStatus={status} audioLoading={audioLoading} playingAudioId={playingAudioId} />;
   };
 
   // Audio playback function
@@ -868,7 +874,10 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       const audioId = audioIds.find(id => id.startsWith(`${current_learn}:`))?.substring(current_learn.length + 1);
       if (!audioId || !APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID) return;
 
+      // Clear previous playing audio and set new one
+      setPlayingAudioId(null);
       setAudioLoading(true);
+      setPlayingAudioId(phraseId);
 
       // Check if audio is already cached locally
       let localAudioFile = audioUris[audioId];
@@ -898,6 +907,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
         } catch (downloadError) {
           console.error('Failed to download audio after retries:', downloadError);
           setAudioLoading(false);
+          setPlayingAudioId(null);
           return;
         }
       }
@@ -909,6 +919,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     } catch (error) {
       console.error('Failed to play audio:', error);
       setAudioLoading(false);
+      setPlayingAudioId(null);
     } finally {
       setAudioLoading(false);
     }
@@ -967,6 +978,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       // Audio has finished playing - reset loading state
       const timer = setTimeout(() => {
         setAudioLoading(false);
+        setPlayingAudioId(null);
       }, 100); // Small delay to ensure status is stable
       
       return () => clearTimeout(timer);
