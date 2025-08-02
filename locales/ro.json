@@ -62,5 +62,77 @@
   "Turkish": "Turcă",
   "We're so glad you chose us": "Suntem atât de bucuroși că ne-ai ales",
   "You're one step closer to fluency!": "Ești cu un pas mai aproape de fluiditate!",
-  "Let's do this!": "Să facem asta!"
+  "Let's do this!": "Să facem asta!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Povești",
+      "description": "Citește povești generate pe baza cererilor tale sau descoperă povești scrise de alții."
+    },
+    "roleplay": {
+      "name": "Joc de Rol",
+      "description": "Implică-te în scenarii interactive pe baza cererilor tale sau a celor create de alții."
+    },
+    "dictionary": {
+      "name": "Dicționar",
+      "description": "Caută și salvează cuvinte ușor în lecțiile tale personalizate"
+    },
+    "flashcards": {
+      "name": "Carduri Flash",
+      "description": "Stăpânește vocabularul cu carduri flash propulsate de algoritmii noștri de repetiție cu intervale."
+    },
+    "tutor": {
+      "name": "Tutor AI",
+      "description": "Alătură-te tutorului nostru AI în explorarea lecțiilor și exercițiilor personalizate."
+    },
+    "drills": {
+      "name": "Exerciții Personalizate",
+      "description": "Revizuiește ce contează — pe baza a ceea ce înveți, nu listele generice de cuvinte."
+    },
+    "chat": {
+      "name": "Chat cu Oricine",
+      "description": "Vorbește cu oricine — vom traduce chat-urile tale în limba țintă în timp real."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Traduce text instant și salvează cuvinte noi pentru revizuire ulterioară — grozav pentru călătorii."
+    },
+    "translate": {
+      "name": "Traduce",
+      "description": "Traduce ca Google — dar mai inteligent. Salvează cuvinte noi direct în pachetul tău de învățare."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Stăpânește pronunția chineză cu lecții interactive Pinyin."
+    },
+    "devanagari": {
+      "name": "Învață Devanagari",
+      "description": "Învață scrierea hindi cu ghiduri pas cu pas și exerciții."
+    }
+  },
+  "featureDemo": {
+    "title": "Experimentează tehnologia noastră avansată de învățare automată",
+    "subtitle": "Care este perfect adaptată nevoilor tale personale de învățare.",
+    "teamTitle": "Suntem o echipă mică cu resurse limitate",
+    "teamSubtitle": "De aceea oferim atât un plan gratuit, cât și unul premium pentru a sprijini toate tipurile de învățători.",
+    "free": {
+      "title": "Gratuit",
+      "badge": "Gratuit pentru totdeauna",
+      "subtitle": "Începe cu învățarea de bază a limbilor",
+      "oneLanguage": "O limbă",
+      "dailyLimits": "Acces la toate funcțiile, cu limite zilnice",
+      "basicTracking": "Urmărirea de bază a progresului",
+      "perfectFor": "Perfect pentru:",
+      "perfectForDesc": "Învățători ocazionali sau cei care abia încep"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Cel mai popular",
+      "subtitle": "Deblochează experiența completă de învățare",
+      "unlimitedLanguages": "Limbi nelimitate",
+      "unlimitedAccess": "Acces nelimitat la toate funcțiile",
+      "detailedInsights": "Perspective detaliate și rapoarte",
+      "perfectFor": "Perfect pentru:",
+      "perfectForDesc": "Învățători dedicați și entuziaști ai limbilor"
+    }
+  }
 }

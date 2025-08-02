@@ -62,5 +62,77 @@
   "Turkish": "Bahasa Turki",
   "We're so glad you chose us": "Kami sangat senang Anda memilih kami",
   "You're one step closer to fluency!": "Anda selangkah lebih dekat dengan kelancaran!",
-  "Let's do this!": "Mari kita lakukan!"
+  "Let's do this!": "Mari kita lakukan!",
+  "features": {
+    "miniStories": {
+      "name": "Cerita Mini",
+      "description": "Baca cerita yang dibuat berdasarkan permintaan Anda, atau temukan cerita yang ditulis oleh orang lain."
+    },
+    "roleplay": {
+      "name": "Roleplay",
+      "description": "Ikuti skenario interaktif berdasarkan permintaan Anda atau permintaan yang dibuat oleh orang lain."
+    },
+    "dictionary": {
+      "name": "Kamus",
+      "description": "Cari dan simpan kata dengan mudah ke dalam pelajaran yang dipersonalisasi"
+    },
+    "flashcards": {
+      "name": "Kartu Flash",
+      "description": "Kuasai kosakata dengan kartu flash yang didukung oleh algoritma pengulangan berjarak kami."
+    },
+    "tutor": {
+      "name": "Tutor AI",
+      "description": "Bergabunglah dengan tutor AI kami dalam menjelajahi pelajaran dan latihan yang dipersonalisasi."
+    },
+    "drills": {
+      "name": "Latihan Kustom",
+      "description": "Tinjau yang penting — berdasarkan apa yang Anda pelajari, bukan daftar kata generik."
+    },
+    "chat": {
+      "name": "Chat dengan Siapa Saja",
+      "description": "Bicara dengan siapa saja — kami akan menerjemahkan chat Anda ke bahasa target secara real time."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Terjemahkan teks secara instan dan simpan kata baru untuk ditinjau nanti — bagus untuk bepergian."
+    },
+    "translate": {
+      "name": "Terjemahkan",
+      "description": "Terjemahkan seperti Google — tapi lebih pintar. Simpan kata baru langsung ke deck pembelajaran Anda."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Kuasa pengucapan Mandarin dengan pelajaran Pinyin interaktif."
+    },
+    "devanagari": {
+      "name": "Belajar Devanagari",
+      "description": "Pelajari aksara Hindi dengan panduan langkah demi langkah dan latihan."
+    }
+  },
+  "featureDemo": {
+    "title": "Rasakan teknologi pembelajaran mesin canggih kami",
+    "subtitle": "Yang disesuaikan sempurna dengan kebutuhan pembelajaran pribadi Anda.",
+    "teamTitle": "Kami adalah tim kecil dengan sumber daya terbatas",
+    "teamSubtitle": "Itulah mengapa kami menawarkan paket Gratis dan Premium untuk mendukung semua jenis pembelajar.",
+    "free": {
+      "title": "Gratis",
+      "badge": "Gratis selamanya",
+      "subtitle": "Mulai dengan pembelajaran bahasa dasar",
+      "oneLanguage": "Satu bahasa",
+      "dailyLimits": "Akses ke semua fitur, dengan batasan harian",
+      "basicTracking": "Pelacakan kemajuan dasar",
+      "perfectFor": "Sempurna untuk:",
+      "perfectForDesc": "Pembelajar santai, atau yang baru memulai"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Paling populer",
+      "subtitle": "Buka pengalaman pembelajaran penuh",
+      "unlimitedLanguages": "Bahasa tak terbatas",
+      "unlimitedAccess": "Akses tak terbatas ke semua fitur",
+      "detailedInsights": "Wawasan dan laporan detail",
+      "perfectFor": "Sempurna untuk:",
+      "perfectForDesc": "Pembelajar yang berdedikasi dan pecinta bahasa"
+    }
+  }
 }

@@ -62,5 +62,77 @@
   "Turkish": "Turkki",
   "We're so glad you chose us": "Olemme niin iloisia, että valitsit meidät",
   "You're one step closer to fluency!": "Olet yhden askeleen lähempänä sujuvuutta!",
-  "Let's do this!": "Tehdään se!"
+  "Let's do this!": "Tehdään se!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Tarinat",
+      "description": "Lue generoituja tarinoita kehotustesi perusteella tai löydä muiden kirjoittamia tarinoita."
+    },
+    "roleplay": {
+      "name": "Roolileikit",
+      "description": "Osallistu interaktiivisiin skenaarioihin kehotustesi tai muiden luomien kehotusten perusteella."
+    },
+    "dictionary": {
+      "name": "Sanakirja",
+      "description": "Etsi ja tallenna sanoja helposti henkilökohtaisiin oppitunteihin"
+    },
+    "flashcards": {
+      "name": "Muistikortit",
+      "description": "Hallitse sanavarasto muistikorteilla, joita tukevat meidän välimuistikertauksen algoritmimme."
+    },
+    "tutor": {
+      "name": "AI Ohjaaja",
+      "description": "Liity AI-ohjaajamme mukaan henkilökohtaisten oppituntien ja harjoitusten tutkimiseen."
+    },
+    "drills": {
+      "name": "Mukautetut Harjoitukset",
+      "description": "Kertaa se, mikä on tärkeää — perustuen siihen, mitä opit, ei yleisiin sanaluetteloihin."
+    },
+    "chat": {
+      "name": "Chattaa Kenen Tahansa Kanssa",
+      "description": "Puhu kenelle tahansa — kääntämme chattisi kohdekieleesi reaaliajassa."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Käännä tekstiä heti ja tallenna uusia sanoja myöhempää tarkastelua varten — loistava matkustamiseen."
+    },
+    "translate": {
+      "name": "Käännä",
+      "description": "Käännä kuten Google — mutta fiksummin. Tallenna uusia sanoja suoraan oppimispakettiisi."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Hallitse kiinan ääntämys interaktiivisilla Pinyin-oppitunneilla."
+    },
+    "devanagari": {
+      "name": "Opettele Devanagari",
+      "description": "Opettele hindin kirjoitusjärjestelmä askel-askeleelta ohjeiden ja harjoitusten avulla."
+    }
+  },
+  "featureDemo": {
+    "title": "Koe edistynyt koneoppimisteknologiamme",
+    "subtitle": "Joka on täydellisesti räätälöity henkilökohtaisiin oppimistarpeisiisi.",
+    "teamTitle": "Olemme pieni tiimi rajoitetuilla resursseilla",
+    "teamSubtitle": "Siksi tarjoamme sekä ilmaisen että premium-suunnitelman tukeaksemme kaiken tyyppisiä oppijoita.",
+    "free": {
+      "title": "Ilmainen",
+      "badge": "Ilmainen ikuisesti",
+      "subtitle": "Aloita perus kielten oppimisella",
+      "oneLanguage": "Yksi kieli",
+      "dailyLimits": "Pääsy kaikkiin ominaisuuksiin päivittäisillä rajoilla",
+      "basicTracking": "Perus edistymisen seuranta",
+      "perfectFor": "Täydellinen:",
+      "perfectForDesc": "Satunnaisille oppijoille tai niille, jotka vasta alkavat"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Suosituin",
+      "subtitle": "Avaa täydellinen oppimiskokemus",
+      "unlimitedLanguages": "Rajoittamattomat kielet",
+      "unlimitedAccess": "Rajoittamaton pääsy kaikkiin ominaisuuksiin",
+      "detailedInsights": "Yksityiskohtaiset oivallukset ja raportit",
+      "perfectFor": "Täydellinen:",
+      "perfectForDesc": "Omistautuneille oppijoille ja kielten harrastajille"
+    }
+  }
 }

@@ -62,5 +62,77 @@
   "Turkish": "Tiếng Thổ Nhĩ Kỳ",
   "We're so glad you chose us": "Chúng tôi rất vui vì bạn đã chọn chúng tôi",
   "You're one step closer to fluency!": "Bạn đã tiến thêm một bước gần hơn đến sự trôi chảy!",
-  "Let's do this!": "Hãy làm điều này!"
+  "Let's do this!": "Hãy làm điều này!",
+  "features": {
+    "miniStories": {
+      "name": "Truyện ngắn",
+      "description": "Đọc những câu chuyện được tạo ra dựa trên gợi ý của bạn, hoặc khám phá những câu chuyện được viết bởi người khác."
+    },
+    "roleplay": {
+      "name": "Đóng vai",
+      "description": "Tham gia vào các tình huống tương tác dựa trên gợi ý của bạn hoặc gợi ý được tạo bởi người khác."
+    },
+    "dictionary": {
+      "name": "Từ điển",
+      "description": "Dễ dàng tìm kiếm và lưu từ vào các bài học cá nhân hóa của bạn"
+    },
+    "flashcards": {
+      "name": "Thẻ ghi nhớ",
+      "description": "Làm chủ từ vựng với thẻ ghi nhớ được hỗ trợ bởi các thuật toán lặp lại có khoảng cách của chúng tôi."
+    },
+    "tutor": {
+      "name": "Gia sư AI",
+      "description": "Tham gia cùng gia sư AI của chúng tôi trong việc khám phá các bài học và thực hành cá nhân hóa."
+    },
+    "drills": {
+      "name": "Bài tập tùy chỉnh",
+      "description": "Ôn tập những gì quan trọng — dựa trên những gì bạn đang học, không phải danh sách từ chung chung."
+    },
+    "chat": {
+      "name": "Trò chuyện với bất kỳ ai",
+      "description": "Nói chuyện với bất kỳ ai — chúng tôi sẽ dịch các cuộc trò chuyện của bạn sang ngôn ngữ mục tiêu theo thời gian thực."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Dịch văn bản ngay lập tức và lưu từ mới để xem lại sau — tuyệt vời cho du lịch."
+    },
+    "translate": {
+      "name": "Dịch",
+      "description": "Dịch như Google — nhưng thông minh hơn. Lưu từ mới trực tiếp vào bộ bài học của bạn."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Làm chủ phát âm tiếng Trung với các bài học Pinyin tương tác."
+    },
+    "devanagari": {
+      "name": "Học Devanagari",
+      "description": "Học chữ viết Hindi với hướng dẫn từng bước và thực hành."
+    }
+  },
+  "featureDemo": {
+    "title": "Trải nghiệm công nghệ học máy tiên tiến của chúng tôi",
+    "subtitle": "Được điều chỉnh hoàn hảo cho nhu cầu học tập cá nhân của bạn.",
+    "teamTitle": "Chúng tôi là một nhóm nhỏ với tài nguyên hạn chế",
+    "teamSubtitle": "Đó là lý do tại sao chúng tôi cung cấp cả gói Miễn phí và Premium để hỗ trợ tất cả các loại người học.",
+    "free": {
+      "title": "Miễn phí",
+      "badge": "Miễn phí mãi mãi",
+      "subtitle": "Bắt đầu với việc học ngôn ngữ cơ bản",
+      "oneLanguage": "Một ngôn ngữ",
+      "dailyLimits": "Truy cập tất cả tính năng với giới hạn hàng ngày",
+      "basicTracking": "Theo dõi tiến độ cơ bản",
+      "perfectFor": "Hoàn hảo cho:",
+      "perfectForDesc": "Người học thường xuyên hoặc những người mới bắt đầu"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Phổ biến nhất",
+      "subtitle": "Mở khóa trải nghiệm học tập đầy đủ",
+      "unlimitedLanguages": "Ngôn ngữ không giới hạn",
+      "unlimitedAccess": "Truy cập không giới hạn tất cả tính năng",
+      "detailedInsights": "Thông tin chi tiết và báo cáo",
+      "perfectFor": "Hoàn hảo cho:",
+      "perfectForDesc": "Người học tận tâm và những người đam mê ngôn ngữ"
+    }
+  }
 }

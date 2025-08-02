@@ -62,5 +62,77 @@
   "Turkish": "Türkçe",
   "We're so glad you chose us": "Bizi seçtiğiniz için çok mutluyuz",
   "You're one step closer to fluency!": "Akıcılığa bir adım daha yakınsınız!",
-  "Let's do this!": "Hadi yapalım!"
+  "Let's do this!": "Hadi yapalım!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Hikayeler",
+      "description": "İsteğinize göre oluşturulan hikayeleri okuyun veya başkaları tarafından yazılan hikayeleri keşfedin."
+    },
+    "roleplay": {
+      "name": "Rol Yapma",
+      "description": "İsteğinize veya başkaları tarafından oluşturulan isteklere dayalı etkileşimli senaryolara katılın."
+    },
+    "dictionary": {
+      "name": "Sözlük",
+      "description": "Kişiselleştirilmiş derslerinize kolayca arama yapın ve kelimeleri kaydedin"
+    },
+    "flashcards": {
+      "name": "Hafıza Kartları",
+      "description": "Aralıklı tekrar algoritmalarımızla desteklenen hafıza kartlarıyla kelime haznenizi geliştirin."
+    },
+    "tutor": {
+      "name": "AI Öğretmen",
+      "description": "Kişiselleştirilmiş dersleri ve pratiği keşfetmek için AI öğretmenimize katılın."
+    },
+    "drills": {
+      "name": "Özel Alıştırmalar",
+      "description": "Önemli olanı gözden geçirin — genel kelime listeleri değil, öğrendiğiniz şeye dayalı."
+    },
+    "chat": {
+      "name": "Herkesle Sohbet Et",
+      "description": "Herkesle konuşun — sohbetlerinizi gerçek zamanlı olarak hedef dilinize çevireceğiz."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Metni anında çevirin ve yeni kelimeleri daha sonra gözden geçirmek için kaydedin — seyahat için harika."
+    },
+    "translate": {
+      "name": "Çeviri",
+      "description": "Google gibi çevirin — ama daha akıllı. Yeni kelimeleri doğrudan öğrenme destenize kaydedin."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Etkileşimli Pinyin dersleriyle Çince telaffuzu öğrenin."
+    },
+    "devanagari": {
+      "name": "Devanagari Öğrenin",
+      "description": "Adım adım rehberler ve pratikle Hint yazısını öğrenin."
+    }
+  },
+  "featureDemo": {
+    "title": "Gelişmiş makine öğrenimi teknolojimizi deneyimleyin",
+    "subtitle": "Kişisel öğrenme ihtiyaçlarınıza mükemmel şekilde uyarlanmış.",
+    "teamTitle": "Sınırlı kaynaklara sahip küçük bir ekibiz",
+    "teamSubtitle": "Bu yüzden tüm öğrenci türlerini desteklemek için hem Ücretsiz hem de Premium plan sunuyoruz.",
+    "free": {
+      "title": "Ücretsiz",
+      "badge": "Sonsuza kadar ücretsiz",
+      "subtitle": "Temel dil öğrenimiyle başlayın",
+      "oneLanguage": "Bir dil",
+      "dailyLimits": "Günlük sınırlarla tüm özelliklere erişim",
+      "basicTracking": "Temel ilerleme takibi",
+      "perfectFor": "Mükemmel için:",
+      "perfectForDesc": "Günlük öğrenciler veya yeni başlayanlar"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "En popüler",
+      "subtitle": "Tam öğrenme deneyimini açın",
+      "unlimitedLanguages": "Sınırsız dil",
+      "unlimitedAccess": "Tüm özelliklere sınırsız erişim",
+      "detailedInsights": "Detaylı içgörüler ve raporlar",
+      "perfectFor": "Mükemmel için:",
+      "perfectForDesc": "Kararlı öğrenciler ve dil tutkunları"
+    }
+  }
 }

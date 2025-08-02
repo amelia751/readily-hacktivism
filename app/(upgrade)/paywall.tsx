@@ -37,8 +37,13 @@ export default function Paywall() {
 
   // Get geo-adjusted prices for display
   const getDisplayPrice = (originalPrice: number, isAnnual: boolean = false) => {
-    if (!geoPricing || geoPricing.tier.tier === 'premium') {
+    if (!geoPricing) {
       return originalPrice;
+    }
+    
+    // For premium tier, return exact rounded prices
+    if (geoPricing.tier.tier === 'premium') {
+      return isAnnual ? 179.99 : 29.99;
     }
     
     // For economy tier, return exact rounded prices instead of calculated discounts
@@ -283,10 +288,7 @@ export default function Paywall() {
                 )}
               </View>
               <Text className="text-base">
-                {geoPricing && geoPricing.tier.tier !== 'premium' 
-                  ? `${formatPrice(getDisplayPrice(annualPackage.product.price, true))} / Year`
-                  : `${annualPackage.product.priceString} / Year`
-                }
+                {formatPrice(getDisplayPrice(annualPackage.product.price, true))} / Year
               </Text>
             </View>
           </TouchableOpacity>
@@ -302,10 +304,7 @@ export default function Paywall() {
             <View className="flex-1">
               <Text className="font-semibold text-xl mb-1">Monthly</Text>
               <Text className="text-base">
-                {geoPricing && geoPricing.tier.tier !== 'premium'
-                  ? `${formatPrice(getDisplayPrice(monthlyPackage.product.price))} / Month`
-                  : `${monthlyPackage.product.priceString} / Month`
-                }
+                {formatPrice(getDisplayPrice(monthlyPackage.product.price))} / Month
               </Text>
             </View>
           </TouchableOpacity>

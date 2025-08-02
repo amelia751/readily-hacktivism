@@ -62,5 +62,77 @@
   "Turkish": "Turščina",
   "We're so glad you chose us": "Tako smo veseli, da ste nas izbrali",
   "You're one step closer to fluency!": "Ste korak bližje tekočemu govoru!",
-  "Let's do this!": "Naredimo to!"
+  "Let's do this!": "Naredimo to!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Zgodbe",
+      "description": "Preberite ustvarjene zgodbe na podlagi vaših zahtev ali odkrijte zgodbe, ki so jih napisali drugi."
+    },
+    "roleplay": {
+      "name": "Roleplay",
+      "description": "Vključite se v interaktivne scenarije na podlagi vaših zahtev ali zahtev, ki so jih ustvarili drugi."
+    },
+    "dictionary": {
+      "name": "Slovar",
+      "description": "Enostavno poiščite in shranite besede v vaše prilagojene lekcije"
+    },
+    "flashcards": {
+      "name": "Flašice",
+      "description": "Obvladajte besedišče s flašicami, ki jih poganjajo naši algoritmi intervalnega ponavljanja."
+    },
+    "tutor": {
+      "name": "AI Mentor",
+      "description": "Pridružite se našemu AI mentorju pri raziskovanju prilagojenih lekcij in vaj."
+    },
+    "drills": {
+      "name": "Prilagojene Vaje",
+      "description": "Preglejte, kar je pomembno — na podlagi tega, kar se učite, ne generičnih seznamov besed."
+    },
+    "chat": {
+      "name": "Klepet s Kogarkoli",
+      "description": "Pogovorite se s kogarkoli — vaše klepete bomo prevedli v ciljni jezik v realnem času."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Takoj prevedite besedilo in shranite nove besede za poznejši pregled — odlično za potovanja."
+    },
+    "translate": {
+      "name": "Prevedi",
+      "description": "Prevedite kot Google — vendar pametneje. Shranite nove besede neposredno v vaš učni paket."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Obvladajte kitajsko izgovorjavo z interaktivnimi lekcijami Pinyin."
+    },
+    "devanagari": {
+      "name": "Naučite se Devanagari",
+      "description": "Naučite se hindujsko pisavo s korak za korakom vodniki in vajami."
+    }
+  },
+  "featureDemo": {
+    "title": "Doživite našo napredno tehnologijo strojnega učenja",
+    "subtitle": "Ki je popolnoma prilagojena vašim osebnim potrebam učenja.",
+    "teamTitle": "Smo majhna ekipa z omejenimi viri",
+    "teamSubtitle": "Zato ponujamo tako brezplačen kot premium načrt za podporo vsem vrstam študentov.",
+    "free": {
+      "title": "Brezplačno",
+      "badge": "Brezplačno za vedno",
+      "subtitle": "Začnite z osnovnim učenjem jezikov",
+      "oneLanguage": "En jezik",
+      "dailyLimits": "Dostop do vseh funkcij z dnevnimi omejitvami",
+      "basicTracking": "Osnovno sledenje napredka",
+      "perfectFor": "Popolno za:",
+      "perfectForDesc": "Priložnostne študente ali tiste, ki šele začenjajo"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Najbolj priljubljeno",
+      "subtitle": "Odklenite popolno učno izkušnjo",
+      "unlimitedLanguages": "Neomejeni jeziki",
+      "unlimitedAccess": "Neomejen dostop do vseh funkcij",
+      "detailedInsights": "Podrobni vpogledi in poročila",
+      "perfectFor": "Popolno za:",
+      "perfectForDesc": "Predane študente in jezikovne navdušence"
+    }
+  }
 }

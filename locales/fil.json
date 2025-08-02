@@ -62,5 +62,77 @@
   "Turkish": "Turkish",
   "We're so glad you chose us": "Masaya kami na pinili mo kami",
   "You're one step closer to fluency!": "Isang hakbang na lang malapit ka na sa pagiging magaling!",
-  "Let's do this!": "Gawin natin ito!"
+  "Let's do this!": "Gawin natin ito!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Kwento",
+      "description": "Basahin ang mga nabuong kwento batay sa iyong mga prompt, o tuklasin ang mga kwentong isinulat ng iba."
+    },
+    "roleplay": {
+      "name": "Roleplay",
+      "description": "Makilahok sa mga interactive na scenario batay sa iyong mga prompt o mga prompt na ginawa ng iba."
+    },
+    "dictionary": {
+      "name": "Diksyunaryo",
+      "description": "Madaling maghanap at mag-save ng mga salita sa iyong mga personalized na lesson"
+    },
+    "flashcards": {
+      "name": "Flashcards",
+      "description": "Masterin ang vocabulary gamit ang flashcards na pinagana ng aming spaced repetition algorithms."
+    },
+    "tutor": {
+      "name": "AI Tutor",
+      "description": "Sumali sa aming AI tutor sa pag-explore ng personalized na mga lesson at practice."
+    },
+    "drills": {
+      "name": "Custom Drills",
+      "description": "I-review ang mga bagay na mahalaga — batay sa kung ano ang iyong inaaral, hindi generic na word lists."
+    },
+    "chat": {
+      "name": "Chat sa Kahit Sino",
+      "description": "Makipag-usap sa kahit sino — i-translate namin ang iyong mga chat sa iyong target language sa real time."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "I-translate ang text agad at i-save ang mga bagong salita para sa review sa susunod — maganda para sa travel."
+    },
+    "translate": {
+      "name": "Translate",
+      "description": "Mag-translate tulad ng Google — pero mas matalino. I-save ang mga bagong salita diretso sa iyong learning deck."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Masterin ang Chinese pronunciation gamit ang interactive na Pinyin lessons."
+    },
+    "devanagari": {
+      "name": "Matuto ng Devanagari",
+      "description": "Matuto ng Hindi script gamit ang step-by-step guides at practice."
+    }
+  },
+  "featureDemo": {
+    "title": "Makaranas ng aming advanced machine learning technology",
+    "subtitle": "Na perpektong na-customize para sa iyong personal na learning needs.",
+    "teamTitle": "Maliit na team kami na may limitadong resources",
+    "teamSubtitle": "Kaya nag-o-offer kami ng both Free at Premium plan para suportahan ang lahat ng types ng learners.",
+    "free": {
+      "title": "Libre",
+      "badge": "Libre forever",
+      "subtitle": "Magsimula sa basic language learning",
+      "oneLanguage": "Isang language",
+      "dailyLimits": "Access sa lahat ng features, may daily limits",
+      "basicTracking": "Basic progress tracking",
+      "perfectFor": "Perfect para sa:",
+      "perfectForDesc": "Casual learners, o yung mga nagsisimula pa lang"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Pinakasikat",
+      "subtitle": "I-unlock ang full learning experience",
+      "unlimitedLanguages": "Unlimited languages",
+      "unlimitedAccess": "Unlimited access sa lahat ng features",
+      "detailedInsights": "Detailed insights at reports",
+      "perfectFor": "Perfect para sa:",
+      "perfectForDesc": "Dedicated learners at language enthusiasts"
+    }
+  }
 }

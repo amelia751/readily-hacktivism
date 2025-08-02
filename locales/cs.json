@@ -62,5 +62,77 @@
   "Turkish": "Turečtina",
   "We're so glad you chose us": "Jsme tak rádi, že jste si vybrali nás",
   "You're one step closer to fluency!": "Jste o krok blíže k plynulosti!",
-  "Let's do this!": "Pojďme na to!"
+  "Let's do this!": "Pojďme na to!",
+  "features": {
+    "miniStories": {
+      "name": "Mini příběhy",
+      "description": "Čtěte generované příběhy na základě vašich promptů nebo objevte příběhy napsané ostatními."
+    },
+    "roleplay": {
+      "name": "Roleplay",
+      "description": "Zapojte se do interaktivních scénářů na základě vašich promptů nebo promptů vytvořených ostatními."
+    },
+    "dictionary": {
+      "name": "Slovník",
+      "description": "Snadno vyhledávejte a ukládejte slova do vašich personalizovaných lekcí"
+    },
+    "flashcards": {
+      "name": "Kartičky",
+      "description": "Ovládněte slovní zásobu pomocí kartiček poháněných našimi algoritmy opakování s mezerami."
+    },
+    "tutor": {
+      "name": "AI Tutor",
+      "description": "Připojte se k našemu AI tutorovi při objevování personalizovaných lekcí a cvičení."
+    },
+    "drills": {
+      "name": "Vlastní cvičení",
+      "description": "Opakujte to, co je důležité — na základě toho, co se učíte, ne obecných seznamů slov."
+    },
+    "chat": {
+      "name": "Chat s kýmkoliv",
+      "description": "Mluvte s kýmkoliv — přeložíme vaše chaty do vašeho cílového jazyka v reálném čase."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Okamžitě překládejte text a ukládejte nová slova k pozdějšímu přezkoumání — skvělé pro cestování."
+    },
+    "translate": {
+      "name": "Překlad",
+      "description": "Překládejte jako Google — ale chytřeji. Ukládejte nová slova přímo do vašeho studijního balíčku."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Ovládněte čínskou výslovnost pomocí interaktivních lekcí Pinyin."
+    },
+    "devanagari": {
+      "name": "Naučte se Devanagari",
+      "description": "Naučte se hindské písmo pomocí krok za krokem průvodců a cvičení."
+    }
+  },
+  "featureDemo": {
+    "title": "Zažijte naši pokročilou technologii strojového učení",
+    "subtitle": "Která je dokonale přizpůsobena vašim osobním studijním potřebám.",
+    "teamTitle": "Jsme malý tým s omezenými zdroji",
+    "teamSubtitle": "Proto nabízíme jak bezplatný, tak prémiový plán pro podporu všech typů studentů.",
+    "free": {
+      "title": "Zdarma",
+      "badge": "Navždy zdarma",
+      "subtitle": "Začněte se základním učením jazyků",
+      "oneLanguage": "Jeden jazyk",
+      "dailyLimits": "Přístup ke všem funkcím s denními limity",
+      "basicTracking": "Základní sledování pokroku",
+      "perfectFor": "Perfektní pro:",
+      "perfectForDesc": "Příležitostné studenty nebo ty, kteří právě začínají"
+    },
+    "premium": {
+      "title": "Prémiový",
+      "badge": "Nejpopulárnější",
+      "subtitle": "Odemkněte plnou studijní zkušenost",
+      "unlimitedLanguages": "Neomezené jazyky",
+      "unlimitedAccess": "Neomezený přístup ke všem funkcím",
+      "detailedInsights": "Podrobné poznatky a zprávy",
+      "perfectFor": "Perfektní pro:",
+      "perfectForDesc": "Oddané studenty a nadšence jazyků"
+    }
+  }
 }

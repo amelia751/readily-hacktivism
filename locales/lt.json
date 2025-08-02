@@ -62,5 +62,77 @@
   "Turkish": "Turkų",
   "We're so glad you chose us": "Mes labai džiaugiamės, kad pasirinkote mus",
   "You're one step closer to fluency!": "Jūs esate vienu žingsniu arčiau sklandumo!",
-  "Let's do this!": "Padarykime tai!"
+  "Let's do this!": "Padarykime tai!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Istorijos",
+      "description": "Skaitykite sugeneruotas istorijas pagal jūsų užklausas arba atraskite kitų parašytas istorijas."
+    },
+    "roleplay": {
+      "name": "Rolių Žaidimas",
+      "description": "Dalyvaukite interaktyviuose scenarijuose pagal jūsų užklausas arba kitų sukurtus užklausas."
+    },
+    "dictionary": {
+      "name": "Žodynas",
+      "description": "Lengvai ieškokite ir išsaugokite žodžius į jūsų individualius pamokas"
+    },
+    "flashcards": {
+      "name": "Kortelės",
+      "description": "Išmokite žodyną su kortelėmis, kurias varo mūsų intervalų kartojimo algoritmai."
+    },
+    "tutor": {
+      "name": "AI Mokytojas",
+      "description": "Prisijunkite prie mūsų AI mokytojo tyrinėjant individualius pamokus ir pratimus."
+    },
+    "drills": {
+      "name": "Individualūs Pratimai",
+      "description": "Peržiūrėkite tai, kas svarbu — remiantis tuo, ką mokotės, o ne bendriniais žodžių sąrašais."
+    },
+    "chat": {
+      "name": "Pokalbiai su Bet Kuo",
+      "description": "Kalbėkitės su bet kuo — mes realiu laiku išversime jūsų pokalbius į tikslinę kalbą."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Išverskite tekstą akimirksniu ir išsaugokite naujus žodžius vėlesniam peržiūrėjimui — puiku kelionėms."
+    },
+    "translate": {
+      "name": "Vertimas",
+      "description": "Verčiau kaip Google — bet protingiau. Išsaugokite naujus žodžius tiesiogiai į jūsų mokymosi kortų rinkinį."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Išmokite kinų tarimą su interaktyviomis Pinyin pamokomis."
+    },
+    "devanagari": {
+      "name": "Devanagari Mokymasis",
+      "description": "Išmokite hindi raštą su žingsnis po žingsnio vadovais ir pratimais."
+    }
+  },
+  "featureDemo": {
+    "title": "Patirkite mūsų pažangų mašininio mokymosi technologiją",
+    "subtitle": "Kuri puikiai pritaikyta jūsų individualiems mokymosi poreikiams.",
+    "teamTitle": "Mes esame maža komanda su ribotais ištekliais",
+    "teamSubtitle": "Štai kodėl siūlome ir nemokamą, ir premium planus visų tipų mokiniams palaikyti.",
+    "free": {
+      "title": "Nemokama",
+      "badge": "Nemokama amžinai",
+      "subtitle": "Pradėkite su baziniu kalbų mokymusi",
+      "oneLanguage": "Viena kalba",
+      "dailyLimits": "Prieiga prie visų funkcijų su dienos ribojimais",
+      "basicTracking": "Bazinis progreso stebėjimas",
+      "perfectFor": "Puiku:",
+      "perfectForDesc": "Laisvalaikio mokiniai arba tie, kurie tik pradeda"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Populiariausias",
+      "subtitle": "Atidarykite pilną mokymosi patirtį",
+      "unlimitedLanguages": "Neribotos kalbos",
+      "unlimitedAccess": "Neribota prieiga prie visų funkcijų",
+      "detailedInsights": "Išsamūs įžvalgai ir ataskaitos",
+      "perfectFor": "Puiku:",
+      "perfectForDesc": "Dedikuoti mokiniai ir kalbų entuziastai"
+    }
+  }
 }

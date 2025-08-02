@@ -51,8 +51,13 @@ export default function FreeTrial() {
 
   // Get geo-adjusted prices for display
   const getDisplayPrice = (originalPrice: number, isAnnual: boolean = false) => {
-    if (!geoPricing || geoPricing.tier.tier === 'premium') {
+    if (!geoPricing) {
       return originalPrice;
+    }
+    
+    // For premium tier, return exact rounded prices
+    if (geoPricing.tier.tier === 'premium') {
+      return isAnnual ? 179.99 : 29.99;
     }
     
     // For economy tier, return exact rounded prices instead of calculated discounts
@@ -80,26 +85,18 @@ export default function FreeTrial() {
     
     return {
       annual: {
-        line: geoPricing && geoPricing.tier.tier !== 'premium' 
-          ? `Then ${formatPrice(adjustedAnnualPrice)} per year (${formatPrice(adjustedMonthlyFromAnnual)} / month)`
-          : `Then ${annualPackage.product.priceString} per year (${annualPackage.product.pricePerMonthString} / month)`,
+        line: `Then ${formatPrice(adjustedAnnualPrice)} per year (${formatPrice(adjustedMonthlyFromAnnual)} / month)`,
         button: 'Start my free trial',
         package: annualPackage,
         discount: `${discountPercentage}% OFF`,
-        description: geoPricing && geoPricing.tier.tier !== 'premium'
-          ? `First 7 day free. Then ${formatPrice(adjustedAnnualPrice)} / Year.`
-          : `First 7 day free. Then ${annualPackage.product.priceString} / Year.`
+        description: `First 7 day free. Then ${formatPrice(adjustedAnnualPrice)} / Year.`
       },
       monthly: {
-        line: geoPricing && geoPricing.tier.tier !== 'premium'
-          ? `Then ${formatPrice(adjustedMonthlyPrice)} per month`
-          : `Then ${monthlyPackage.product.priceString} per month`,
+        line: `Then ${formatPrice(adjustedMonthlyPrice)} per month`,
         button: 'Start my free trial',
         package: monthlyPackage,
         discount: null,
-        description: geoPricing && geoPricing.tier.tier !== 'premium'
-          ? `First 7 day free. Then ${formatPrice(adjustedMonthlyPrice)} / Month.`
-          : `First 7 day free. Then ${monthlyPackage.product.priceString} / Month.`
+        description: `First 7 day free. Then ${formatPrice(adjustedMonthlyPrice)} / Month.`
       },
     };
   };

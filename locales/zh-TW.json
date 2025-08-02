@@ -62,5 +62,77 @@
   "Turkish": "土耳其語",
   "We're so glad you chose us": "我們很高興您選擇了我們",
   "You're one step closer to fluency!": "您離流利又近了一步！",
-  "Let's do this!": "讓我們開始吧！"
+  "Let's do this!": "讓我們開始吧！",
+  "features": {
+    "miniStories": {
+      "name": "迷你故事",
+      "description": "閱讀根據您的提示生成的故事，或探索他人撰寫的故事。"
+    },
+    "roleplay": {
+      "name": "角色扮演",
+      "description": "參與基於您的提示或他人創建的提示的互動場景。"
+    },
+    "dictionary": {
+      "name": "字典",
+      "description": "輕鬆搜尋並將單字儲存到您的個人化課程中"
+    },
+    "flashcards": {
+      "name": "閃卡",
+      "description": "透過我們間隔重複演算法驅動的閃卡掌握詞彙。"
+    },
+    "tutor": {
+      "name": "AI 導師",
+      "description": "加入我們的 AI 導師，探索個人化課程和練習。"
+    },
+    "drills": {
+      "name": "自訂練習",
+      "description": "複習重要內容 — 基於您正在學習的內容，而非通用單字清單。"
+    },
+    "chat": {
+      "name": "與任何人聊天",
+      "description": "與任何人交談 — 我們會即時將您的對話翻譯成您的目標語言。"
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "即時翻譯文字並儲存新單字以供稍後複習 — 非常適合旅行。"
+    },
+    "translate": {
+      "name": "翻譯",
+      "description": "像 Google 一樣翻譯 — 但更聰明。直接將新單字儲存到您的學習牌組中。"
+    },
+    "learnPinyin": {
+      "name": "拼音",
+      "description": "透過互動式拼音課程掌握中文發音。"
+    },
+    "devanagari": {
+      "name": "學習天城文",
+      "description": "透過逐步指南和練習學習印地文書寫系統。"
+    }
+  },
+  "featureDemo": {
+    "title": "體驗我們先進的機器學習技術",
+    "subtitle": "完美適配您的個人學習需求。",
+    "teamTitle": "我們是一個資源有限的小團隊",
+    "teamSubtitle": "這就是為什麼我們提供免費和進階方案來支援所有類型的學習者。",
+    "free": {
+      "title": "免費",
+      "badge": "永久免費",
+      "subtitle": "從基礎語言學習開始",
+      "oneLanguage": "一種語言",
+      "dailyLimits": "存取所有功能，但有每日限制",
+      "basicTracking": "基本進度追蹤",
+      "perfectFor": "完美適合：",
+      "perfectForDesc": "休閒學習者或剛開始的人"
+    },
+    "premium": {
+      "title": "進階版",
+      "badge": "最受歡迎",
+      "subtitle": "解鎖完整的學習體驗",
+      "unlimitedLanguages": "無限語言",
+      "unlimitedAccess": "無限存取所有功能",
+      "detailedInsights": "詳細洞察和報告",
+      "perfectFor": "完美適合：",
+      "perfectForDesc": "專注的學習者和語言愛好者"
+    }
+  }
 }

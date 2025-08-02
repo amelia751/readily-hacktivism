@@ -49,7 +49,7 @@ export default function PracticeScreen() {
                 Custom Drills
               </Text>
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
-                {drillsFeature?.description}
+                Practice with custom drills tailored to your learning needs.
               </Text>
             </View>
           </View>
@@ -93,11 +93,10 @@ export default function PracticeScreen() {
                 Flashcards
               </Text>
               <Text className="text-sm text-gray-500 leading-5" style={{ fontFamily: 'Inter-Regular' }}>
-                {flashcardsFeature?.description}
+                Review with flashcards to reinforce your memory.
               </Text>
             </View>
           </View>
-              
           <View className="flex-row items-center justify-between px-5 pb-5 pt-3 border-t border-gray-100">
             <View className="bg-indigo-100 rounded-lg px-3 py-1.5 border border-indigo-200">
               <Text className="text-xs font-semibold text-indigo-800" style={{ fontFamily: 'Inter-SemiBold' }}>

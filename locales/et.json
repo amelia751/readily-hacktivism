@@ -62,5 +62,77 @@
   "Turkish": "Türgi",
   "We're so glad you chose us": "Oleme nii rõõmsad, et valisite meid",
   "You're one step closer to fluency!": "Olete ühe sammu lähemal voolavusele!",
-  "Let's do this!": "Teeme seda!"
+  "Let's do this!": "Teeme seda!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Lood",
+      "description": "Lugege teie juhiste põhjal genereeritud lugusid või avastage teiste kirjutatud lugusid."
+    },
+    "roleplay": {
+      "name": "Rollimäng",
+      "description": "Osalege interaktiivsetes stsenaariumites teie juhiste või teiste loodud juhiste põhjal."
+    },
+    "dictionary": {
+      "name": "Sõnaraamat",
+      "description": "Otsige ja salvestage sõnu kergesti oma isiklikesse õppetundidesse"
+    },
+    "flashcards": {
+      "name": "Mälukaardid",
+      "description": "Valdake sõnavara mälukaartidega, mida toetavad meie vahekauguse kordamise algoritmid."
+    },
+    "tutor": {
+      "name": "AI Juhendaja",
+      "description": "Liituge meie AI juhendajaga isiklike õppetundide ja harjutuste uurimisel."
+    },
+    "drills": {
+      "name": "Kohandatud Harjutused",
+      "description": "Korrake seda, mis on oluline — põhinedes sellel, mida õpite, mitte üldistel sõnade nimekirjadel."
+    },
+    "chat": {
+      "name": "Vestelge Kellega Tahes",
+      "description": "Rääkige kellega tahes — tõlgime teie vestlused teie sihtkeelde reaalajas."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Tõlkige teksti kohe ja salvestage uued sõnad hilisemaks ülevaatamiseks — suurepärane reisimiseks."
+    },
+    "translate": {
+      "name": "Tõlgi",
+      "description": "Tõlkige nagu Google — aga targemalt. Salvestage uued sõnad otse oma õppekomplekti."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Valdake hiina hääldust interaktiivsete Pinyin õppetundidega."
+    },
+    "devanagari": {
+      "name": "Õppige Devanagari",
+      "description": "Õppige hindi kirja samm-sammult juhendite ja harjutustega."
+    }
+  },
+  "featureDemo": {
+    "title": "Koguge kogemust meie kõrgetasemelise masinõppe tehnoloogiaga",
+    "subtitle": "Mis on täiuslikult kohandatud teie isiklikele õppevajadustele.",
+    "teamTitle": "Oleme väike meeskond piiratud ressurssidega",
+    "teamSubtitle": "Sellepärast pakume nii tasuta kui ka premium plaani kõigi õppijate tüüpide toetamiseks.",
+    "free": {
+      "title": "Tasuta",
+      "badge": "Tasuta igavesti",
+      "subtitle": "Alustage põhilise keeleõppega",
+      "oneLanguage": "Üks keel",
+      "dailyLimits": "Juurdepääs kõigile funktsioonidele päevaste piirangutega",
+      "basicTracking": "Põhiline edusammude jälgimine",
+      "perfectFor": "Täiuslik:",
+      "perfectForDesc": "Juhuslikud õppijad või need, kes alles alustavad"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Kõige populaarsem",
+      "subtitle": "Avage täielik õppekogemus",
+      "unlimitedLanguages": "Piiramatud keeled",
+      "unlimitedAccess": "Piiramatu juurdepääs kõigile funktsioonidele",
+      "detailedInsights": "Üksikasjalikud teadmised ja aruanded",
+      "perfectFor": "Täiuslik:",
+      "perfectForDesc": "Pühendunud õppijad ja keeleentusiastid"
+    }
+  }
 }

@@ -62,5 +62,77 @@
   "Turkish": "Turecki",
   "We're so glad you chose us": "Jesteśmy tak szczęśliwi, że nas wybrałeś",
   "You're one step closer to fluency!": "Jesteś o krok bliżej płynności!",
-  "Let's do this!": "Zróbmy to!"
+  "Let's do this!": "Zróbmy to!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Historie",
+      "description": "Czytaj wygenerowane historie na podstawie Twoich podpowiedzi lub odkryj historie napisane przez innych."
+    },
+    "roleplay": {
+      "name": "Roleplay",
+      "description": "Zaangażuj się w interaktywne scenariusze na podstawie Twoich podpowiedzi lub podpowiedzi stworzonych przez innych."
+    },
+    "dictionary": {
+      "name": "Słownik",
+      "description": "Łatwo wyszukuj i zapisuj słowa do swoich spersonalizowanych lekcji"
+    },
+    "flashcards": {
+      "name": "Fiszki",
+      "description": "Opanuj słownictwo za pomocą fiszek napędzanych naszymi algorytmami powtórek z interwałów."
+    },
+    "tutor": {
+      "name": "AI Nauczyciel",
+      "description": "Dołącz do naszego AI nauczyciela w odkrywaniu spersonalizowanych lekcji i ćwiczeń."
+    },
+    "drills": {
+      "name": "Niestandardowe Ćwiczenia",
+      "description": "Przejrzyj to, co ważne — na podstawie tego, czego się uczysz, a nie ogólnych list słów."
+    },
+    "chat": {
+      "name": "Czat z Każdym",
+      "description": "Rozmawiaj z kimkolwiek — przetłumaczymy Twoje czaty na język docelowy w czasie rzeczywistym."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Tłumacz tekst natychmiast i zapisuj nowe słowa do późniejszego przeglądu — świetne do podróży."
+    },
+    "translate": {
+      "name": "Tłumacz",
+      "description": "Tłumacz jak Google — ale mądrzej. Zapisuj nowe słowa bezpośrednio do swojej talii nauki."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Opanuj chińską wymowę za pomocą interaktywnych lekcji Pinyin."
+    },
+    "devanagari": {
+      "name": "Ucz się Devanagari",
+      "description": "Ucz się pisma hindi za pomocą przewodników krok po kroku i ćwiczeń."
+    }
+  },
+  "featureDemo": {
+    "title": "Doświadcz naszej zaawansowanej technologii uczenia maszynowego",
+    "subtitle": "Która jest idealnie dostosowana do Twoich osobistych potrzeb edukacyjnych.",
+    "teamTitle": "Jesteśmy małym zespołem z ograniczonymi zasobami",
+    "teamSubtitle": "Dlatego oferujemy zarówno plan darmowy, jak i premium, aby wspierać wszystkie typy uczniów.",
+    "free": {
+      "title": "Darmowy",
+      "badge": "Darmowy na zawsze",
+      "subtitle": "Zacznij z podstawową nauką języków",
+      "oneLanguage": "Jeden język",
+      "dailyLimits": "Dostęp do wszystkich funkcji z dziennymi limitami",
+      "basicTracking": "Podstawowe śledzenie postępów",
+      "perfectFor": "Idealne dla:",
+      "perfectForDesc": "Przypadkowych uczniów lub tych, którzy dopiero zaczynają"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Najpopularniejszy",
+      "subtitle": "Odblokuj pełne doświadczenie edukacyjne",
+      "unlimitedLanguages": "Nieograniczone języki",
+      "unlimitedAccess": "Nieograniczony dostęp do wszystkich funkcji",
+      "detailedInsights": "Szczegółowe spostrzeżenia i raporty",
+      "perfectFor": "Idealne dla:",
+      "perfectForDesc": "Dedykowanych uczniów i entuzjastów języków"
+    }
+  }
 }

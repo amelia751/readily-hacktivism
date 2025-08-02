@@ -62,5 +62,77 @@
   "Turkish": "Török",
   "We're so glad you chose us": "Nagyon örülünk, hogy minket választott",
   "You're one step closer to fluency!": "Egy lépéssel közelebb van a folyékonysághoz!",
-  "Let's do this!": "Csináljuk meg!"
+  "Let's do this!": "Csináljuk meg!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Történetek",
+      "description": "Olvasson generált történeteket az Ön kérései alapján, vagy fedezzen fel mások által írt történeteket."
+    },
+    "roleplay": {
+      "name": "Szerepjáték",
+      "description": "Vegyen részt interaktív forgatókönyvekben az Ön kérései vagy mások által létrehozott kérések alapján."
+    },
+    "dictionary": {
+      "name": "Szótár",
+      "description": "Könnyen keressen és mentse el a szavakat személyre szabott leckéibe"
+    },
+    "flashcards": {
+      "name": "Kártyák",
+      "description": "Sajátítsa el a szókincset kártyákkal, amelyeket a mi térbeli ismétlési algoritmusaink hajtanak."
+    },
+    "tutor": {
+      "name": "AI Oktató",
+      "description": "Csatlakozzon AI oktatónkhoz személyre szabott leckék és gyakorlatok felfedezésében."
+    },
+    "drills": {
+      "name": "Egyéni Gyakorlatok",
+      "description": "Tekintse át, ami számít — az Ön tanulása alapján, nem általános szólisták."
+    },
+    "chat": {
+      "name": "Beszélgetés Bárkivel",
+      "description": "Beszéljen bárkivel — valós időben fordítjuk le a beszélgetéseit a célnyelvre."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Fordítson le szöveget azonnal és mentse el az új szavakat későbbi áttekintésre — ideális utazáshoz."
+    },
+    "translate": {
+      "name": "Fordítás",
+      "description": "Fordítson, mint a Google — de okosabban. Mentse el az új szavakat közvetlenül a tanulási paklijába."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Sajátítsa el a kínai kiejtést interaktív Pinyin leckékkel."
+    },
+    "devanagari": {
+      "name": "Devanagari Tanulás",
+      "description": "Tanulja meg a hindi írást lépésről lépésre útmutatókkal és gyakorlattal."
+    }
+  },
+  "featureDemo": {
+    "title": "Tapasztalja meg fejlett gépi tanulási technológiánkat",
+    "subtitle": "Amelyek tökéletesen illeszkednek személyes tanulási igényeihez.",
+    "teamTitle": "Kis csapat vagyunk korlátozott erőforrásokkal",
+    "teamSubtitle": "Ezért kínálunk ingyenes és prémium csomagot is minden típusú tanuló támogatására.",
+    "free": {
+      "title": "Ingyenes",
+      "badge": "Örökre ingyenes",
+      "subtitle": "Kezdje el az alapvető nyelvtanulást",
+      "oneLanguage": "Egy nyelv",
+      "dailyLimits": "Hozzáférés minden funkcióhoz napi korlátokkal",
+      "basicTracking": "Alapvető folyamatkövetés",
+      "perfectFor": "Tökéletes:",
+      "perfectForDesc": "Hobbi tanulók vagy azok, akik épp kezdik"
+    },
+    "premium": {
+      "title": "Prémium",
+      "badge": "Legnépszerűbb",
+      "subtitle": "Nyissa meg a teljes tanulási élményt",
+      "unlimitedLanguages": "Korlátlan nyelv",
+      "unlimitedAccess": "Korlátlan hozzáférés minden funkcióhoz",
+      "detailedInsights": "Részletes betekintések és jelentések",
+      "perfectFor": "Tökéletes:",
+      "perfectForDesc": "Elkötelezett tanulók és nyelvrajongók"
+    }
+  }
 }

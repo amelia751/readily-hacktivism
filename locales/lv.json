@@ -62,5 +62,77 @@
   "Turkish": "Turku",
   "We're so glad you chose us": "Mēs esam tik priecīgi, ka jūs izvēlējāties mūs",
   "You're one step closer to fluency!": "Jūs esat soli tuvāk brīvai runai!",
-  "Let's do this!": "Darīsim to!"
+  "Let's do this!": "Darīsim to!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Stāsti",
+      "description": "Lasiet ģenerētus stāstus, balstoties uz jūsu pieprasījumiem, vai atklājiet stāstus, ko rakstījuši citi."
+    },
+    "roleplay": {
+      "name": "Lomu Spēle",
+      "description": "Piedalieties interaktīvos scenārijos, balstoties uz jūsu pieprasījumiem vai pieprasījumiem, ko radījuši citi."
+    },
+    "dictionary": {
+      "name": "Vārdnīca",
+      "description": "Viegli meklējiet un saglabājiet vārdus savās personalizētajās nodarbībās"
+    },
+    "flashcards": {
+      "name": "Kartītes",
+      "description": "Pārvaldiet vārdu krājumu ar kartītēm, ko darbina mūsu intervālu atkārtošanas algoritmi."
+    },
+    "tutor": {
+      "name": "AI Pasniedzējs",
+      "description": "Pievienojieties mūsu AI pasniedzējam, izpētot personalizētās nodarbības un vingrinājumus."
+    },
+    "drills": {
+      "name": "Pielāgoti Vingrinājumi",
+      "description": "Pārskatiet to, kas svarīgs — balstoties uz to, ko jūs mācāties, nevis vispārīgiem vārdu sarakstiem."
+    },
+    "chat": {
+      "name": "Tērzēšana ar Jebkuru",
+      "description": "Runājiet ar jebkuru — mēs reāllaikā tulkosim jūsu tērzēšanu mērķa valodā."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Tūlīt tulkojiet tekstu un saglabājiet jaunus vārdus vēlākai pārskatīšanai — lieliski ceļojumiem."
+    },
+    "translate": {
+      "name": "Tulkojums",
+      "description": "Tulkojiet kā Google — bet gudrāk. Saglabājiet jaunus vārdus tieši savā mācību kārtu komplektā."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Pārvaldiet ķīniešu izrunu ar interaktīvām Pinyin nodarbībām."
+    },
+    "devanagari": {
+      "name": "Devanagari Mācīšanās",
+      "description": "Mācieties hindi rakstu ar soli pa solim ceļvežiem un vingrinājumiem."
+    }
+  },
+  "featureDemo": {
+    "title": "Izbaudiet mūsu uzlaboto mašīnmācīšanās tehnoloģiju",
+    "subtitle": "Kas ir perfekti pielāgota jūsu personīgajām mācību vajadzībām.",
+    "teamTitle": "Mēs esam maza komanda ar ierobežotiem resursiem",
+    "teamSubtitle": "Tāpēc mēs piedāvājam gan bezmaksas, gan premium plānus, lai atbalstītu visus mācību tipus.",
+    "free": {
+      "title": "Bezmaksas",
+      "badge": "Bezmaksas uz visiem laikiem",
+      "subtitle": "Sāciet ar pamata valodu mācīšanos",
+      "oneLanguage": "Viena valoda",
+      "dailyLimits": "Piekļuve visām funkcijām ar dienas ierobežojumiem",
+      "basicTracking": "Pamata progresa izsekošana",
+      "perfectFor": "Perfekti:",
+      "perfectForDesc": "Brīvā laika mācību dalībnieki vai tie, kas tikko sāk"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Populārākais",
+      "subtitle": "Atveriet pilno mācību pieredzi",
+      "unlimitedLanguages": "Neierobežotas valodas",
+      "unlimitedAccess": "Neierobežota piekļuve visām funkcijām",
+      "detailedInsights": "Detalizēti ieskati un ziņojumi",
+      "perfectFor": "Perfekti:",
+      "perfectForDesc": "Dedzīgi mācību dalībnieki un valodu entuziasti"
+    }
+  }
 }

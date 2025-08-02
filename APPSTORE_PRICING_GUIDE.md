@@ -38,7 +38,7 @@ All remaining App Store countries/regions (keep default Tier 28/183)
 ### **🇪🇺 EUROPE**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Germany | €35.99 | €215.99 |
+| Germany | €24.99 | €149.99 |
 | France | €35.99 | €215.99 |
 | Italy | €35.99 | €215.99 |
 | Spain | €35.99 | €215.99 |
@@ -58,7 +58,7 @@ All remaining App Store countries/regions (keep default Tier 28/183)
 | Greece | €35.99 | €215.99 |
 | Cyprus | €35.99 | €215.99 |
 | Malta | €35.99 | €215.99 |
-| United Kingdom | £29.99 | £179.99 |
+| United Kingdom | £19.99 | £119.99 |
 | Switzerland | CHF 29.00 | CHF 179.00 |
 | Liechtenstein | CHF 29.00 | CHF 179.00 |
 | Norway | 329 NOK | 1999 NOK |
@@ -79,21 +79,21 @@ All remaining App Store countries/regions (keep default Tier 28/183)
 | South Korea | ₩39900 | ₩239000 |
 | Australia | $44.99 AUD | $269.99 AUD |
 | New Zealand | $49.99 NZD | $299.99 NZD |
-| Singapore | $40.98 SGD | $245.98 SGD |
+| Singapore | $39.98 SGD | $249.98 SGD |
 | Hong Kong | $238 HKD | $1418 HKD |
-| Taiwan | $959 TWD | $5690 TWD |
+| Taiwan | $950 TWD | $5690 TWD |
 | Macao | $240 MOP | $1440 MOP |
 | Brunei | $40.98 BND | $245.98 BND |
 
 ### **🏜️ GULF STATES**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Qatar | 119 QAR | 699 QAR |
-| UAE | 119 AED | 699 AED |
+| Qatar | 119.99 AED | 699.99 AED |
+| UAE | 119.99 AED | 699.99 AED |
 | Kuwait | $29.99 USD | $179.99 USD |
 | Bahrain | $29.99 USD | $179.99 USD |
-| Oman | 11.99 OMR | 71.99 OMR |
-| Saudi Arabia | 119 SAR | 699 SAR |
+| Oman | $29.99 USD | $179.99 USD |
+| Saudi Arabia | 119.99 SAR | 699.99 SAR |
 
 ### **🇮🇱 MIDDLE EAST**
 | Country | Monthly | Annual |

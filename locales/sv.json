@@ -62,5 +62,77 @@
   "Turkish": "Turkiska",
   "We're so glad you chose us": "Vi är så glada att du valde oss",
   "You're one step closer to fluency!": "Du är ett steg närmare flytande språk!",
-  "Let's do this!": "Låt oss göra detta!"
+  "Let's do this!": "Låt oss göra detta!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Berättelser",
+      "description": "Läs genererade berättelser baserade på dina förfrågningar eller upptäck berättelser skrivna av andra."
+    },
+    "roleplay": {
+      "name": "Rollspel",
+      "description": "Engagera dig i interaktiva scenarier baserade på dina förfrågningar eller förfrågningar skapade av andra."
+    },
+    "dictionary": {
+      "name": "Ordbok",
+      "description": "Sök och spara ord enkelt till dina personliga lektioner"
+    },
+    "flashcards": {
+      "name": "Flaschkort",
+      "description": "Behärska ordförråd med flaschkort driven av våra intervallupprepningsalgoritmer."
+    },
+    "tutor": {
+      "name": "AI Lärare",
+      "description": "Gå med vår AI-lärare i att utforska personliga lektioner och övningar."
+    },
+    "drills": {
+      "name": "Anpassade Övningar",
+      "description": "Granska det som betyder något — baserat på vad du lär dig, inte generiska ordlistor."
+    },
+    "chat": {
+      "name": "Chatta med Vem Som Helst",
+      "description": "Prata med vem som helst — vi översätter dina chattar till målspråket i realtid."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Översätt text omedelbart och spara nya ord för senare granskning — perfekt för resor."
+    },
+    "translate": {
+      "name": "Översätt",
+      "description": "Översätt som Google — men smartare. Spara nya ord direkt till ditt lärande kortlek."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Behärska kinesisk uttal med interaktiva Pinyin-lektioner."
+    },
+    "devanagari": {
+      "name": "Lär Dig Devanagari",
+      "description": "Lär dig hindi-skrift med steg-för-steg guider och övningar."
+    }
+  },
+  "featureDemo": {
+    "title": "Upplev vår avancerade maskininlärningsteknologi",
+    "subtitle": "Som är perfekt anpassad till dina personliga lärandebehov.",
+    "teamTitle": "Vi är ett litet team med begränsade resurser",
+    "teamSubtitle": "Därför erbjuder vi både en gratis och en premium plan för att stödja alla typer av elever.",
+    "free": {
+      "title": "Gratis",
+      "badge": "Gratis för alltid",
+      "subtitle": "Börja med grundläggande språkinlärning",
+      "oneLanguage": "Ett språk",
+      "dailyLimits": "Tillgång till alla funktioner med dagliga begränsningar",
+      "basicTracking": "Grundläggande framstegsspårning",
+      "perfectFor": "Perfekt för:",
+      "perfectForDesc": "Tillfälliga elever eller de som precis börjar"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Mest populär",
+      "subtitle": "Lås upp den fullständiga lärandupplevelsen",
+      "unlimitedLanguages": "Obegränsade språk",
+      "unlimitedAccess": "Obegränsad tillgång till alla funktioner",
+      "detailedInsights": "Detaljerade insikter och rapporter",
+      "perfectFor": "Perfekt för:",
+      "perfectForDesc": "Hängivna elever och språkentusiaster"
+    }
+  }
 }
