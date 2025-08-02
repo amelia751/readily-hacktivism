@@ -72,7 +72,7 @@ export const useSmartToken = (
 
  // Memoize token validation to avoid recalculation
  const isValidWord = useMemo(() => {
-   return /[\u4e00-\u9fff\u0900-\u097F\u0400-\u04FF\uAC00-\uD7AF\u1100-\u11FF\u0600-\u06FF\u0750-\u077F\u0E00-\u0E7F\u3040-\u309F\u30A0-\u30FF\w]/.test(token) && token.trim().length > 0;
+   return /[\u4e00-\u9fff\u0900-\u097F\u0980-\u09FF\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0400-\u04FF\uAC00-\uD7AF\u1100-\u11FF\u0600-\u06FF\u0750-\u077F\u0E00-\u0E7F\u3040-\u309F\u30A0-\u30FF\w]/.test(token) && token.trim().length > 0;
  }, [token]);
 
 
@@ -544,11 +544,46 @@ export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
     error
   } = useSmartToken(token, userId, languageCode, onTokenClick);
 
-  // Calculate proper spacing
+  // Calculate proper spacing - MUST be called before any early returns
   const spacing = useMemo(() => 
     getTokenSpacing(token, index, tokens, fontSize, languageCode), 
     [token, index, tokens, fontSize, languageCode]
   );
+
+  // Enhanced visual styles for interactive tokens - MUST be called before any early returns
+  const containerStyle = useMemo(() => ({
+    backgroundColor,
+    paddingHorizontal: 1,
+    paddingVertical: 0, // Remove vertical padding to fix alignment
+    marginLeft: spacing.marginLeft,
+    marginRight: spacing.marginRight,
+    marginTop: 0, // Ensure no top margin
+    marginBottom: 0, // Ensure no bottom margin
+    borderRadius: 2,
+    // Loading state visual feedback
+    ...(isTrackingLoading && {
+      transform: [{ scale: 0.98 }],
+    }),
+  }), [backgroundColor, spacing, isTrackingLoading]);
+
+  const finalTextStyle = useMemo(() => [
+    { 
+      fontSize, 
+      fontFamily, 
+      color: '#374151',
+      lineHeight: fontSize * 1.4,
+      // Fix baseline alignment for consistency
+      textAlignVertical: 'bottom',
+      includeFontPadding: false,
+      // Remove any vertical offset
+      marginTop: 0,
+      marginBottom: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
+    },
+    computedTextStyle,
+    textStyle
+  ], [fontSize, fontFamily, computedTextStyle, textStyle]);
 
   // If it's punctuation, render with proper spacing
   if (isPunctuation(token)) {
@@ -612,41 +647,6 @@ export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
       </Text>
     );
   }
-
-  // Enhanced visual styles for interactive tokens
-  const containerStyle = useMemo(() => ({
-    backgroundColor,
-    paddingHorizontal: 1,
-    paddingVertical: 0, // Remove vertical padding to fix alignment
-    marginLeft: spacing.marginLeft,
-    marginRight: spacing.marginRight,
-    marginTop: 0, // Ensure no top margin
-    marginBottom: 0, // Ensure no bottom margin
-    borderRadius: 2,
-    // Loading state visual feedback
-    ...(isTrackingLoading && {
-      transform: [{ scale: 0.98 }],
-    }),
-  }), [backgroundColor, spacing, isTrackingLoading]);
-
-  const finalTextStyle = useMemo(() => [
-    { 
-      fontSize, 
-      fontFamily, 
-      color: '#374151',
-      lineHeight: fontSize * 1.4,
-      // Fix baseline alignment for consistency
-      textAlignVertical: 'bottom',
-      includeFontPadding: false,
-      // Remove any vertical offset
-      marginTop: 0,
-      marginBottom: 0,
-      paddingTop: 0,
-      paddingBottom: 0,
-    },
-    computedTextStyle,
-    textStyle
-  ], [fontSize, fontFamily, computedTextStyle, textStyle]);
 
   return (
     <>
@@ -758,7 +758,8 @@ SmartTokenizedText.displayName = 'SmartTokenizedText';
 const defaultTokenizer = (text: string): string[] => {
  const tokens: string[] = [];
  let currentToken = '';
-  for (let i = 0; i < text.length; i++) {
+ 
+ for (let i = 0; i < text.length; i++) {
    const char = text[i];
   
    // Handle punctuation and whitespace
@@ -812,15 +813,106 @@ const defaultTokenizer = (text: string): string[] => {
        currentToken = '';
      }
      tokens.push(char);
-   } else {
-     // Non-Chinese character
+   } 
+   // Handle Devanagari script (Hindi, Marathi, Nepali) - break into individual characters for better clicking
+   else if (/[\u0900-\u097F]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Gujarati script - break into individual characters for better clicking
+   else if (/[\u0A80-\u0AFF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Bengali script - break into individual characters for better clicking
+   else if (/[\u0980-\u09FF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Tamil script - break into individual characters for better clicking
+   else if (/[\u0B80-\u0BFF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Telugu script - break into individual characters for better clicking
+   else if (/[\u0C00-\u0C7F]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Kannada script - break into individual characters for better clicking
+   else if (/[\u0C80-\u0CFF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Malayalam script - break into individual characters for better clicking
+   else if (/[\u0D00-\u0D7F]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Arabic script (Arabic, Urdu) - break into individual characters for better clicking
+   else if (/[\u0600-\u06FF\u0750-\u077F]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Korean Hangul - break into individual syllables for better clicking
+   else if (/[\uAC00-\uD7AF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Japanese Hiragana and Katakana - break into individual characters
+   else if (/[\u3040-\u309F\u30A0-\u30FF]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   // Handle Thai script - break into individual characters (Thai doesn't use spaces)
+   else if (/[\u0E00-\u0E7F]/.test(char)) {
+     if (currentToken) {
+       tokens.push(currentToken);
+       currentToken = '';
+     }
+     tokens.push(char);
+   }
+   else {
+     // Non-script character (Latin, Cyrillic, etc.)
      currentToken += char;
    }
  }
-  if (currentToken) {
+ 
+ if (currentToken) {
    tokens.push(currentToken);
  }
-  return tokens.filter(token => token.trim().length > 0);
+ 
+ return tokens.filter(token => token.trim().length > 0);
 };
 
 

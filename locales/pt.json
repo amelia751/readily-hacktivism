@@ -62,5 +62,77 @@
   "Turkish": "Turco",
   "We're so glad you chose us": "Estamos tão felizes que você nos escolheu",
   "You're one step closer to fluency!": "Você está um passo mais perto da fluência!",
-  "Let's do this!": "Vamos fazer isso!"
+  "Let's do this!": "Vamos fazer isso!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Histórias",
+      "description": "Leia histórias geradas baseadas em seus prompts, ou descubra histórias escritas por outros."
+    },
+    "roleplay": {
+      "name": "Roleplay", 
+      "description": "Participe de cenários interativos baseados em seus prompts ou prompts criados por outros."
+    },
+    "dictionary": {
+      "name": "Dicionário",
+      "description": "Pesquise e salve facilmente palavras em suas lições personalizadas"
+    },
+    "flashcards": {
+      "name": "Flashcards",
+      "description": "Domine vocabulário com flashcards alimentados por nossos algoritmos de repetição espaçada."
+    },
+    "tutor": {
+      "name": "Tutor IA",
+      "description": "Junte-se ao nosso tutor IA para explorar lições personalizadas e prática."
+    },
+    "drills": {
+      "name": "Exercícios Personalizados",
+      "description": "Revise o que importa — baseado no que você está aprendendo, não listas de palavras genéricas."
+    },
+    "chat": {
+      "name": "Chat com Qualquer Um",
+      "description": "Converse com qualquer pessoa — traduziremos seus chats para seu idioma alvo em tempo real."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Traduza texto instantaneamente e salve novas palavras para revisar depois — ótimo para viagens."
+    },
+    "translate": {
+      "name": "Traduzir",
+      "description": "Traduza como o Google — mas mais inteligente. Salve novas palavras diretamente no seu deck de aprendizado."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Domine a pronúncia chinesa com lições interativas de Pinyin."
+    },
+    "devanagari": {
+      "name": "Aprender Devanagari",
+      "description": "Aprenda a escrita hindi com guias passo a passo e prática."
+    }
+  },
+  "featureDemo": {
+    "title": "Experimente nossa tecnologia avançada de machine learning",
+    "subtitle": "Que são perfeitamente adaptadas às suas necessidades pessoais de aprendizado.",
+    "teamTitle": "Somos uma pequena equipe com recursos limitados",
+    "teamSubtitle": "É por isso que oferecemos tanto um plano Gratuito quanto Premium para apoiar todos os tipos de aprendizes.",
+    "free": {
+      "title": "Gratuito",
+      "badge": "Gratuito para sempre",
+      "subtitle": "Comece com aprendizado básico de idiomas",
+      "oneLanguage": "Um idioma",
+      "dailyLimits": "Acesso a todos os recursos, com limites diários",
+      "basicTracking": "Acompanhamento básico de progresso",
+      "perfectFor": "Perfeito para:",
+      "perfectForDesc": "Aprendizes casuais, ou aqueles que estão apenas começando"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Mais popular", 
+      "subtitle": "Desbloqueie a experiência completa de aprendizado",
+      "unlimitedLanguages": "Idiomas ilimitados",
+      "unlimitedAccess": "Acesso ilimitado a todos os recursos",
+      "detailedInsights": "Insights e relatórios detalhados",
+      "perfectFor": "Perfeito para:",
+      "perfectForDesc": "Aprendizes dedicados e entusiastas de idiomas"
+    }
+  }
 }

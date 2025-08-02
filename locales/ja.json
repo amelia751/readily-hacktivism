@@ -62,5 +62,77 @@
   "Turkish": "トルコ語",
   "We're so glad you chose us": "私たちを選んでいただき、とても嬉しいです",
   "You're one step closer to fluency!": "流暢さに一歩近づきました！",
-  "Let's do this!": "やりましょう！"
+  "Let's do this!": "やりましょう！",
+  "features": {
+    "miniStories": {
+      "name": "ミニストーリー",
+      "description": "あなたのプロンプトに基づいて生成されたストーリーを読んだり、他の人が書いたストーリーを発見したりしましょう。"
+    },
+    "roleplay": {
+      "name": "ロールプレイ",
+      "description": "あなたのプロンプトや他の人が作成したプロンプトに基づいたインタラクティブなシナリオに参加しましょう。"
+    },
+    "dictionary": {
+      "name": "辞書",
+      "description": "簡単に検索して、個人レッスンに単語を保存できます"
+    },
+    "flashcards": {
+      "name": "フラッシュカード",
+      "description": "間隔反復アルゴリズムを使用したフラッシュカードで語彙を習得しましょう。"
+    },
+    "tutor": {
+      "name": "AIチューター",
+      "description": "AIチューターと一緒に個人レッスンと練習を探求しましょう。"
+    },
+    "drills": {
+      "name": "カスタムドリル",
+      "description": "重要なことを復習しましょう — 一般的な単語リストではなく、あなたが学んでいることに基づいて。"
+    },
+    "chat": {
+      "name": "誰とでもチャット",
+      "description": "誰とでも話しましょう — チャットをリアルタイムで目標言語に翻訳します。"
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "テキストを瞬時に翻訳し、新しい単語を保存して後で復習 — 旅行に最適です。"
+    },
+    "translate": {
+      "name": "翻訳",
+      "description": "Googleのように翻訳 — でももっとスマート。新しい単語を学習デッキに直接保存します。"
+    },
+    "learnPinyin": {
+      "name": "ピンイン",
+      "description": "インタラクティブなピンインレッスンで中国語の発音を習得しましょう。"
+    },
+    "devanagari": {
+      "name": "デーヴァナーガリー文字を学ぶ",
+      "description": "ステップバイステップのガイドと練習でヒンディー語の文字を学びましょう。"
+    }
+  },
+  "featureDemo": {
+    "title": "私たちの先進的な機械学習技術を体験してください",
+    "subtitle": "あなたの個人的な学習ニーズに完璧に合わせて調整されています。",
+    "teamTitle": "私たちは限られたリソースを持つ小さなチームです",
+    "teamSubtitle": "だからこそ、すべてのタイプの学習者をサポートするために無料プランとプレミアムプランの両方を提供しています。",
+    "free": {
+      "title": "無料",
+      "badge": "永続無料",
+      "subtitle": "基本的な言語学習を始めましょう",
+      "oneLanguage": "1つの言語",
+      "dailyLimits": "すべての機能にアクセス、日次制限あり",
+      "basicTracking": "基本的な進捗追跡",
+      "perfectFor": "最適な対象:",
+      "perfectForDesc": "カジュアルな学習者、または始めたばかりの方"
+    },
+    "premium": {
+      "title": "プレミアム",
+      "badge": "最も人気",
+      "subtitle": "完全な学習体験をアンロック",
+      "unlimitedLanguages": "無制限の言語",
+      "unlimitedAccess": "すべての機能への無制限アクセス",
+      "detailedInsights": "詳細な洞察とレポート",
+      "perfectFor": "最適な対象:",
+      "perfectForDesc": "熱心な学習者と言語愛好家"
+    }
+  }
 }

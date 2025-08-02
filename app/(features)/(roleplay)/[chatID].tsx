@@ -1460,24 +1460,112 @@ Your response:`;
       const botRole = getTranslation(scenario.bot_role_translate, current_learn) || scenario.bot_role;
       const scenarioDescription = getTranslation(scenario.scenario_translate, current_learn) || scenario.scenario;
       
-      const prompt = `You are helping a language learner practice ${current_learn}. They are roleplaying as "${yourRole}" in this scenario: "${scenarioDescription}". The AI character is "${botRole}".
+      const prompt = `You are a multilingual language learning assistant helping a user practice ${current_learn} in a roleplay scenario.
 
-CONTEXT - Recent conversation:
+CRITICAL LANGUAGE INSTRUCTION: You MUST generate ALL suggestions in EXACTLY ${current_learn} language. Do NOT use any other language under any circumstances.
+
+IMPORTANT LANGUAGE MAPPING - Generate suggestions ONLY in the specified target language:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
+TARGET LANGUAGE ENFORCEMENT FOR ${current_learn}:
+- ALL suggestions must be in ${current_learn} ONLY
+- If ${current_learn} is "zh-CN" or contains "Chinese", ALL suggestions must be in Chinese
+- If ${current_learn} is "en" or contains "English", ALL suggestions must be in English  
+- If ${current_learn} is "es" or contains "Spanish", ALL suggestions must be in Spanish
+- If ${current_learn} is "fr" or contains "French", ALL suggestions must be in French
+- If ${current_learn} is "ja" or contains "Japanese", ALL suggestions must be in Japanese
+- If ${current_learn} is "ko" or contains "Korean", ALL suggestions must be in Korean
+- If ${current_learn} is "ru" or contains "Russian", ALL suggestions must be in Russian
+- If ${current_learn} is "de" or contains "German", ALL suggestions must be in German
+- If ${current_learn} is "hi" or contains "Hindi", ALL suggestions must be in Hindi
+- If ${current_learn} is "ar" or contains "Arabic", ALL suggestions must be in Arabic
+- If ${current_learn} is "gu" or contains "Gujarati", ALL suggestions must be in Gujarati
+- NEVER mix languages in your response
+
+ROLEPLAY CONTEXT:
+- Scenario: "${scenarioDescription}"
+- User's role: "${yourRole}"
+- AI's role: "${botRole}"
+- Learning language: ${current_learn}
+
+RECENT CONVERSATION:
 ${recentMessages}
 
-TASK: Generate exactly 3 short, natural reply suggestions for the user to respond to the AI's last message. Each suggestion should:
-- Be in ${current_learn} language
+TASK: Generate exactly 3 short, natural reply suggestions for the user to respond to the AI's last message. Each suggestion MUST:
+- Be written in ${current_learn} language ONLY
 - Stay in character as "${yourRole}"
 - Be contextually appropriate to the conversation
 - Be 5-15 words long
 - Sound natural and conversational
 - Advance the roleplay scenario
+- NOT contain any words from other languages
 
-CRITICAL: Your response must be EXACTLY in this format (no numbering, no extra text, no explanations):
-[suggestion 1]###[suggestion 2]###[suggestion 3]
+LANGUAGE-SPECIFIC EXAMPLES:
 
-EXAMPLE OUTPUT:
+For Chinese (zh-CN):
 好的，我想要一杯咖啡###请给我看看菜单###这里有什么特色饮品吗？
+
+For English (en):
+That sounds great, thank you###Could you tell me more about it?###What would you recommend?
+
+For Spanish (es):
+¡Eso suena perfecto!###¿Podrías ayudarme con eso?###Me parece muy interesante
+
+For French (fr):
+C'est parfait, merci###Pouvez-vous m'aider?###Cela me semble intéressant
+
+For German (de):
+Das klingt gut###Können Sie mir dabei helfen?###Was empfehlen Sie mir?
+
+For Japanese (ja):
+はい、分かりました###それはいいですね###もう少し教えてください
+
+For Korean (ko):
+네, 좋습니다###도와주시겠어요?###더 자세히 알려주세요
+
+For Russian (ru):
+Хорошо, спасибо###Не могли бы вы помочь?###Это очень интересно
+
+For Hindi (hi):
+हाँ, यह अच्छा है###क्या आप मदद कर सकते हैं?###यह बहुत दिलचस्प है
+
+For Arabic (ar):
+نعم، هذا جيد###هل يمكنك المساعدة؟###هذا مثير للاهتمام جداً
+
+For Gujarati (gu):
+હા, આ સારું છે###શું તમે મદદ કરી શકો?###આ ખૂબ રસપ્રદ છે
+
+CRITICAL FORMATTING: Your response must be EXACTLY in this format (no numbering, no extra text, no explanations, no other languages):
+[suggestion 1 in ${current_learn}]###[suggestion 2 in ${current_learn}]###[suggestion 3 in ${current_learn}]
+
+REMINDER: ALL suggestions must be in ${current_learn} language ONLY. Do not use English, Chinese, or any other language if the target is different.
 
 Your response:`;
 
@@ -1499,17 +1587,74 @@ Your response:`;
         const aiResponse = response.reply || response.answer || response.choices?.[0]?.message?.content || '';
         const cleanResponse = stripCodeFences(aiResponse.trim());
         
-        // Validate format: should contain exactly 2 pipe characters (3 suggestions)
+        // Validate format: should contain exactly 2 ### separators (3 suggestions)
         const parts = cleanResponse.split('###');
         if (parts.length === 3 && parts.every(part => part.trim().length > 0 && part.trim().length <= 100)) {
           const validSuggestions = parts.map(part => part.trim());
-          setSuggestions(validSuggestions);
-          setShowSuggestions(true);
-          return;
-        } else {
-          if (attempt === 3) {
-            throw new Error('Failed to generate properly formatted suggestions after 3 attempts');
+          
+          // Additional validation: Check for obvious language mixing
+          const hasLanguageMixingIssues = validSuggestions.some(suggestion => {
+            // Basic heuristic checks for common language mixing patterns
+            const lowerSuggestion = suggestion.toLowerCase();
+            
+            // If learning Chinese but suggestion contains only Latin characters (except punctuation)
+            if (current_learn === 'zh-CN' && !/[\u4e00-\u9fff]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning English but suggestion contains Chinese/other script characters
+            if (current_learn === 'en' && (/[\u4e00-\u9fff]/.test(suggestion) || /[\u0900-\u097F\u0A80-\u0AFF\u0600-\u06FF]/.test(suggestion))) {
+              return true;
+            }
+            
+            // If learning Arabic but suggestion contains Latin-only text
+            if (current_learn === 'ar' && !/[\u0600-\u06FF\u0750-\u077F]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning Hindi but suggestion contains only Latin characters
+            if (current_learn === 'hi' && !/[\u0900-\u097F]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning Gujarati but suggestion contains only Latin characters
+            if (current_learn === 'gu' && !/[\u0A80-\u0AFF]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning Korean but suggestion contains only Latin characters
+            if (current_learn === 'ko' && !/[\uAC00-\uD7AF\u1100-\u11FF]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning Japanese but suggestion contains only Latin characters
+            if (current_learn === 'ja' && !/[\u3040-\u309F\u30A0-\u30FF\u4e00-\u9fff]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            // If learning Russian but suggestion contains only Latin characters
+            if (current_learn === 'ru' && !/[\u0400-\u04FF]/.test(suggestion) && /^[a-z\s.,!?]+$/i.test(lowerSuggestion)) {
+              return true;
+            }
+            
+            return false;
+          });
+          
+          // If no language mixing issues detected, accept the suggestions
+          if (!hasLanguageMixingIssues) {
+            setSuggestions(validSuggestions);
+            setShowSuggestions(true);
+            console.log(`✅ [SUGGESTIONS] Generated valid suggestions in ${current_learn}:`, validSuggestions);
+            return;
+          } else {
+            console.warn(`⚠️ [SUGGESTIONS] Detected language mixing in suggestions for ${current_learn}, retrying...`);
           }
+        } else {
+          console.warn(`⚠️ [SUGGESTIONS] Invalid format: expected 3 parts, got ${parts.length}, retrying...`);
+        }
+        
+        if (attempt === 3) {
+          throw new Error('Failed to generate properly formatted suggestions in correct language after 3 attempts');
         }
       }
     } catch (error) {

@@ -2,92 +2,60 @@ export const MAIN_FEATURES = [
   {
     key: 'miniStories',
     icon: require('../assets/features/mini-stories.png'),
-    name: 'Mini Stories',
-    description: 'Read generated stories based on your prompts, or discover stories written by others.',
     color: '#FFBCC3',
   },
   {
-    key: 'dialogues',
+    key: 'roleplay',
     icon: require('../assets/features/roleplay.png'),
-    name: 'Roleplay',
-    description: 'Engage in interactive scenarios based on your prompts or prompts created by others.',
     color: '#FFF389',
   },
   {
     key: 'dictionary',
     icon: require('../assets/features/smart-dictionary.png'),
-    name: 'Dictionary',
-    description: 'Easily search and save words into your personalized lessons',
   },
   {
     key: 'flashcards',
     icon: require('../assets/features/flashcards.png'),
-    name: 'Flashcards',
-    description: 'Master vocabulary with flashcards powered by our spaced repetition algorithms.',
   },
   {
     key: 'tutor',
     icon: require('../assets/features/tutor.png'),
-    name: 'AI Tutor',
-    description: "Join our AI tutor in exploring personalized lessons and practice.",
     color: '#B4E0FF',
   },
   {
     key: 'drills',
     icon: require('../assets/features/drills.png'),
-    name: 'Custom Drills',
-    description: "Review what matters — based on what you're learning, not generic word lists.",
   },
   {
     key: 'chat',
     icon: require('../assets/features/chat.png'),
-    name: 'Chat with Anyone',
-    description: "Talk to anyone — we'll translate your chats into your target language in real time.",
   },
   {
     key: 'ocr',
     icon: require('../assets/features/scan.png'),
-    name: 'OCR',
-    description: "Translate text instantly and save new words to review later — great for travel.",
   },
   {
     key: 'translate',
     icon: require('../assets/features/translate.png'),
-    name: 'Translate',
-    description: "Translate like Google — but smarter. Save new words straight to your learning deck.",
     color: '#D9CCFF',
-  },
-  {
-    key: 'grammar',
-    icon: require('../assets/features/grammar.png'),
-    name: 'Grammar',
-    description: "Master grammar with bite-sized lessons and practice tailored to you.",
-    color: '#BEE5A6',
   },
  ];
  
  
- export const COURSE_FEATURES: Record<string, Array<{ key: string; icon: any; name: string; description: string; color: string }>> = {
+ export const COURSE_FEATURES: Record<string, Array<{ key: string; icon: any; color?: string }>> = {
   'zh-CN': [
     {
       key: 'learnPinyin',
       icon: require('../assets/features/learn-pinyin.png'),
-      name: 'Pinyin',
-      description: 'Master Chinese pronunciation with interactive Pinyin lessons.',
       color: '#FFBCC3',
     },
-    // Add more Chinese-specific features here
   ],
   'hi': [
     {
       key: 'devanagari',
       icon: require('../assets/features/learn-devanagari.png'),
-      name: 'Learn Devanagari',
-      description: 'Learn the Hindi script with step-by-step guides and practice.',
       color: '#FFF3B0',
     },
-    // Add more Hindi-specific features here
   ],
-  // Add more language codes and their features as needed
  };
  

@@ -62,5 +62,77 @@
   "Turkish": "Turkish",
   "We're so glad you chose us": "We're so glad you chose us",
   "You're one step closer to fluency!": "You're one step closer to fluency!",
-  "Let's do this!": "Let's do this!"
+  "Let's do this!": "Let's do this!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Stories",
+      "description": "Read generated stories based on your prompts, or discover stories written by others."
+    },
+    "roleplay": {
+      "name": "Roleplay", 
+      "description": "Engage in interactive scenarios based on your prompts or prompts created by others."
+    },
+    "dictionary": {
+      "name": "Dictionary",
+      "description": "Easily search and save words into your personalized lessons"
+    },
+    "flashcards": {
+      "name": "Flashcards",
+      "description": "Master vocabulary with flashcards powered by our spaced repetition algorithms."
+    },
+    "tutor": {
+      "name": "AI Tutor",
+      "description": "Join our AI tutor in exploring personalized lessons and practice."
+    },
+    "drills": {
+      "name": "Custom Drills",
+      "description": "Review what matters — based on what you're learning, not generic word lists."
+    },
+    "chat": {
+      "name": "Chat with Anyone",
+      "description": "Talk to anyone — we'll translate your chats into your target language in real time."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Translate text instantly and save new words to review later — great for travel."
+    },
+    "translate": {
+      "name": "Translate",
+      "description": "Translate like Google — but smarter. Save new words straight to your learning deck."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Master Chinese pronunciation with interactive Pinyin lessons."
+    },
+    "devanagari": {
+      "name": "Learn Devanagari",
+      "description": "Learn the Hindi script with step-by-step guides and practice."
+    }
+  },
+  "featureDemo": {
+    "title": "Experience our advanced machine learning technology",
+    "subtitle": "That are perfectly tailored to your personal learning needs.",
+    "teamTitle": "We're a small team with limited resources",
+    "teamSubtitle": "That's why we offer both a Free and a Premium plan to support all types of learners.",
+    "free": {
+      "title": "Free",
+      "badge": "Free forever",
+      "subtitle": "Get started with basic language learning",
+      "oneLanguage": "One language",
+      "dailyLimits": "Access to all features, with daily limits",
+      "basicTracking": "Basic progress tracking",
+      "perfectFor": "Perfect for:",
+      "perfectForDesc": "Casual learners, or those just getting started"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Most popular", 
+      "subtitle": "Unlock the full learning experience",
+      "unlimitedLanguages": "Unlimited languages",
+      "unlimitedAccess": "Unlimited access to all features",
+      "detailedInsights": "Detailed insights and reports",
+      "perfectFor": "Perfect for:",
+      "perfectForDesc": "Dedicated learners and language enthusiasts"
+    }
+  }
 }

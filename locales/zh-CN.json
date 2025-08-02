@@ -62,5 +62,77 @@
   "Turkish": "土耳其语",
   "We're so glad you chose us": "我们很高兴您选择了我们",
   "You're one step closer to fluency!": "您离流利又近了一步！",
-  "Let's do this!": "让我们开始吧！"
+  "Let's do this!": "让我们开始吧！",
+  "features": {
+    "miniStories": {
+      "name": "迷你故事",
+      "description": "根据您的提示阅读生成的故事，或发现他人编写的故事。"
+    },
+    "roleplay": {
+      "name": "角色扮演",
+      "description": "参与基于您的提示或他人创建的提示的互动场景。"
+    },
+    "dictionary": {
+      "name": "词典",
+      "description": "轻松搜索并将单词保存到您的个性化课程中"
+    },
+    "flashcards": {
+      "name": "闪卡",
+      "description": "使用我们的间隔重复算法驱动的闪卡掌握词汇。"
+    },
+    "tutor": {
+      "name": "AI导师",
+      "description": "与我们的AI导师一起探索个性化的课程和练习。"
+    },
+    "drills": {
+      "name": "自定义练习",
+      "description": "复习重要内容——基于您正在学习的内容，而不是通用的单词列表。"
+    },
+    "chat": {
+      "name": "与任何人聊天",
+      "description": "与任何人交谈——我们会实时将您的聊天翻译成您的目标语言。"
+    },
+    "ocr": {
+      "name": "文字识别",
+      "description": "即时翻译文本并保存新单词以供日后复习——非常适合旅行。"
+    },
+    "translate": {
+      "name": "翻译",
+      "description": "像谷歌一样翻译——但更智能。将新单词直接保存到您的学习卡组中。"
+    },
+    "learnPinyin": {
+      "name": "拼音",
+      "description": "通过互动拼音课程掌握中文发音。"
+    },
+    "devanagari": {
+      "name": "学习天城文",
+      "description": "通过分步指南和练习学习印地语文字。"
+    }
+  },
+  "featureDemo": {
+    "title": "体验我们先进的机器学习技术",
+    "subtitle": "完美适应您个人学习需求的技术。",
+    "teamTitle": "我们是一个资源有限的小团队",
+    "teamSubtitle": "这就是为什么我们提供免费和高级两种计划来支持所有类型的学习者。",
+    "free": {
+      "title": "免费",
+      "badge": "永久免费",
+      "subtitle": "开始基础语言学习",
+      "oneLanguage": "一种语言",
+      "dailyLimits": "访问所有功能，有每日限制",
+      "basicTracking": "基础进度跟踪",
+      "perfectFor": "适合：",
+      "perfectForDesc": "休闲学习者，或刚开始学习的人"
+    },
+    "premium": {
+      "title": "高级版",
+      "badge": "最受欢迎",
+      "subtitle": "解锁完整的学习体验",
+      "unlimitedLanguages": "无限语言",
+      "unlimitedAccess": "无限访问所有功能",
+      "detailedInsights": "详细洞察和报告",
+      "perfectFor": "适合：",
+      "perfectForDesc": "专注的学习者和语言爱好者"
+    }
+  }
 }

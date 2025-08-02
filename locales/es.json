@@ -62,5 +62,77 @@
   "Turkish": "Turco",
   "We're so glad you chose us": "¡Nos alegra mucho que nos hayas elegido!",
   "You're one step closer to fluency!": "¡Estás a un paso más cerca de la fluidez!",
-  "Let's do this!": "¡Hagámoslo!"
+  "Let's do this!": "¡Hagámoslo!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Historias",
+      "description": "Lee historias generadas basadas en tus indicaciones, o descubre historias escritas por otros."
+    },
+    "roleplay": {
+      "name": "Juego de Roles", 
+      "description": "Participa en escenarios interactivos basados en tus indicaciones o indicaciones creadas por otros."
+    },
+    "dictionary": {
+      "name": "Diccionario",
+      "description": "Busca y guarda palabras fácilmente en tus lecciones personalizadas"
+    },
+    "flashcards": {
+      "name": "Tarjetas de Memoria",
+      "description": "Domina el vocabulario con tarjetas de memoria potenciadas por nuestros algoritmos de repetición espaciada."
+    },
+    "tutor": {
+      "name": "Tutor IA",
+      "description": "Únete a nuestro tutor de IA para explorar lecciones personalizadas y práctica."
+    },
+    "drills": {
+      "name": "Ejercicios Personalizados",
+      "description": "Repasa lo que importa — basado en lo que estás aprendiendo, no listas de palabras genéricas."
+    },
+    "chat": {
+      "name": "Chatea con Cualquiera",
+      "description": "Habla con cualquier persona — traduciremos tus conversaciones a tu idioma objetivo en tiempo real."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Traduce texto al instante y guarda nuevas palabras para repasar después — perfecto para viajar."
+    },
+    "translate": {
+      "name": "Traducir",
+      "description": "Traduce como Google — pero más inteligente. Guarda nuevas palabras directamente en tu mazo de aprendizaje."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Domina la pronunciación china con lecciones interactivas de Pinyin."
+    },
+    "devanagari": {
+      "name": "Aprender Devanagari",
+      "description": "Aprende el alfabeto hindi con guías paso a paso y práctica."
+    }
+  },
+  "featureDemo": {
+    "title": "Experimenta nuestra tecnología avanzada de aprendizaje automático",
+    "subtitle": "Que están perfectamente adaptadas a tus necesidades personales de aprendizaje.",
+    "teamTitle": "Somos un equipo pequeño con recursos limitados",
+    "teamSubtitle": "Por eso ofrecemos tanto un plan Gratuito como Premium para apoyar a todos los tipos de estudiantes.",
+    "free": {
+      "title": "Gratuito",
+      "badge": "Gratis para siempre",
+      "subtitle": "Comienza con el aprendizaje básico de idiomas",
+      "oneLanguage": "Un idioma",
+      "dailyLimits": "Acceso a todas las funciones, con límites diarios",
+      "basicTracking": "Seguimiento básico del progreso",
+      "perfectFor": "Perfecto para:",
+      "perfectForDesc": "Estudiantes casuales, o aquellos que recién están comenzando"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Más popular", 
+      "subtitle": "Desbloquea la experiencia completa de aprendizaje",
+      "unlimitedLanguages": "Idiomas ilimitados",
+      "unlimitedAccess": "Acceso ilimitado a todas las funciones",
+      "detailedInsights": "Informes e insights detallados",
+      "perfectFor": "Perfecto para:",
+      "perfectForDesc": "Estudiantes dedicados y entusiastas de los idiomas"
+    }
+  }
 }

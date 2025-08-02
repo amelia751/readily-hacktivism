@@ -62,5 +62,77 @@
   "Turkish": "Turc",
   "We're so glad you chose us": "Nous sommes si heureux que vous nous ayez choisis",
   "You're one step closer to fluency!": "Vous êtes à un pas de la maîtrise !",
-  "Let's do this!": "C'est parti !"
+  "Let's do this!": "C'est parti !",
+  "features": {
+    "miniStories": {
+      "name": "Mini Histoires",
+      "description": "Lisez des histoires générées basées sur vos prompts, ou découvrez des histoires écrites par d'autres."
+    },
+    "roleplay": {
+      "name": "Jeu de Rôle", 
+      "description": "Participez à des scénarios interactifs basés sur vos prompts ou ceux créés par d'autres."
+    },
+    "dictionary": {
+      "name": "Dictionnaire",
+      "description": "Recherchez et sauvegardez facilement des mots dans vos leçons personnalisées"
+    },
+    "flashcards": {
+      "name": "Cartes Mémoire",
+      "description": "Maîtrisez le vocabulaire avec des cartes mémoire alimentées par nos algorithmes de répétition espacée."
+    },
+    "tutor": {
+      "name": "Tuteur IA",
+      "description": "Rejoignez notre tuteur IA pour explorer des leçons personnalisées et de la pratique."
+    },
+    "drills": {
+      "name": "Exercices Personnalisés",
+      "description": "Révisez ce qui compte — basé sur ce que vous apprenez, pas des listes de mots génériques."
+    },
+    "chat": {
+      "name": "Chattez avec N'importe Qui",
+      "description": "Parlez à n'importe qui — nous traduirons vos conversations dans votre langue cible en temps réel."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Traduisez le texte instantanément et sauvegardez de nouveaux mots à réviser plus tard — parfait pour voyager."
+    },
+    "translate": {
+      "name": "Traduire",
+      "description": "Traduisez comme Google — mais plus intelligent. Sauvegardez de nouveaux mots directement dans votre deck d'apprentissage."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Maîtrisez la prononciation chinoise avec des leçons interactives de Pinyin."
+    },
+    "devanagari": {
+      "name": "Apprendre le Devanagari",
+      "description": "Apprenez l'écriture hindi avec des guides étape par étape et de la pratique."
+    }
+  },
+  "featureDemo": {
+    "title": "Découvrez notre technologie avancée d'apprentissage automatique",
+    "subtitle": "Qui sont parfaitement adaptées à vos besoins d'apprentissage personnels.",
+    "teamTitle": "Nous sommes une petite équipe avec des ressources limitées",
+    "teamSubtitle": "C'est pourquoi nous proposons à la fois un plan Gratuit et Premium pour soutenir tous les types d'apprenants.",
+    "free": {
+      "title": "Gratuit",
+      "badge": "Gratuit pour toujours",
+      "subtitle": "Commencez avec l'apprentissage de base des langues",
+      "oneLanguage": "Une langue",
+      "dailyLimits": "Accès à toutes les fonctionnalités, avec des limites quotidiennes",
+      "basicTracking": "Suivi de base des progrès",
+      "perfectFor": "Parfait pour :",
+      "perfectForDesc": "Les apprenants occasionnels, ou ceux qui débutent"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Le plus populaire", 
+      "subtitle": "Débloquez l'expérience d'apprentissage complète",
+      "unlimitedLanguages": "Langues illimitées",
+      "unlimitedAccess": "Accès illimité à toutes les fonctionnalités",
+      "detailedInsights": "Rapports et insights détaillés",
+      "perfectFor": "Parfait pour :",
+      "perfectForDesc": "Les apprenants dédiés et les passionnés de langues"
+    }
+  }
 }

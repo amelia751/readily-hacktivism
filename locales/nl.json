@@ -62,5 +62,77 @@
   "Turkish": "Turks",
   "We're so glad you chose us": "We zijn zo blij dat je voor ons hebt gekozen",
   "You're one step closer to fluency!": "Je bent een stap dichter bij vloeiendheid!",
-  "Let's do this!": "Laten we dit doen!"
+  "Let's do this!": "Laten we dit doen!",
+  "features": {
+    "miniStories": {
+      "name": "Mini Verhalen",
+      "description": "Lees gegenereerde verhalen gebaseerd op jouw prompts, of ontdek verhalen geschreven door anderen."
+    },
+    "roleplay": {
+      "name": "Rollenspel", 
+      "description": "Neem deel aan interactieve scenario's gebaseerd op jouw prompts of prompts gemaakt door anderen."
+    },
+    "dictionary": {
+      "name": "Woordenboek",
+      "description": "Zoek en bewaar eenvoudig woorden in je gepersonaliseerde lessen"
+    },
+    "flashcards": {
+      "name": "Flashcards",
+      "description": "Beheers vocabulaire met flashcards aangedreven door onze algoritmes voor gespreide herhaling."
+    },
+    "tutor": {
+      "name": "AI Tutor",
+      "description": "Sluit je aan bij onze AI tutor om gepersonaliseerde lessen en oefeningen te verkennen."
+    },
+    "drills": {
+      "name": "Aangepaste Oefeningen",
+      "description": "Herhaal wat belangrijk is — gebaseerd op wat je leert, niet op generieke woordlijsten."
+    },
+    "chat": {
+      "name": "Chat met Iedereen",
+      "description": "Praat met iedereen — we vertalen je chats real-time naar je doeltaal."
+    },
+    "ocr": {
+      "name": "OCR",
+      "description": "Vertaal tekst direct en bewaar nieuwe woorden om later te herhalen — geweldig voor reizen."
+    },
+    "translate": {
+      "name": "Vertalen",
+      "description": "Vertaal zoals Google — maar slimmer. Bewaar nieuwe woorden direct in je leerdeck."
+    },
+    "learnPinyin": {
+      "name": "Pinyin",
+      "description": "Beheers Chinese uitspraak met interactieve Pinyin lessen."
+    },
+    "devanagari": {
+      "name": "Leer Devanagari",
+      "description": "Leer het Hindi schrift met stap-voor-stap gidsen en oefeningen."
+    }
+  },
+  "featureDemo": {
+    "title": "Ervaar onze geavanceerde machine learning technologie",
+    "subtitle": "Die perfect zijn afgestemd op jouw persoonlijke leerbehoeften.",
+    "teamTitle": "We zijn een klein team met beperkte middelen",
+    "teamSubtitle": "Daarom bieden we zowel een Gratis als Premium plan om alle soorten leerders te ondersteunen.",
+    "free": {
+      "title": "Gratis",
+      "badge": "Voor altijd gratis",
+      "subtitle": "Begin met basis taalleren",
+      "oneLanguage": "Eén taal",
+      "dailyLimits": "Toegang tot alle functies, met dagelijkse limieten",
+      "basicTracking": "Basis voortgangsregistratie",
+      "perfectFor": "Perfect voor:",
+      "perfectForDesc": "Casual leerders, of degenen die net beginnen"
+    },
+    "premium": {
+      "title": "Premium",
+      "badge": "Meest populair", 
+      "subtitle": "Ontgrendel de volledige leerervaring",
+      "unlimitedLanguages": "Onbeperkte talen",
+      "unlimitedAccess": "Onbeperkte toegang tot alle functies",
+      "detailedInsights": "Gedetailleerde inzichten en rapporten",
+      "perfectFor": "Perfect voor:",
+      "perfectForDesc": "Toegewijde leerders en taalliefhebbers"
+    }
+  }
 }
