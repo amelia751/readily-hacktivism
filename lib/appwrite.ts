@@ -381,10 +381,11 @@ export async function loginWithApple() {
     console.log("DEBUG: Apple OAuth2Token response:", response);
 
     // Open auth session
-    const browserResult = await openAuthSessionAsync(
-      response.href ? response.href.toString() : response.toString(),
-      redirectUri
-    );
+    const urlString =
+      response && typeof response === "object" && "href" in response && response.href
+        ? response.href.toString()
+        : response?.toString?.() ?? "";
+    const browserResult = await openAuthSessionAsync(urlString, redirectUri);
     console.log("DEBUG: Apple browserResult:", browserResult);
     console.log("DEBUG: Apple browserResult type:", browserResult.type);
     
