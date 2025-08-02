@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React from 'react';
 import { Dimensions, SafeAreaView, Text, TouchableOpacity, View } from 'react-native';
 
 const { width } = Dimensions.get('window');
@@ -28,7 +27,7 @@ export default function GetStarted() {
       <TouchableOpacity
         className="bg-[#5246CF] py-4 w-full rounded-full mx-6 mb-10"
         style={{ width: width - 48, alignSelf: 'center' }}
-        onPress={() => router.replace('/(onboarding)/createProfile')}
+        onPress={() => router.replace('/(onboarding)/ageVerification')}
       >
         <Text className="text-white text-[20px] font-bold text-center">Let's do this!</Text>
       </TouchableOpacity>

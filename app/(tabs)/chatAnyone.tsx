@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, Trash2, X } from 'lucide-react-native';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -446,7 +446,20 @@ export default function ChatListScreen() {
               unreadCount: unreadCount
             });
           } catch (error) {
-            console.error(`Failed to get friend info for ${friendId}:`, error);
+            console.log(`⚠️ Friend info not found for ${friendId} (user may have deleted account), using fallback`);
+            
+            // Still add the room with fallback values for deleted users
+            roomsWithFriendInfo.push({
+              $id: room.$id,
+              participants: room.participants,
+              just_created: room.just_created,
+              last_read_message: room.last_read_message,
+              friendName: 'User', // Fallback name for deleted users
+              friendUsername: 'user',
+              friendAvatar: '', // Empty avatar will show gray circle
+              friendStatus: 'offline',
+              unreadCount: 0 // Don't try to count unread messages for deleted users
+            });
           }
         }
       }

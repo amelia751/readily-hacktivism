@@ -8,7 +8,7 @@ import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { ArrowLeft, Send } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import uuid from 'react-native-uuid';
@@ -256,7 +256,7 @@ export default function ChatScreen() {
   const [showConnectionStatus, setShowConnectionStatus] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
-  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // 🚀 OPTIMIZATION 1: Message Pagination State
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -856,21 +856,34 @@ export default function ChatScreen() {
       const friendId = roomDoc.participants.find((participantId: string) => participantId !== user.$id);
       
       if (friendId) {
-        // Get friend info from friends collection
-        const friendDoc = await databases.getDocument(
-          APPWRITE_USER_DATABASE_ID,
-          APPWRITE_FRIEND_COLLECTION_ID,
-          friendId
-        );
+        try {
+          // Get friend info from friends collection
+          const friendDoc = await databases.getDocument(
+            APPWRITE_USER_DATABASE_ID,
+            APPWRITE_FRIEND_COLLECTION_ID,
+            friendId
+          );
 
-        setFriend({
-          name: friendDoc.name || 'Unknown',
-          username: friendDoc.username || 'unknown',
-          avatar: friendDoc.avatar || '',
-          language: 'Language Exchange', // Could be enhanced with actual language preference
-          flag: '', // Remove the global flag
-          status: friendDoc.status || 'offline' // Add friend's online status
-        });
+          setFriend({
+            name: friendDoc.name || 'Unknown',
+            username: friendDoc.username || 'unknown',
+            avatar: friendDoc.avatar || '',
+            language: 'Language Exchange', // Could be enhanced with actual language preference
+            flag: '', // Remove the global flag
+            status: friendDoc.status || 'offline' // Add friend's online status
+          });
+        } catch (error) {
+          console.log('⚠️ Friend info not found (user may have deleted account), using fallback');
+          // Fallback for deleted users - gray avatar and "User" name
+          setFriend({
+            name: 'User',
+            username: 'user',
+            avatar: '', // Empty avatar will show gray circle
+            language: 'Language Exchange',
+            flag: '',
+            status: 'offline'
+          });
+        }
       }
 
       // Process messages if we got any

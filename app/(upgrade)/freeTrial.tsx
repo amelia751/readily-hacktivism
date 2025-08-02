@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
 
 export default function FreeTrial() {
   const router = useRouter();
@@ -57,7 +57,7 @@ export default function FreeTrial() {
     
     // For economy tier, return exact rounded prices instead of calculated discounts
     if (geoPricing.tier.tier === 'economy') {
-      return isAnnual ? 39.99 : 4.99;
+      return isAnnual ? 59.99 : 9.99;
     }
     
     return originalPrice;
@@ -228,12 +228,19 @@ export default function FreeTrial() {
     }
   };
 
+  const openTermsOfUse = () => {
+    Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
+  };
+
+  const openPrivacyPolicy = () => {
+    Linking.openURL('https://www.learnreadily.com/privacy-policy');
+  };
+
   // Show loading while RevenueCat initializes
   if (!isLoaded) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
         <ActivityIndicator size="large" color="#6366f1" />
-        <Text className="mt-4 text-gray-600">Loading trial options...</Text>
       </View>
     );
   }
@@ -241,17 +248,8 @@ export default function FreeTrial() {
   // Show error if no offerings available
   if (!currentOffering || (!monthlyPackage && !annualPackage)) {
     return (
-      <View className="flex-1 bg-white items-center justify-center px-6">
-        <Text className="text-xl font-bold text-center mb-4">Unable to Load Trial</Text>
-        <Text className="text-center text-gray-600 mb-6">
-          Please check your internet connection and try again.
-        </Text>
-        <TouchableOpacity
-          className="bg-indigo-600 rounded-full py-3 px-6"
-          onPress={() => router.push('/')}
-        >
-          <Text className="text-white text-center font-semibold">Go Back</Text>
-        </TouchableOpacity>
+      <View className="flex-1 bg-white items-center justify-center">
+        <ActivityIndicator size="large" color="#6366f1" />
       </View>
     );
   }
@@ -259,14 +257,8 @@ export default function FreeTrial() {
   const pricingInfo = getPricingInfo();
   if (!pricingInfo) {
     return (
-      <View className="flex-1 bg-white items-center justify-center px-6">
-        <Text className="text-xl font-bold text-center mb-4">Pricing Unavailable</Text>
-        <TouchableOpacity
-          className="bg-indigo-600 rounded-full py-3 px-6"
-          onPress={() => router.push('/')}
-        >
-          <Text className="text-white text-center font-semibold">Go Back</Text>
-        </TouchableOpacity>
+      <View className="flex-1 bg-white items-center justify-center">
+        <ActivityIndicator size="large" color="#6366f1" />
       </View>
     );
   }
@@ -439,14 +431,18 @@ export default function FreeTrial() {
           <Text className="text-center text-base font-semibold text-[#4E4D4D]">Restore Purchases</Text>
         </TouchableOpacity>
         
-        {/* Debug info for testing */}
-        {geoPricing && __DEV__ && (
-          <View className="mt-2 p-2 bg-gray-100 rounded">
-            <Text className="text-xs text-gray-600">
-              Debug: {geoPricing.countryCode} - {geoPricing.tier.tier} tier
-            </Text>
-          </View>
-        )}
+        {/* Terms and Privacy Policy */}
+        <View className="flex-row justify-center items-center flex-wrap px-2 mb-4">
+          <Text className="text-xs text-gray-400 text-center">By starting the trial, you agree to our </Text>
+          <TouchableOpacity onPress={openTermsOfUse}>
+            <Text className="text-xs text-indigo-600 underline">Terms of Use</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-400"> and </Text>
+          <TouchableOpacity onPress={openPrivacyPolicy}>
+            <Text className="text-xs text-indigo-600 underline">Privacy Policy</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-400">.</Text>
+        </View>
       </View>
 
       <CustomAlert

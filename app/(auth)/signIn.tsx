@@ -1,8 +1,8 @@
 import CustomAlert from '@/components/ui/CustomAlert';
-import { loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
+import { ensureUserProfile, getCurrentUser, loginWithApple, loginWithFacebook, loginWithGoogle } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const SignIn = () => {
  const router = useRouter();
@@ -18,43 +18,144 @@ const SignIn = () => {
  });
 
  const handleGoogleSignIn = async () => {
-   try {
-     await loginWithGoogle();
-     setAlertConfig({
-       title: 'Success',
-       text: 'Logged in with Google!',
-       type: 'success'
-     });
-     setShowAlert(true);
-     router.replace('/(tabs)');
-   } catch (error) {
-     setAlertConfig({
-       title: 'Login Failed',
-       text: 'Google login failed.',
-       type: 'error'
-     });
-     setShowAlert(true);
-   }
- };
+  try {
+    await loginWithGoogle();
+    console.log("🍎 DEBUG: Google OAuth completed, checking user status...");
+    
+    // Get the current user after successful OAuth
+    const user = await getCurrentUser();
+    if (user) {
+      console.log("�� DEBUG: User found, checking name:", user.name);
+      
+      // Check if user has a name (some OAuth users might not share their name)
+      if (!user.name || user.name.trim() === '') {
+        console.log("🍎 DEBUG: No name found, redirecting to name collection");
+        router.replace('/(auth)/collectName');
+        return;
+      }
+      
+      console.log("🍎 DEBUG: User has name, ensuring profile...");
+      const statusProfile = await ensureUserProfile(user.$id);
+      if (statusProfile === 'new') {
+        console.log("🍎 DEBUG: New user detected, redirecting to onboarding");
+        router.replace('/(onboarding)/getStarted');
+        return;
+      }
+      console.log("🍎 DEBUG: Existing user, going to home");
+    }
+    
+    setAlertConfig({
+      title: 'Success',
+      text: 'Logged in with Google!',
+      type: 'success'
+    });
+    setShowAlert(true);
+    router.replace('/(tabs)');
+  } catch (error) {
+    console.log("🍎 DEBUG: Google login error:", error);
+    setAlertConfig({
+      title: 'Login Failed',
+      text: 'Google login failed.',
+      type: 'error'
+    });
+    setShowAlert(true);
+  }
+};
 
  const handleFacebookSignIn = async () => {
-   try {
-     await loginWithFacebook();
-     setAlertConfig({
-       title: 'Success',
-       text: 'Logged in with Facebook!',
-       type: 'success'
-     });
-     setShowAlert(true);
-     router.replace('/(tabs)');
-   } catch (error) {
-     setAlertConfig({
-       title: 'Login Failed',
-       text: 'Facebook login failed.',
-       type: 'error'
-     });
-     setShowAlert(true);
-   }
+  try {
+    await loginWithFacebook();
+    console.log("🍎 DEBUG: Facebook OAuth completed, checking user status...");
+    
+    // Get the current user after successful OAuth
+    const user = await getCurrentUser();
+    if (user) {
+      console.log("🍎 DEBUG: User found, checking name:", user.name);
+      
+      // Check if user has a name (some OAuth users might not share their name)
+      if (!user.name || user.name.trim() === '') {
+        console.log("🍎 DEBUG: No name found, redirecting to name collection");
+        router.replace('/(auth)/collectName');
+        return;
+      }
+      
+      console.log("🍎 DEBUG: User has name, ensuring profile...");
+      const statusProfile = await ensureUserProfile(user.$id);
+      if (statusProfile === 'new') {
+        console.log("🍎 DEBUG: New user detected, redirecting to onboarding");
+        router.replace('/(onboarding)/getStarted');
+        return;
+      }
+      console.log("🍎 DEBUG: Existing user, going to home");
+    }
+    
+    setAlertConfig({
+      title: 'Success',
+      text: 'Logged in with Facebook!',
+      type: 'success'
+    });
+    setShowAlert(true);
+    router.replace('/(tabs)');
+  } catch (error) {
+    console.log("🍎 DEBUG: Facebook login error:", error);
+    setAlertConfig({
+      title: 'Login Failed',
+      text: 'Facebook login failed.',
+      type: 'error'
+    });
+    setShowAlert(true);
+  }
+};
+
+ const handleAppleSignIn = async () => {
+  console.log("🍎 DEBUG: handleAppleSignIn started");
+  try {
+    console.log("🍎 DEBUG: About to call loginWithApple");
+    await loginWithApple();
+    console.log("🍎 DEBUG: Apple OAuth completed, checking user status...");
+    
+    // Get the current user after successful OAuth
+    const user = await getCurrentUser();
+    if (user) {
+      console.log("�� DEBUG: User found, checking name:", user.name);
+      
+      // Check if user has a name (Apple users might not share their name)
+      if (!user.name || user.name.trim() === '') {
+        console.log("🍎 DEBUG: No name found, redirecting to name collection");
+        router.replace('/(auth)/collectName');
+        return;
+      }
+      
+      console.log("🍎 DEBUG: User has name, ensuring profile...");
+      const statusProfile = await ensureUserProfile(user.$id);
+      if (statusProfile === 'new') {
+        console.log("🍎 DEBUG: New user detected, redirecting to onboarding");
+        router.replace('/(onboarding)/getStarted');
+        return;
+      }
+      console.log("🍎 DEBUG: Existing user, going to home");
+    }
+    
+    setAlertConfig({
+      title: 'Success',
+      text: 'Logged in with Apple!',
+      type: 'success'
+    });
+    setShowAlert(true);
+    router.replace('/(tabs)');
+  } catch (error) {
+    console.log("🍎 DEBUG: Apple login error:", error);
+    setAlertConfig({
+      title: 'Login Failed',
+      text: 'Apple login failed.',
+      type: 'error'
+    });
+    setShowAlert(true);
+  }
+};
+
+ const openTermsAndConditions = () => {
+   Linking.openURL('https://learnreadily.com/terms-and-conditions');
  };
 
  return (
@@ -104,7 +205,10 @@ const SignIn = () => {
              <Image source={require('@/assets/icons/facebook.png')} className="w-6 h-6 mr-3" style={{ tintColor: 'white' }}/>
              <Text className="text-white font-medium font-helvetica" style={{ fontSize: 16 }}>Continue with Facebook</Text>
            </TouchableOpacity>
-           <TouchableOpacity className="flex-row items-center rounded-xl py-3 px-4 mb-3 bg-black">
+           <TouchableOpacity 
+             className="flex-row items-center rounded-xl py-3 px-4 mb-3 bg-black"
+             onPress={handleAppleSignIn}
+           >
              <Image source={require('@/assets/icons/apple.png')} className="w-6 h-6 mr-3" style={{ tintColor: 'white' }}/>
              <Text className="text-white font-medium font-helvetica" style={{ fontSize: 16 }}>Continue with Apple</Text>
            </TouchableOpacity>
@@ -117,10 +221,13 @@ const SignIn = () => {
            </TouchableOpacity>
          </View>
          {/* Terms and Conditions */}
-         <Text className="text-sm text-gray-400 text-center mt-2 mb-8">
-           By continuing, you confirm that you understand and agree to our{' '}
-           <Text className="text-indigo-500 underline">terms and conditions</Text>.
-         </Text>
+         <View className="flex-row justify-center items-center flex-wrap px-2">
+           <Text className="text-gray-600 text-sm text-center">By continuing, you agree to our </Text>
+           <TouchableOpacity onPress={openTermsAndConditions}>
+             <Text className="text-indigo-500 underline">terms and conditions</Text>
+           </TouchableOpacity>
+           <Text className="text-gray-600 text-sm">.</Text>
+         </View>
        </View>
      </ScrollView>
 

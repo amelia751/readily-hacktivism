@@ -18,8 +18,8 @@ export const PRICING_TIERS: PricingTier[] = [
     countries: [
       'US', 'CA', 'GB', 'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'FI', 'PT', 'CH', 'NO', 'DK', 'SE', 'LU', 'IE', 'IS', 'AD', 'MC', 'LI', 'SM', 'PL', 'CZ', 'HU', 'SK', 'SI', 'HR', 'EE', 'LV', 'LT', 'GR', 'CY', 'MT', 'AU', 'NZ', 'JP', 'KR', 'SG', 'HK', 'TW', 'MO', 'BN', 'QA', 'AE', 'KW', 'BH', 'OM', 'SA', 'IL'
     ],
-    monthlyMultiplier: 1.0, // Base price: $14.99
-    annualMultiplier: 1.0,  // Base price: $119.99
+    monthlyMultiplier: 1.0, // Base price: $29.99
+    annualMultiplier: 1.0,  // Base price: $179.99
     description: 'Premium pricing for high income markets'
   },
   {
@@ -34,8 +34,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'ZA', 'NG', 'GH', 'KE', 'UG', 'TZ', 'RW', 'ET', 'MA', 'TN', 'DZ', 'LY', 'SD', 'SS', 'DJ', 'SO', 'ER', 'ZM', 'ZW', 'BW', 'NA', 'SZ', 'LS', 'MG', 'MU', 'SC', 'MW', 'MZ', 'AO', 'CM', 'TD', 'CF', 'CG', 'CD', 'GA', 'GQ', 'ST', 'CV', 'GW', 'GN', 'SL', 'LR', 'CI', 'BF', 'ML', 'NE', 'SN', 'GM', 'MR', 'TG', 'BJ',
       'FJ', 'PG', 'SB', 'VU', 'NC', 'PF', 'AS', 'GU', 'MP', 'PW', 'FM', 'MH', 'KI', 'NR', 'TV', 'TO', 'WS', 'CK', 'NU'
     ],
-    monthlyMultiplier: 0.33, // $4.99 (from $14.99)
-    annualMultiplier: 0.33,  // $39.99 (from $119.99)
+    monthlyMultiplier: 0.33, // $9.99 (from $29.99)
+    annualMultiplier: 0.33,  // $59.99 (from $179.99)
     description: 'Economy pricing for all other markets'
   }
 ];

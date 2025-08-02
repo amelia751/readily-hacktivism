@@ -1,7 +1,7 @@
 import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
 import { createUserFriendDocument, getCurrentUser, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const AVATARS = avatarFilenames.map((filename) => avatarMap[filename]);
@@ -12,6 +12,37 @@ export default function CreateProfile() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  // Check if user already has profile and redirect if so
+  useEffect(() => {
+    const checkExistingProfile = async () => {
+      try {
+        const user = await getCurrentUser();
+        if (!user) return;
+
+        // Check if user already has a profile with username and avatar
+        const { databases, APPWRITE_USER_DATABASE_ID, APPWRITE_PROFILE_COLLECTION_ID } = await import('@/lib/appwrite');
+        const result = await databases.listDocuments(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_PROFILE_COLLECTION_ID,
+          []
+        );
+        
+        const userProfile = result.documents.find((profile: any) => profile.user_id === user.$id);
+        
+        // If user has both username and avatar, redirect to next step
+        if (userProfile && userProfile.username && userProfile.avatar) {
+          console.log('User already has profile, redirecting to chooseCourse');
+          router.replace('/(onboarding)/chooseCourse');
+        }
+      } catch (error) {
+        console.error('Error checking existing profile:', error);
+        // Continue to profile creation if there's an error
+      }
+    };
+
+    checkExistingProfile();
+  }, [router]);
 
   const handleContinue = async () => {
     setError('');

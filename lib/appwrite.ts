@@ -92,7 +92,8 @@ export function withSuppressedErrors<T>(operation: () => T): T {
 export const account = new Account(client);
 export const databases = new Databases(client);
 export const storage = new Storage(client);
-export { Query, RealtimeResponseEvent };
+export { Query };
+export type { RealtimeResponseEvent };
 
 // Export the client for real-time subscriptions
     export { client };
@@ -356,6 +357,107 @@ export async function loginWithFacebook() {
     return user;
   } catch (error) {
     console.error("Facebook OAuth login failed:", error);
+    return false;
+  }
+}
+
+export async function loginWithApple() {
+  console.log("🍎 DEBUG: loginWithApple function started");
+  try {
+    console.log("DEBUG: Apple Sign In attempting to start...");
+    // Try exp:// scheme first (for new Appwrite support), then fall back to custom scheme
+    const expRedirectUri = 'exp://localhost:8081';
+    const customRedirectUri = Linking.createURL('/'); // This resolves to 'readily://'
+    let redirectUri = expRedirectUri;
+    console.log("DEBUG: Apple trying exp scheme:", expRedirectUri);
+    console.log("DEBUG: Apple custom scheme fallback:", customRedirectUri);
+
+    // Create OAuth2 session with Appwrite
+    console.log("DEBUG: Apple creating OAuth2 token...");
+    const response = await account.createOAuth2Token(
+      OAuthProvider.Apple,
+      redirectUri
+    );
+    console.log("DEBUG: Apple OAuth2Token response:", response);
+
+    // Open auth session
+    const browserResult = await openAuthSessionAsync(
+      response.href ? response.href.toString() : response.toString(),
+      redirectUri
+    );
+    console.log("DEBUG: Apple browserResult:", browserResult);
+    console.log("DEBUG: Apple browserResult type:", browserResult.type);
+    
+    if (browserResult.type === "success") {
+      console.log("DEBUG: Apple browserResult url:", browserResult.url);
+    }
+
+    if (browserResult.type !== "success") {
+      console.log("DEBUG: Apple first attempt failed, trying custom scheme");
+      // If exp:// failed, try with custom scheme
+      console.log("DEBUG: Apple exp:// failed, trying custom scheme");
+      redirectUri = customRedirectUri;
+      
+      const response2 = await account.createOAuth2Token(
+        OAuthProvider.Apple,
+        redirectUri
+      );
+      
+      if (!response2) throw new Error("Create OAuth2 token failed with custom scheme");
+      
+      const browserResult2 = await openAuthSessionAsync(
+        response2.href ? response2.href.toString() : response2.toString(),
+        redirectUri
+      );
+      
+      if (browserResult2.type !== "success") {
+        throw new Error("OAuth2 token flow failed with both schemes");
+      }
+      
+      // Use the successful result
+      const url = new URL(browserResult2.url);
+      const secret = url.searchParams.get('secret');
+      const userId = url.searchParams.get('userId');
+      console.log("DEBUG: Apple secret:", secret, "userId:", userId);
+
+      if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+
+      // Create Appwrite session
+      const session = await account.createSession(userId, secret);
+      console.log("DEBUG: Apple Appwrite session created:", session);
+
+      // Fetch authenticated user
+      const user = await account.get();
+      console.log("DEBUG: Apple Authenticated user:", user);
+
+      return user;
+    }
+
+    // Extract credentials from redirect (exp:// success path)
+    const url = new URL(browserResult.url);
+    const secret = url.searchParams.get('secret');
+    const userId = url.searchParams.get('userId');
+    console.log("DEBUG: Apple secret:", secret, "userId:", userId);
+    console.log("DEBUG: Apple full URL search params:", url.searchParams.toString());
+
+    if (!secret || !userId) {
+      console.log("ERROR: Apple missing secret or userId");
+      throw new Error("Missing secret/userId in redirect");
+    }
+
+    // Create Appwrite session
+    console.log("DEBUG: Apple attempting to create session...");
+    const session = await account.createSession(userId, secret);
+    console.log("DEBUG: Apple Appwrite session created:", session);
+
+    // Fetch authenticated user
+    console.log("DEBUG: Apple attempting to fetch user...");
+    const user = await account.get();
+    console.log("DEBUG: Apple Authenticated user:", user);
+
+    return user;
+  } catch (error) {
+    console.error("Apple OAuth login failed:", error);
     return false;
   }
 }
@@ -788,10 +890,18 @@ let jwtExpiry: number | null = null;
 
 /** Get a new JWT from Appwrite, cache and return it */
 export async function refreshJwt() {
-  const { jwt } = await account.createJWT();
-  jwtToken = jwt;
-  jwtExpiry = Date.now() + 55 * 60 * 1000; // 55 minutes from now
-  return jwtToken;
+  try {
+    console.log("🔄 Creating fresh JWT token...");
+    const { jwt } = await account.createJWT();
+    console.log("✅ JWT created successfully, length:", jwt ? jwt.length : 'null');
+    jwtToken = jwt;
+    jwtExpiry = Date.now() + 55 * 60 * 1000; // 55 minutes from now
+    console.log("💾 JWT cached until:", new Date(jwtExpiry).toISOString());
+    return jwtToken;
+  } catch (error) {
+    console.error("❌ JWT creation failed:", error);
+    throw error;
+  }
 }
 
 /** Use cached JWT if fresh, else refresh. Optionally force refresh. */

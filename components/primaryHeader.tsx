@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dimensions, Image, LayoutChangeEvent, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEARN_LANGUAGES } from '../constants/learnLanguages';
+import useRevenueCat from '../hooks/useRevenueCat';
 import { getCurrentUser, getUserCourses } from '../lib/appwrite';
 import { Course, fetchCourse, switchCourse, SwitchCourseArgs } from '../lib/queries';
 import { useModalStore } from '../store/useModalStore';
@@ -29,6 +30,10 @@ export default function PrimaryHeader() {
  const queryClient = useQueryClient();
  const { data: courseRaw, isLoading: loading, error } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
  const course: Course = courseRaw || {};
+ 
+ // Add RevenueCat integration
+ const { isPremiumMember, isLoaded: revenueLoaded } = useRevenueCat();
+ 
  const switchCourseMutation = useMutation({
    mutationFn: switchCourse,
    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['course'] }),
@@ -121,6 +126,14 @@ export default function PrimaryHeader() {
    : null;
 
 
+ // Handle crown press
+ const handleCrownPress = () => {
+   if (!isPremiumMember && revenueLoaded) {
+     router.push('/(upgrade)/premiumBenefit' as any);
+   }
+ };
+
+
  if (loading || loadingSwitch.show) {
    return <SplashScreen label={loadingSwitch.label || (LEARN_LANGUAGES.find(l => l.code === current_learn)?.label ?? '')} />;
  }
@@ -135,20 +148,35 @@ export default function PrimaryHeader() {
      >
        {/* Flag */}
        <CourseToggle />
-       {/* Fire + Streak */}
-       <View className="flex-row items-center justify-center ml-4">
-         <Image source={FIRE_ICON} className="w-8 h-8 mr-1" />
-         <Text className="text-[14px] font-semibold text-[#FD7B06]">{streak}</Text>
-       </View>
-       {/* Gem + Gems */}
-       <View className="flex-1 flex-row items-center justify-center ml-4">
-         <Image source={GEM_ICON} className="w-8 h-8 mr-1" />
-         <Text className="text-[14px] font-semibold text-[#08B7FC]">{gems}</Text>
-       </View>
-       {/* Crown */}
-       <View className="flex-1 items-center justify-center mb-1">
-         <Image source={CROWN_ICON} className="w-10 h-10" />
-       </View>
+      {/* Fire + Streak */}
+      
+      <View className="flex-row items-center justify-center ml-4">
+        <Image source={FIRE_ICON} className="w-8 h-8 mr-1" />
+        <Text className="text-[14px] font-semibold text-[#FD7B06]">{streak}</Text>
+      </View>
+     
+      {/* Gem + Gems */}
+      {/*
+      <View className="flex-1 flex-row items-center justify-center ml-4">
+        <Image source={GEM_ICON} className="w-8 h-8 mr-1" />
+        <Text className="text-[14px] font-semibold text-[#08B7FC]">{gems}</Text>
+      </View>
+      */}
+      {/* Centered App Name */}
+      {/* <View className="flex-1 items-center justify-center">
+        <Text className="text-xl font-semibold">Readily</Text>
+      </View> */}
+      {/* Crown */}
+               <TouchableOpacity 
+          className="flex-1 items-center justify-center mb-1"
+          onPress={handleCrownPress}
+          disabled={isPremiumMember || !revenueLoaded}
+        >
+          <Image 
+            source={CROWN_ICON} 
+            className="w-10 h-10"
+          />
+        </TouchableOpacity>
      </View>
      {/* Flag row below header, absolutely positioned overlay */}
      {showFlags && (

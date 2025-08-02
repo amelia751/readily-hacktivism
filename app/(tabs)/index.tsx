@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
@@ -72,7 +72,11 @@ export default function HomeScreen() {
 
 
  if (checking || userLoading || courseLoading) {
-   return <View className="flex-1 items-center justify-center bg-white"><Text>Loading...</Text></View>;
+   return (
+     <View className="flex-1 items-center justify-center bg-white">
+       <ActivityIndicator size="large" color="#6366f1" />
+     </View>
+   );
  }
 
 

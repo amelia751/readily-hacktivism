@@ -3,7 +3,7 @@ import useRevenueCat from '@/hooks/useRevenueCat';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
 
 export default function Paywall() {
   const router = useRouter();
@@ -43,7 +43,7 @@ export default function Paywall() {
     
     // For economy tier, return exact rounded prices instead of calculated discounts
     if (geoPricing.tier.tier === 'economy') {
-      return isAnnual ? 39.99 : 4.99;
+      return isAnnual ? 59.99 : 9.99;
     }
     
     return originalPrice;
@@ -56,14 +56,14 @@ export default function Paywall() {
   // If user is already premium, redirect them
   React.useEffect(() => {
     if (isPremiumMember && isLoaded) {
-      Alert.alert(
-        'Already Premium',
-        'You already have an active subscription!',
-        [
-          // { text: 'Reset for Testing', onPress: handleResetUser }, // HIDDEN
-          { text: 'Continue', onPress: () => router.push('/') }
-        ]
-      );
+      setAlertConfig({
+        title: 'Already Premium',
+        text: 'You already have an active subscription!',
+        type: 'info'
+      });
+      setShowAlert(true);
+      // Navigate after a brief delay
+      setTimeout(() => router.push('/'), 2000);
     }
   }, [isPremiumMember, isLoaded]);
 
@@ -71,17 +71,19 @@ export default function Paywall() {
     try {
       setLoading(true);
       await resetUser();
-      Alert.alert(
-        'Success', 
-        'Cache cleared and user reset. The premium status should be updated now.',
-        [{ text: 'OK', onPress: () => {} }]
-      );
+      setAlertConfig({
+        title: 'Success',
+        text: 'Cache cleared and user reset. The premium status should be updated now.',
+        type: 'success'
+      });
+      setShowAlert(true);
     } catch (error: any) {
-      Alert.alert(
-        'Reset Info', 
-        'Cache was cleared. If you still see premium status, try restarting the app.',
-        [{ text: 'OK', onPress: () => {} }]
-      );
+      setAlertConfig({
+        title: 'Reset Info',
+        text: 'Cache was cleared. If you still see premium status, try restarting the app.',
+        type: 'info'
+      });
+      setShowAlert(true);
     } finally {
       setLoading(false);
     }
@@ -117,11 +119,14 @@ export default function Paywall() {
       
       // Check if the purchase was successful
       if (purchaserInfo.customerInfo.entitlements.active["Premium Subscription"]) {
-        Alert.alert(
-          'Success!', 
-          'Your subscription is now active. Enjoy unlimited access to all features!',
-          [{ text: 'Continue', onPress: () => router.push('/') }]
-        );
+        setAlertConfig({
+          title: 'Success!',
+          text: 'Your subscription is now active. Enjoy unlimited access to all features!',
+          type: 'success'
+        });
+        setShowAlert(true);
+        // Navigate after a brief delay to let user see the success message
+        setTimeout(() => router.push('/'), 2000);
       } else {
         setAlertConfig({
           title: 'Error',
@@ -176,11 +181,14 @@ export default function Paywall() {
       const purchaserInfo = await restorePurchasesHook();
       
       if (Object.keys(purchaserInfo.entitlements.active).length > 0) {
-        Alert.alert(
-          'Success', 
-          'Your purchases have been restored!',
-          [{ text: 'Continue', onPress: () => router.push('/') }]
-        );
+        setAlertConfig({
+          title: 'Success',
+          text: 'Your purchases have been restored!',
+          type: 'success'
+        });
+        setShowAlert(true);
+        // Navigate after a brief delay to let user see the success message
+        setTimeout(() => router.push('/'), 2000);
       } else {
         setAlertConfig({
           title: 'No Subscriptions',
@@ -202,12 +210,19 @@ export default function Paywall() {
     }
   };
 
+  const openTermsOfUse = () => {
+    Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
+  };
+
+  const openPrivacyPolicy = () => {
+    Linking.openURL('https://www.learnreadily.com/privacy-policy');
+  };
+
   // Show loading while RevenueCat initializes
   if (!isLoaded) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
         <ActivityIndicator size="large" color="#6366f1" />
-        <Text className="mt-4 text-gray-600">Loading subscription options...</Text>
       </View>
     );
   }
@@ -215,17 +230,8 @@ export default function Paywall() {
   // Show error if no offerings available
   if (!currentOffering || (!monthlyPackage && !annualPackage)) {
     return (
-      <View className="flex-1 bg-white items-center justify-center px-6">
-        <Text className="text-xl font-bold text-center mb-4">Unable to Load Subscriptions</Text>
-        <Text className="text-center text-gray-600 mb-6">
-          Please check your internet connection and try again.
-        </Text>
-        <TouchableOpacity
-          className="bg-indigo-600 rounded-full py-3 px-6"
-          onPress={() => router.push('/')}
-        >
-          <Text className="text-white text-center font-semibold">Go Back</Text>
-        </TouchableOpacity>
+      <View className="flex-1 bg-white items-center justify-center">
+        <ActivityIndicator size="large" color="#6366f1" />
       </View>
     );
   }
@@ -324,14 +330,18 @@ export default function Paywall() {
         <Text className="text-center text-base font-semibold text-[#4E4D4D]">Restore Purchases</Text>
       </TouchableOpacity>
       
-      {/* Debug info for testing */}
-      {geoPricing && __DEV__ && (
-        <View className="mt-2 p-2 bg-gray-100 rounded">
-          <Text className="text-xs text-gray-600">
-            Debug: {geoPricing.countryCode} - {geoPricing.tier.tier} tier
-          </Text>
-        </View>
-      )}
+      {/* Terms and Privacy Policy */}
+      <View className="flex-row justify-center items-center flex-wrap px-2 mb-4">
+        <Text className="text-xs text-gray-400 text-center">By subscribing, you agree to our </Text>
+        <TouchableOpacity onPress={openTermsOfUse}>
+          <Text className="text-xs text-indigo-600 underline">Terms of Use</Text>
+        </TouchableOpacity>
+        <Text className="text-xs text-gray-400"> and </Text>
+        <TouchableOpacity onPress={openPrivacyPolicy}>
+          <Text className="text-xs text-indigo-600 underline">Privacy Policy</Text>
+        </TouchableOpacity>
+        <Text className="text-xs text-gray-400">.</Text>
+      </View>
       
       <CustomAlert
         visible={showAlert}

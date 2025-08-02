@@ -29,6 +29,76 @@ function useRevenueCat() {
   // Check if user has Premium Subscription entitlement
   const isPremiumMember = customerInfo?.entitlements.active["Premium Subscription"] !== undefined;
 
+  // Check if user has used free trial
+  const hasUsedFreeTrial = () => {
+    if (!customerInfo) return false;
+    
+    try {
+      // More specific check for Premium Subscription trial/purchase history
+      const premiumEntitlement = customerInfo.entitlements.all["Premium Subscription"];
+      
+      if (!premiumEntitlement) {
+        // No Premium Subscription entitlement at all = never used trial
+        console.log("🎯 [TRIAL CHECK] No premium entitlement found - user has NOT used trial");
+        return false;
+      }
+      
+      // Check if they have any history with Premium Subscription
+      const hasExpirationDate = premiumEntitlement.expirationDate !== null;
+      const hasUnsubscribeDate = premiumEntitlement.unsubscribeDetectedAt !== null;
+      const hasBillingIssue = premiumEntitlement.billingIssueDetectedAt !== null;
+      
+      console.log("🎯 [TRIAL CHECK] Premium entitlement details:", {
+        expirationDate: premiumEntitlement.expirationDate,
+        unsubscribeDetectedAt: premiumEntitlement.unsubscribeDetectedAt,
+        billingIssueDetectedAt: premiumEntitlement.billingIssueDetectedAt,
+        isActive: premiumEntitlement.isActive
+      });
+      
+      // Also check if there are any purchase dates for premium products
+      const allPurchases = Object.keys(customerInfo.allPurchaseDates);
+      const premiumPurchases = allPurchases.filter(productId => 
+        productId.toLowerCase().includes('premium') || 
+        productId.toLowerCase().includes('annual') || 
+        productId.toLowerCase().includes('monthly')
+      );
+      
+      console.log("🎯 [TRIAL CHECK] Purchase history:", {
+        allPurchases,
+        premiumPurchases
+      });
+      
+      const hasTrialHistory = hasExpirationDate || hasUnsubscribeDate || hasBillingIssue;
+      const hasPurchaseHistory = premiumPurchases.length > 0;
+      
+      const result = hasTrialHistory || hasPurchaseHistory;
+      console.log("🎯 [TRIAL CHECK] Final result:", {
+        hasTrialHistory,
+        hasPurchaseHistory,
+        hasUsedFreeTrial: result
+      });
+      
+      return result;
+    } catch (error) {
+      console.error("🎯 [TRIAL CHECK] Error checking trial status:", error);
+      // If there's an error, default to NOT used (show trial option)
+      return false;
+    }
+  };
+
+  // Check if user is currently in trial
+  const isInFreeTrial = () => {
+    if (!customerInfo || !isPremiumMember) return false;
+    
+    const premiumEntitlement = customerInfo.entitlements.active["Premium Subscription"];
+    if (!premiumEntitlement) return false;
+    
+    // Check if it's a trial period (no billing issue and recent start)
+    return premiumEntitlement.periodType === "TRIAL" || 
+           (premiumEntitlement.billingIssueDetectedAt === null && 
+            premiumEntitlement.latestPurchaseDate !== null);
+  };
+
   // Get specific packages - using packageType for more robust detection
   const monthlyPackage = currentOffering?.monthly || currentOffering?.availablePackages.find(
     (pkg) => pkg.packageType === "MONTHLY"
@@ -71,6 +141,9 @@ function useRevenueCat() {
         console.log("Available packages:", offerings.current?.availablePackages);
         console.log("Customer info:", customerInfo);
         console.log("Active entitlements:", Object.keys(customerInfo.entitlements.active));
+        console.log("All entitlements:", Object.keys(customerInfo.entitlements.all));
+        console.log("All purchase dates:", Object.keys(customerInfo.allPurchaseDates));
+        console.log("Premium entitlement:", customerInfo.entitlements.all["Premium Subscription"]);
       } catch (error) {
         console.error("Error initializing RevenueCat:", error);
         setIsLoaded(true);
@@ -232,6 +305,9 @@ function useRevenueCat() {
     restorePurchases,
     resetUser, // Add this for testing
     cancelSubscriptionSandbox, // Add this for sandbox testing
+    // Free trial tracking
+    hasUsedFreeTrial,
+    isInFreeTrial,
     // Geo-pricing exports
     geoPricing,
     geoLoaded,

@@ -1,7 +1,7 @@
 import CustomAlert from '@/components/ui/CustomAlert';
 import { avatarMap } from '@/constants/preloadedAvatars';
 import useRevenueCat from '@/hooks/useRevenueCat';
-import { account, getCurrentUser, getUserProfile } from '@/lib/appwrite';
+import { account, getCurrentUser, getUserProfile, getValidJwt } from '@/lib/appwrite';
 import { useInvalidateUserCaches } from '@/lib/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
@@ -22,6 +22,7 @@ export default function ProfileScreen() {
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [showConfirmDeleteModal, setShowConfirmDeleteModal] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
   });
 
   const invalidateUserCaches = useInvalidateUserCaches();
-  const { isPremiumMember, customerInfo, isLoaded, cancelSubscriptionSandbox } = useRevenueCat();
+  const { isPremiumMember, customerInfo, isLoaded, cancelSubscriptionSandbox, hasUsedFreeTrial, resetUser } = useRevenueCat();
 
   // Helper function to check if avatar is user-uploaded (UUID format)
   const isUserUploadedAvatar = (avatarId: string) => {
@@ -101,6 +102,15 @@ export default function ProfileScreen() {
       managementURL: customerInfo.managementURL,
       isSandbox: subscriptionData.isSandbox || false
     };
+  };
+
+  const handleUpgradeToPremium = () => {
+    // Navigate to different pages based on trial status
+    if (hasUsedFreeTrial()) {
+      router.push('/(upgrade)/paywall'); // Direct to payment
+    } else {
+      router.push('/(upgrade)/freeTrial'); // Show free trial option
+    }
   };
 
   const handleCancelSubscription = async () => {
@@ -174,6 +184,16 @@ export default function ProfileScreen() {
     try {
       await account.deleteSession('current');
       await invalidateUserCaches();
+      
+      // Clear RevenueCat data to prevent premium status from persisting
+      try {
+        await resetUser();
+        console.log('✅ RevenueCat data cleared successfully');
+      } catch (error) {
+        console.error('⚠️ Failed to clear RevenueCat data:', error);
+        // Continue with sign out even if RevenueCat reset fails
+      }
+      
       router.replace('/(auth)/signIn');
     } catch (error) {
       console.error('Sign out failed:', error);
@@ -185,14 +205,98 @@ export default function ProfileScreen() {
   const handleConfirmDelete = async () => {
     if (confirmText.toLowerCase() !== 'confirm') return;
     
+    setDeletingAccount(true);
     setShowConfirmDeleteModal(false);
     setConfirmText('');
-    setAlertConfig({
-      title: 'Account Deletion',
-      text: 'Account deletion feature will be available in a future update. Please contact support@readily.app for assistance.',
-      type: 'info'
-    });
-    setShowAlert(true);
+    
+    try {
+      console.log('🚨 Starting account deletion process...');
+      
+      // Check if user is actually authenticated
+      try {
+        const currentUser = await getCurrentUser();
+        console.log('👤 Current user check:', currentUser ? currentUser.$id : 'null');
+        console.log('👤 User email:', currentUser?.email);
+        console.log('👤 User name:', currentUser?.name);
+        
+        if (!currentUser) {
+          throw new Error('User not authenticated');
+        }
+      } catch (error) {
+        console.error('❌ User authentication check failed:', error);
+        setAlertConfig({
+          title: 'Authentication Error',
+          text: 'You must be logged in to delete your account. Please sign in again.',
+          type: 'error'
+        });
+        setShowAlert(true);
+        return;
+      }
+      
+      const jwt = await getValidJwt(true); // Force refresh to get fresh token
+      console.log('🔑 JWT obtained, length:', jwt ? jwt.length : 'null');
+      console.log('🔑 JWT first 50 chars:', jwt ? jwt.substring(0, 50) + '...' : 'null');
+      
+      const deleteAccountUrl = process.env.EXPO_PUBLIC_APPWRITE_DELETE_ACCOUNT_URL;
+      if (!deleteAccountUrl) {
+        throw new Error('Delete account URL not configured');
+      }
+      
+      const response = await fetch(deleteAccountUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${jwt}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        console.log('✅ Account deleted successfully');
+        
+        // Automatically sign out locally after successful deletion
+        try {
+          await account.deleteSession('current');
+          await invalidateUserCaches();
+          
+          // Clear RevenueCat data as well
+          try {
+            await resetUser();
+            console.log('✅ RevenueCat data cleared after deletion');
+          } catch (error) {
+            console.error('⚠️ Failed to clear RevenueCat data after deletion:', error);
+            // Continue even if RevenueCat reset fails
+          }
+        } catch (error) {
+          console.error('⚠️ Error during local sign out after deletion:', error);
+          // Continue even if local sign out fails since account is already deleted
+        }
+        
+        setAlertConfig({
+          title: 'Account Deleted',
+          text: 'Your account and all associated data have been permanently deleted. You have been signed out.',
+          type: 'success',
+          onConfirm: () => {
+            setShowAlert(false);
+            router.replace('/(auth)/signIn');
+          }
+        });
+        setShowAlert(true);
+      } else {
+        throw new Error(result.error || 'Failed to delete account');
+      }
+    } catch (error: any) {
+      console.error('❌ Account deletion failed:', error);
+      setAlertConfig({
+        title: 'Deletion Failed',
+        text: error.message || 'Failed to delete account. Please try again or contact support.',
+        type: 'error'
+      });
+      setShowAlert(true);
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const subscriptionInfo = getSubscriptionInfo();
@@ -201,7 +305,28 @@ export default function ProfileScreen() {
     <SafeAreaView className="flex-1 bg-[#f7f7fa]" edges={['top']}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={{ backgroundColor: '#F8D63A', height: 120, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
+        <View style={{ 
+          backgroundColor: isPremiumMember ? '#4f46e5' : '#F8D63A', 
+          height: 120, 
+          borderBottomLeftRadius: 32, 
+          borderBottomRightRadius: 32,
+          position: 'relative'
+        }}>
+          {/* Premium/Free Badge */}
+          {isLoaded && (
+            <View className="absolute top-4 right-4">
+              <View className={`px-3 py-1 rounded-full ${
+                isPremiumMember ? 'bg-yellow-400' : 'bg-indigo-600'
+              }`}>
+                <Text className={`text-sm font-semibold ${
+                  isPremiumMember ? 'text-black' : 'text-white'
+                }`}>
+                  {isPremiumMember ? 'Premium' : 'Free'}
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
         {/* Avatar - overlaps header */}
         <View style={{ alignItems: 'center', marginTop: -60 }}>
           <View style={{ borderWidth: 4, borderColor: '#fff', borderRadius: 60, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, backgroundColor: '#fff' }}>
@@ -222,68 +347,6 @@ export default function ProfileScreen() {
           <Text className="text-gray-900 text-base font-semibold">{loading ? '...' : formattedDate}</Text>
         </View>
 
-        {/* Subscription Section */}
-        {isLoaded && (
-          <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
-            <Text className="text-lg font-bold text-gray-900 mb-3">Subscription</Text>
-            
-            {isPremiumMember && subscriptionInfo ? (
-              <View>
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-gray-500 text-base">Status</Text>
-                  <View className="bg-green-100 px-3 py-1 rounded-full">
-                    <Text className="text-green-700 font-semibold text-sm">Premium Active</Text>
-                  </View>
-                </View>
-                
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-gray-500 text-base">Plan</Text>
-                  <Text className="text-gray-900 font-semibold">
-                    {subscriptionInfo.productId === 'premium_monthly' ? 'Monthly' : 'Annual'}
-                  </Text>
-                </View>
-                
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-gray-500 text-base">Expires</Text>
-                  <Text className="text-gray-900 font-semibold">{subscriptionInfo.expiresDate}</Text>
-                </View>
-                
-                <View className="flex-row items-center justify-between mb-4">
-                  <Text className="text-gray-500 text-base">Auto-Renewal</Text>
-                  <Text className={`font-semibold ${subscriptionInfo.willRenew ? 'text-green-600' : 'text-orange-600'}`}>
-                    {subscriptionInfo.willRenew ? 'On' : 'Off'}
-                  </Text>
-                </View>
-                
-                <TouchableOpacity
-                  className="bg-orange-500 rounded-xl py-3 px-4"
-                  onPress={handleCancelSubscription}
-                >
-                  <Text className="text-white font-bold text-center">
-                    {subscriptionInfo.isSandbox ? 'Cancel Sandbox Subscription' : 'Manage Subscription'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View>
-                <View className="flex-row items-center justify-between mb-4">
-                  <Text className="text-gray-500 text-base">Status</Text>
-                  <View className="bg-gray-100 px-3 py-1 rounded-full">
-                    <Text className="text-gray-600 font-semibold text-sm">Free</Text>
-                  </View>
-                </View>
-                
-                <TouchableOpacity
-                  className="bg-indigo-600 rounded-xl py-3 px-4"
-                  onPress={() => router.push('/(upgrade)/paywall')}
-                >
-                  <Text className="text-white font-bold text-center">Upgrade to Premium</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        )}
-
         {/* Account Section */}
         <View className="mx-5 mt-3 bg-white rounded-2xl shadow-sm p-4">
           <Text className="text-lg font-semibold text-gray-900 mb-3">Account</Text>
@@ -298,6 +361,28 @@ export default function ProfileScreen() {
             </View>
             <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
           </TouchableOpacity>
+          
+          {/* Manage Subscription - Only show if user is premium or has revenue cat loaded */}
+          {isLoaded && (
+            <TouchableOpacity
+              className="flex-row items-center justify-between py-4 border-b border-gray-100"
+              onPress={() => {
+                if (isPremiumMember) {
+                  router.push('/(settings)/manageSubscription');
+                } else {
+                  handleUpgradeToPremium();
+                }
+              }}
+            >
+              <View className="flex-row items-center">
+                <Ionicons name="card-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />
+                <Text className="text-gray-900 font-medium text-base">
+                  {isPremiumMember ? 'Manage Subscription' : 'Upgrade to Premium'}
+                </Text>
+              </View>
+              <ChevronRight size={20} color="#9ca3af" strokeWidth={2} />
+            </TouchableOpacity>
+          )}
           
           <TouchableOpacity
             className="flex-row items-center justify-between py-4 border-b border-gray-100"
@@ -463,8 +548,10 @@ export default function ProfileScreen() {
         transparent
         animationType="fade"
         onRequestClose={() => {
-          setShowConfirmDeleteModal(false);
-          setConfirmText('');
+          if (!deletingAccount) {
+            setShowConfirmDeleteModal(false);
+            setConfirmText('');
+          }
         }}
       >
         <View style={{ 
@@ -500,19 +587,22 @@ export default function ProfileScreen() {
               </View>
               <TouchableOpacity 
                 onPress={() => {
-                  setShowConfirmDeleteModal(false);
-                  setConfirmText('');
+                  if (!deletingAccount) {
+                    setShowConfirmDeleteModal(false);
+                    setConfirmText('');
+                  }
                 }}
+                disabled={deletingAccount}
                 style={{ 
                   width: 32, 
                   height: 32, 
                   borderRadius: 16, 
-                  backgroundColor: '#f3f4f6', 
+                  backgroundColor: deletingAccount ? '#e5e7eb' : '#f3f4f6', 
                   justifyContent: 'center', 
                   alignItems: 'center' 
                 }}
               >
-                <X size={18} color="#6b7280" strokeWidth={2} />
+                <X size={18} color={deletingAccount ? '#9ca3af' : '#6b7280'} strokeWidth={2} />
               </TouchableOpacity>
             </View>
 
@@ -539,19 +629,21 @@ export default function ProfileScreen() {
             <TextInput
               style={{
                 borderWidth: 1,
-                borderColor: '#e5e7eb',
+                borderColor: deletingAccount ? '#d1d5db' : '#e5e7eb',
                 borderRadius: 8,
                 paddingHorizontal: 12,
                 paddingVertical: 10,
                 fontSize: 16,
                 marginBottom: 20,
-                backgroundColor: '#f9fafb'
+                backgroundColor: deletingAccount ? '#f3f4f6' : '#f9fafb',
+                color: deletingAccount ? '#9ca3af' : '#000000'
               }}
               placeholder="Type 'confirm' to delete your account"
               value={confirmText}
-              onChangeText={setConfirmText}
+              onChangeText={deletingAccount ? undefined : setConfirmText}
               autoCapitalize="none"
               autoCorrect={false}
+              editable={!deletingAccount}
             />
 
             {/* Buttons */}
@@ -559,21 +651,24 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 style={{
                   flex: 1,
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: deletingAccount ? '#e5e7eb' : '#f8fafc',
                   borderWidth: 1,
-                  borderColor: '#e2e8f0',
+                  borderColor: deletingAccount ? '#d1d5db' : '#e2e8f0',
                   paddingVertical: 12,
                   paddingHorizontal: 16,
                   borderRadius: 12,
                   alignItems: 'center'
                 }}
                 onPress={() => {
-                  setShowConfirmDeleteModal(false);
-                  setConfirmText('');
+                  if (!deletingAccount) {
+                    setShowConfirmDeleteModal(false);
+                    setConfirmText('');
+                  }
                 }}
+                disabled={deletingAccount}
               >
                 <Text style={{ 
-                  color: '#475569', 
+                  color: deletingAccount ? '#9ca3af' : '#475569', 
                   fontSize: 16, 
                   fontWeight: '500' 
                 }}>
@@ -584,21 +679,21 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 style={{
                   flex: 1,
-                  backgroundColor: confirmText.toLowerCase() === 'confirm' ? '#ef4444' : '#d1d5db',
+                  backgroundColor: (confirmText.toLowerCase() === 'confirm' && !deletingAccount) ? '#ef4444' : '#d1d5db',
                   paddingVertical: 12,
                   paddingHorizontal: 16,
                   borderRadius: 12,
                   alignItems: 'center'
                 }}
                 onPress={handleConfirmDelete}
-                disabled={confirmText.toLowerCase() !== 'confirm'}
+                disabled={confirmText.toLowerCase() !== 'confirm' || deletingAccount}
               >
                 <Text style={{ 
                   color: 'white', 
                   fontSize: 16, 
                   fontWeight: '600' 
                 }}>
-                  Delete Account
+                  {deletingAccount ? 'Deleting...' : 'Delete Account'}
                 </Text>
               </TouchableOpacity>
             </View>

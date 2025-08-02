@@ -2,27 +2,27 @@
 
 ## 🎯 **Simplified 2-Tier Pricing System**
 
-**TIER 1: PREMIUM** - $14.99/month (€17.99), $119.99/year (€143.99)  
-**TIER 2: ECONOMY** - $4.99/month (€5.99), $39.99/year (€47.99)
+**TIER 1: PREMIUM** - $29.99/month (€35.99), $179.99/year (€215.99)  
+**TIER 2: ECONOMY** - $9.99/month (€11.99), $59.99/year (€71.99)
 
 ---
 
 ## ⚡ **Quick Reference**
 
 ### **App Store Connect Setup (RECOMMENDED)**
-- **Set Base Pricing**: **Tier 13** ($4.99) and **Tier 103** ($39.99) - Economy pricing for all countries
-- **Override Premium Countries**: **Tier 47** ($14.99) and **Tier 383** ($119.99) - Only 52 countries to override
+- **Set Base Pricing**: **Tier 28** ($9.99) and **Tier 183** ($59.99) - Economy pricing for all countries
+- **Override Premium Countries**: **Tier 83** ($29.99) and **Tier 503** ($179.99) - Only 52 countries to override
 
 ### **Country Codes for Copy-Paste**
 
-**🏆 Premium Tier (52 countries) - OVERRIDE TO TIER 47/383:**
+**🏆 Premium Tier (52 countries) - OVERRIDE TO TIER 83/503:**
 ```
 US, CA, GB, DE, FR, IT, ES, NL, BE, AT, FI, PT, CH, NO, DK, SE, LU, IE, IS, AD, MC, LI, SM, PL, CZ, HU, SK, SI, HR, EE, LV, LT, GR, CY, MT, AU, NZ, JP, KR, SG, HK, TW, MO, BN, QA, AE, KW, BH, OM, SA, IL
 ```
 
 **💰 Economy Tier (123 countries) - KEEP BASE PRICING:**
 ```
-All remaining App Store countries/regions (keep default Tier 13/103)
+All remaining App Store countries/regions (keep default Tier 28/183)
 ```
 
 ---
@@ -32,73 +32,73 @@ All remaining App Store countries/regions (keep default Tier 13/103)
 ### **🇺🇸 NORTH AMERICA**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| United States | $14.99 | $119.99 |
-| Canada | $19.99 CAD | $159.99 CAD |
+| United States | $29.99 | $179.99 |
+| Canada | $39.99 CAD | $239.99 CAD |
 
 ### **🇪🇺 EUROPE**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Germany | €17.99 | €143.99 |
-| France | €17.99 | €143.99 |
-| Italy | €17.99 | €143.99 |
-| Spain | €17.99 | €143.99 |
-| Netherlands | €17.99 | €143.99 |
-| Belgium | €17.99 | €143.99 |
-| Austria | €17.99 | €143.99 |
-| Finland | €17.99 | €143.99 |
-| Portugal | €17.99 | €143.99 |
-| Luxembourg | €17.99 | €143.99 |
-| Ireland | €17.99 | €143.99 |
-| Slovakia | €17.99 | €143.99 |
-| Slovenia | €17.99 | €143.99 |
-| Croatia | €17.99 | €143.99 |
-| Estonia | €17.99 | €143.99 |
-| Latvia | €17.99 | €143.99 |
-| Lithuania | €17.99 | €143.99 |
-| Greece | €17.99 | €143.99 |
-| Cyprus | €17.99 | €143.99 |
-| Malta | €17.99 | €143.99 |
-| United Kingdom | £14.99 | £119.99 |
-| Switzerland | CHF 15.00 | CHF 120.00 |
-| Liechtenstein | CHF 15.00 | CHF 120.00 |
-| Norway | 169 NOK | 1349 NOK |
-| Denmark | 109 DKK | 879 DKK |
-| Sweden | 159 SEK | 1299 SEK |
-| Iceland | 2190 ISK | 17490 ISK |
-| Poland | 69.99 PLN | 559.99 PLN |
-| Czech Republic | 399 CZK | 3190 CZK |
-| Hungary | 5999 HUF | 47990 HUF |
-| Andorra | €17.99 | €143.99 |
-| Monaco | €17.99 | €143.99 |
-| San Marino | €17.99 | €143.99 |
+| Germany | €35.99 | €215.99 |
+| France | €35.99 | €215.99 |
+| Italy | €35.99 | €215.99 |
+| Spain | €35.99 | €215.99 |
+| Netherlands | €35.99 | €215.99 |
+| Belgium | €35.99 | €215.99 |
+| Austria | €35.99 | €215.99 |
+| Finland | €35.99 | €215.99 |
+| Portugal | €35.99 | €215.99 |
+| Luxembourg | €35.99 | €215.99 |
+| Ireland | €35.99 | €215.99 |
+| Slovakia | €35.99 | €215.99 |
+| Slovenia | €35.99 | €215.99 |
+| Croatia | €35.99 | €215.99 |
+| Estonia | €35.99 | €215.99 |
+| Latvia | €35.99 | €215.99 |
+| Lithuania | €35.99 | €215.99 |
+| Greece | €35.99 | €215.99 |
+| Cyprus | €35.99 | €215.99 |
+| Malta | €35.99 | €215.99 |
+| United Kingdom | £29.99 | £179.99 |
+| Switzerland | CHF 29.00 | CHF 179.00 |
+| Liechtenstein | CHF 29.00 | CHF 179.00 |
+| Norway | 329 NOK | 1999 NOK |
+| Denmark | 219 DKK | 1299 DKK |
+| Sweden | 319 SEK | 1899 SEK |
+| Iceland | 4390 ISK | 25990 ISK |
+| Poland | 139.99 PLN | 829.99 PLN |
+| Czech Republic | 799 CZK | 4790 CZK |
+| Hungary | 11999 HUF | 71990 HUF |
+| Andorra | €35.99 | €215.99 |
+| Monaco | €35.99 | €215.99 |
+| San Marino | €35.99 | €215.99 |
 
 ### **🌏 ASIA-PACIFIC**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Japan | ¥2000 | ¥15800 |
-| South Korea | ₩19900 | ₩159000 |
-| Australia | $22.49 AUD | $179.99 AUD |
-| New Zealand | $24.99 NZD | $199.99 NZD |
-| Singapore | $20.98 SGD | $167.98 SGD |
-| Hong Kong | $118 HKD | $938 HKD |
-| Taiwan | $479 TWD | $3790 TWD |
-| Macao | $120 MOP | $960 MOP |
-| Brunei | $20.98 BND | $167.98 BND |
+| Japan | ¥4000 | ¥23800 |
+| South Korea | ₩39900 | ₩239000 |
+| Australia | $44.99 AUD | $269.99 AUD |
+| New Zealand | $49.99 NZD | $299.99 NZD |
+| Singapore | $40.98 SGD | $245.98 SGD |
+| Hong Kong | $238 HKD | $1418 HKD |
+| Taiwan | $959 TWD | $5690 TWD |
+| Macao | $240 MOP | $1440 MOP |
+| Brunei | $40.98 BND | $245.98 BND |
 
 ### **🏜️ GULF STATES**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Qatar | 59 QAR | 469 QAR |
-| UAE | 59 AED | 469 AED |
-| Kuwait | $14.99 USD | $119.99 USD |
-| Bahrain | $14.99 USD | $119.99 USD |
-| Oman | 5.99 OMR | 47.99 OMR |
-| Saudi Arabia | 59 SAR | 469 SAR |
+| Qatar | 119 QAR | 699 QAR |
+| UAE | 119 AED | 699 AED |
+| Kuwait | $29.99 USD | $179.99 USD |
+| Bahrain | $29.99 USD | $179.99 USD |
+| Oman | 11.99 OMR | 71.99 OMR |
+| Saudi Arabia | 119 SAR | 699 SAR |
 
 ### **🇮🇱 MIDDLE EAST**
 | Country | Monthly | Annual |
 |---------|---------|---------|
-| Israel | ₪54.90 | ₪439.90 |
+| Israel | ₪109.90 | ₪659.90 |
 
 ---
 
@@ -107,15 +107,15 @@ All remaining App Store countries/regions (keep default Tier 13/103)
 ### **Step 1: Set Base Economy Pricing (FASTER METHOD)**
 1. Go to **App Store Connect** → **My Apps** → **[Your App]** → **In-App Purchases**
 2. Set base subscription prices for ALL countries:
-   - **Monthly**: **Tier 13** ($4.99 USD)
-   - **Annual**: **Tier 103** ($39.99 USD)
+   - **Monthly**: **Tier 28** ($9.99 USD)
+   - **Annual**: **Tier 183** ($59.99 USD)
 
 ### **Step 2: Override Premium Countries Only**
 1. In subscription settings, click **Price Schedule**
 2. For the 52 premium countries, override with:
-   - **Monthly**: **Tier 47** ($14.99 USD)
-   - **Annual**: **Tier 383** ($119.99 USD)
-3. Leave all other countries at base pricing (Tier 13/103)
+   - **Monthly**: **Tier 83** ($29.99 USD)
+   - **Annual**: **Tier 503** ($179.99 USD)
+3. Leave all other countries at base pricing (Tier 28/183)
 
 ### **Step 3: Premium Countries to Override**
 **Copy-paste this list when setting overrides:**
@@ -133,25 +133,25 @@ US, CA, GB, DE, FR, IT, ES, NL, BE, AT, FI, PT, CH, NO, DK, SE, LU, IE, IS, AD, 
 ## 💱 **Expected Currency Conversions**
 
 ### **Premium Tier Examples:**
-- **US**: $14.99 / $119.99
-- **Europe**: €17.99 / €143.99
-- **UK**: £14.99 / £119.99
-- **Japan**: ¥2,000 / ¥15,800
-- **Australia**: A$22.49 / A$179.99
+- **US**: $29.99 / $179.99
+- **Europe**: €35.99 / €215.99
+- **UK**: £29.99 / £179.99
+- **Japan**: ¥4,000 / ¥23,800
+- **Australia**: A$44.99 / A$269.99
 
 ### **Economy Tier Examples:**
-- **Brazil**: R$26.90 / R$214.90
-- **India**: ₹419 / ₹3,349
-- **Mexico**: $94.99 MXN / $759.99 MXN
-- **Turkey**: ₺139.99 / ₺1,119.99
-- **Europe**: €5.99 / €47.99
+- **Brazil**: R$53.90 / R$322.90
+- **India**: ₹839 / ₹5,019
+- **Mexico**: $189.99 MXN / $1,139.99 MXN
+- **Turkey**: ₺279.99 / ₺1,679.99
+- **Europe**: €11.99 / €71.99
 
 ---
 
 ## 📊 **Summary**
 
-- **Base Pricing**: Economy ($4.99/$39.99) - Applied to 123 countries automatically
-- **Premium Overrides**: Only 52 countries need manual override to $14.99/$119.99
+- **Base Pricing**: Economy ($9.99/$59.99) - Applied to 123 countries automatically
+- **Premium Overrides**: Only 52 countries need manual override to $29.99/$179.99
 - **Setup Time**: Much faster - override 52 instead of 123 countries
 - **Total Coverage**: All 175 App Store regions
 

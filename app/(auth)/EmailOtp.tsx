@@ -2,7 +2,7 @@ import CustomAlert from '@/components/ui/CustomAlert';
 import { ensureUserProfile, getCurrentUser, startEmailOtp, updateUserName, verifyEmailOtp } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 
 export default function EmailOtpScreen() {
  const [step, setStep] = useState<'email' | 'otp' | 'name'>('email');
@@ -25,6 +25,15 @@ export default function EmailOtpScreen() {
    text: '',
    type: 'info'
  });
+
+ const showCustomAlert = (title: string, text: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
+   setAlertConfig({ title, text, type });
+   setShowAlert(true);
+ };
+
+ const openTermsAndConditions = () => {
+   Linking.openURL('https://learnreadily.com/terms-and-conditions');
+ };
 
  // Step 1: Send OTP
  const handleSendOtp = async () => {
@@ -235,7 +244,7 @@ export default function EmailOtpScreen() {
      )}
      <Text className="text-xs text-gray-400 text-center absolute bottom-6 left-6 right-6">
        By continuing, you confirm that you understand and agree to our{' '}
-       <Text className="text-indigo-500 underline">terms and conditions</Text>.
+       <Text className="text-indigo-500 underline" onPress={openTermsAndConditions}>terms and conditions</Text>.
      </Text>
      <CustomAlert
        visible={showAlert}

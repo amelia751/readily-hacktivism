@@ -2,6 +2,7 @@ import ChatBubble from '@/components/ChatBubble';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import { CourseToggle } from '@/components/courseToggle';
 import LoadingRoleplay from '@/components/loading/loadingRoleplay';
+import VoiceInput from '@/components/VoiceInput';
 import WordModal from '@/components/WordModal';
 import { GOOGLE_TTS_CHIRP_CODES } from '@/constants/googleTTSChirpCodes';
 import { account, client, databases, fetchWithJwt, getDictionaryEntries, Query, RealtimeResponseEvent, restoreConsoleLogging, storage, suppressAppwriteErrors } from '@/lib/appwrite';
@@ -899,7 +900,7 @@ export default function RolePlayChat() {
   }, [status?.isLoaded, playingAudioId]);
 
   // Grammar feedback function with conversation context
-  async function checkGrammarAndGetFeedback(userMessage: string, isFromSuggestion: boolean): Promise<{
+  async function checkGrammarAndGetFeedback(userMessage: string, isFromSuggestion: boolean, instructLanguage: string): Promise<{
     hasIssues: boolean;
     correctedMessage: string;
     feedback: string;
@@ -926,6 +927,38 @@ export default function RolePlayChat() {
 
       const prompt = `You are a language learning assistant helping a user practice ${current_learn} in a roleplay scenario.
 
+CRITICAL FEEDBACK LANGUAGE INSTRUCTION: You MUST provide feedback in EXACTLY ${instructLanguage} language. Do NOT use any other language for feedback.
+
+IMPORTANT LANGUAGE MAPPING - Provide feedback in the specified language only:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
 ROLEPLAY CONTEXT:
 - Scenario: ${scenarioName}
 - User's role: ${yourRole}
@@ -947,11 +980,11 @@ Instructions:
 - If the message is perfect (correct grammar AND contextually appropriate), respond with: PERFECT
 - If there are issues (grammar OR contextual), provide:
   - A corrected/improved version that fits the context better
-  - Brief feedback in ${current_instruct} explaining what was wrong (max 2 sentences)
+  - Brief feedback in ${instructLanguage} language ONLY explaining what was wrong (max 2 sentences)
 
 CRITICAL: Your response must be in this EXACT format:
 - If perfect: PERFECT
-- If issues: CORRECTED: [corrected/improved message]###FEEDBACK: [brief feedback in ${current_instruct}]
+- If issues: CORRECTED: [corrected/improved message]###FEEDBACK: [brief feedback in ${instructLanguage} language ONLY]
 
 Examples:
 - PERFECT
@@ -1076,7 +1109,7 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
 
     try {
       // Check for grammar issues before processing
-      const grammarCheck = await checkGrammarAndGetFeedback(messageToSend, isFromSuggestion);
+      const grammarCheck = await checkGrammarAndGetFeedback(messageToSend, isFromSuggestion, current_instruct);
       
       // Use corrected message if there are issues, otherwise use original
       const finalMessage = grammarCheck.hasIssues ? grammarCheck.correctedMessage : messageToSend;
@@ -1341,7 +1374,23 @@ Respond as ${botRole} in ${current_learn} language. Keep your response:
 4. Engaging for language learning
 5. In character as ${botRole}
 
+CRITICAL RESPONSE GUARDRAILS - You MUST follow these rules:
+❌ DO NOT repeat or restate the user's message
+❌ DO NOT say things like "You said..." or "I understand you said..."
+❌ DO NOT echo back what the user just told you
+❌ DO NOT start with "So you want..." or similar paraphrasing
+❌ DO NOT include quotation marks around the user's words
+❌ DO NOT use phrases like "You mentioned..." or "You asked..."
+❌ DO NOT prefix your response with acknowledgments of what they said
+
+✅ DO respond directly as ${botRole} would naturally respond
+✅ DO jump straight into your character's natural reaction
+✅ DO advance the conversation forward
+✅ DO stay focused on the roleplay scenario
+
 IMPORTANT: If the user asks something that would require a very long explanation, politely deflect by saying something like "That's quite complex to explain in our chat. Let's focus on simpler topics for now" or similar brief response in ${current_learn} language.
+
+REMEMBER: Output ONLY your character's direct response. No meta-commentary, no repetition of user input, no explanations about what they said.
 
 Your response:`;
 
@@ -1915,7 +1964,7 @@ Your response:`;
               isFeedbackExpanded={expandedFeedback[msg.id] || false}
             />
           </View>
-        ))}
+                ))}
         
         {/* AI Loading Bubble */}
         {aiGenerating && (
@@ -1946,11 +1995,11 @@ Your response:`;
                   <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
                   <View className="w-2 h-2 bg-gray-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
                 </View>
-                <Text className="text-gray-500 text-xs mt-1">AI is thinking...</Text>
               </View>
             </View>
           </View>
         )}
+ 
       </ScrollView>
         
       {/* Input */}
@@ -1983,25 +2032,41 @@ Your response:`;
           )}
           
           <View className="flex-row items-start">
-            <View className="flex-1 mr-2">
-        <TextInput
-          value={message}
-          onChangeText={(text) => {
-            setMessage(text);
-            // Hide suggestions when user starts typing their own message
-            if (showSuggestions && text.length > 0) {
-              setShowSuggestions(false);
-              setSuggestions([]);
-            }
-            // Reset suggestion flag when user types manually
-            if (isFromSuggestion && text !== message) {
-              setIsFromSuggestion(false);
-            }
-          }}
-          placeholder="Type a message..."
-          placeholderTextColor="#9ca3af"
+            {/* Voice Input */}
+            <VoiceInput 
+              onTranscript={(transcript) => {
+                setMessage(transcript);
+                setIsFromSuggestion(false);
+                // Hide suggestions when voice input is used
+                if (showSuggestions) {
+                  setShowSuggestions(false);
+                  setSuggestions([]);
+                }
+              }}
+              language={current_learn}
+              disabled={sending || aiGenerating}
+              size="medium"
+            />
+            
+            <View className="flex-1 mr-2 ml-2">
+              <TextInput
+                value={message}
+                onChangeText={(text) => {
+                  setMessage(text);
+                  // Hide suggestions when user starts typing their own message
+                  if (showSuggestions && text.length > 0) {
+                    setShowSuggestions(false);
+                    setSuggestions([]);
+                  }
+                  // Reset suggestion flag when user types manually
+                  if (isFromSuggestion && text !== message) {
+                    setIsFromSuggestion(false);
+                  }
+                }}
+                placeholder="Type a message..."
+                placeholderTextColor="#9ca3af"
                 className="bg-gray-100 rounded-lg px-4 py-3 text-gray-900 font-['Inter-Regular'] min-h-[44px]"
-          multiline
+                multiline
                 maxLength={300}
                 style={{
                   maxHeight: 120,
