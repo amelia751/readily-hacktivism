@@ -134,5 +134,37 @@
       "perfectFor": "Täiuslik:",
       "perfectForDesc": "Pühendunud õppijad ja keeleentusiastid"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Aastane",
+    "monthly": "Kuine",
+    "continueJourney": "Jätkake oma õppereisi",
+    "levelUpLearning": "Tõstke oma õppimist järgmisele tasemele",
+    "unlimitedAccess": "Avage piiramatu juurdepääs kõigile funktsioonidele ja kiirendage oma keeleõpet.",
+    "fullAccessTrial": "Saage 7 päevaks tasuta täielik juurdepääs. Teatame teile enne tasumist ja saate igal ajal tühistada.",
+    "subscribeNow": "Tellinge kohe",
+    "startFreeTrial": "Alustage minu tasuta prooviversiooni",
+    "restorePurchases": "Taastage ostud",
+    "alreadyPremium": "Juba Premium",
+    "alreadyActiveSubscription": "Teil on juba aktiivne tellimus!",
+    "trialStarted": "Prooviversioon algas!",
+    "trialActive": "Teie 7-päevane tasuta prooviversioon on nüüd aktiivne. Nautige piiramatu juurdepääsu kõigile funktsioonidele!",
+    "howTrialWorks": "Kuidas teie tasuta prooviversioon toimib",
+    "trialDescription": "Täielik juurdepääs. Lihtne tühistamine. Üllatusi pole. Varjatud tasusid pole.",
+    "today": "Täna",
+    "todayDescription": "Saage kohene juurdepääs ja vaadake, kuidas teie progress tõuseb",
+    "inDays": "5 päeva pärast",
+    "reminderDescription": "Saage meeldetuletuse e-kiri, et teie tasuta prooviversioon lõppeb varsti",
+    "inWeek": "7 päeva pärast",
+    "chargeDescription": "Teilt võetakse tasu, kui te ei tühista igal ajal",
+    "unlimitedFreeAccess": "Piiramatu tasuta juurdepääs 7 päevaks",
+    "firstSevenDaysFree": "Esimesed 7 päeva tasuta",
+    "then": "Siis",
+    "perMonth": "/ kuu",
+    "perYear": "/ aasta",
+    "month": "kuu",
+    "year": "aasta",
+    "continue": "Jätka"
   }
 }

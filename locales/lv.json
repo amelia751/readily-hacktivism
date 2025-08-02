@@ -134,5 +134,37 @@
       "perfectFor": "Perfekti:",
       "perfectForDesc": "Dedzīgi mācību dalībnieki un valodu entuziasti"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Gada",
+    "monthly": "Mēneša",
+    "continueJourney": "Turpiniet savu mācību ceļojumu",
+    "levelUpLearning": "Paaugstiniet savu mācību līmeni",
+    "unlimitedAccess": "Atveriet neierobežotu piekļuvi visām funkcijām un paātriniet valodu mācīšanos.",
+    "fullAccessTrial": "Iegūstiet pilnu piekļuvi bez maksas 7 dienām. Mēs jūs informēsim pirms maksas iekasēšanas, un jūs varat atcelt jebkurā laikā.",
+    "subscribeNow": "Abonējiet tagad",
+    "startFreeTrial": "Sāciet manu bezmaksas izmēģinājuma periodu",
+    "restorePurchases": "Atjaunot pirkumus",
+    "alreadyPremium": "Jau Premium",
+    "alreadyActiveSubscription": "Jums jau ir aktīvs abonements!",
+    "trialStarted": "Izmēģinājuma periods sācies!",
+    "trialActive": "Jūsu 7 dienu bezmaksas izmēģinājuma periods tagad ir aktīvs. Izbaudiet neierobežotu piekļuvi visām funkcijām!",
+    "howTrialWorks": "Kā darbojas jūsu bezmaksas izmēģinājuma periods",
+    "trialDescription": "Pilna piekļuve. Viegla atcelšana. Nav pārsteigumu. Nav slēptu maksu.",
+    "today": "Šodien",
+    "todayDescription": "Iegūstiet tūlītēju piekļuvi un vērojiet savu progresu",
+    "inDays": "Pēc 5 dienām",
+    "reminderDescription": "Saņemiet atgādinājuma e-pastu, ka jūsu bezmaksas izmēģinājuma periods drīz beigsies",
+    "inWeek": "Pēc 7 dienām",
+    "chargeDescription": "Jums tiks iekasēta maksa, ja neatcelsiet jebkurā laikā",
+    "unlimitedFreeAccess": "Neierobežota bezmaksas piekļuve 7 dienām",
+    "firstSevenDaysFree": "Pirmās 7 dienas bez maksas",
+    "then": "Tad",
+    "perMonth": "/ mēnesis",
+    "perYear": "/ gads",
+    "month": "mēnesis",
+    "year": "gads",
+    "continue": "Turpināt"
   }
 }

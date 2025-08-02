@@ -134,5 +134,37 @@
       "perfectFor": "Mükemmel için:",
       "perfectForDesc": "Kararlı öğrenciler ve dil tutkunları"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Yıllık",
+    "monthly": "Aylık",
+    "continueJourney": "Öğrenme Yolculuğunuzu Sürdürün",
+    "levelUpLearning": "Öğreniminizi Seviye Atlatın",
+    "unlimitedAccess": "Tüm özelliklere sınırsız erişimi açın ve dil öğreniminizi hızlandırın.",
+    "fullAccessTrial": "7 gün boyunca ücretsiz tam erişim elde edin. Ücret almadan önce sizi haberdar edeceğiz ve istediğiniz zaman iptal edebilirsiniz.",
+    "subscribeNow": "Şimdi Abone Ol",
+    "startFreeTrial": "Ücretsiz denememi başlat",
+    "restorePurchases": "Satın Alımları Geri Yükle",
+    "alreadyPremium": "Zaten Premium",
+    "alreadyActiveSubscription": "Zaten aktif bir aboneliğiniz var!",
+    "trialStarted": "Deneme Başladı!",
+    "trialActive": "7 günlük ücretsiz denemeniz şimdi aktif. Tüm özelliklere sınırsız erişimin tadını çıkarın!",
+    "howTrialWorks": "Ücretsiz denemeniz nasıl çalışır",
+    "trialDescription": "Tam erişim. Kolay iptal. Sürpriz yok. Gizli ücret yok.",
+    "today": "Bugün",
+    "todayDescription": "Anında erişim elde edin ve ilerlemenizin yükselişini izleyin",
+    "inDays": "5 gün içinde",
+    "reminderDescription": "Ücretsiz denemenizin yakında sona ereceğini hatırlatan bir e-posta alın",
+    "inWeek": "7 gün içinde",
+    "chargeDescription": "Her zaman iptal etmediğiniz sürece ücretlendirileceksiniz",
+    "unlimitedFreeAccess": "7 gün sınırsız ücretsiz erişim",
+    "firstSevenDaysFree": "İlk 7 gün ücretsiz",
+    "then": "Sonra",
+    "perMonth": "/ Ay",
+    "perYear": "/ Yıl",
+    "month": "ay",
+    "year": "yıl",
+    "continue": "Devam Et"
   }
 }

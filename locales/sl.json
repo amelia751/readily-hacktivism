@@ -134,5 +134,37 @@
       "perfectFor": "Popolno za:",
       "perfectForDesc": "Predane študente in jezikovne navdušence"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Letno",
+    "monthly": "Mesečno",
+    "continueJourney": "Nadaljujte svojo učno pot",
+    "levelUpLearning": "Izboljšajte svoje učenje",
+    "unlimitedAccess": "Odklenite neomejen dostop do vseh funkcij in pospešite učenje jezikov.",
+    "fullAccessTrial": "Pridobite popoln dostop brezplačno za 7 dni. Obvestili vas bomo pred zaračunavanjem in lahko kadar koli prekličete.",
+    "subscribeNow": "Naroči se zdaj",
+    "startFreeTrial": "Začni brezplačno preskusno obdobje",
+    "restorePurchases": "Obnovi nakupe",
+    "alreadyPremium": "Že Premium",
+    "alreadyActiveSubscription": "Že imate aktivno naročnino!",
+    "trialStarted": "Preskusno obdobje se je začelo!",
+    "trialActive": "Vaše 7-dnevno brezplačno preskusno obdobje je zdaj aktivno. Uživajte v neomejenem dostopu do vseh funkcij!",
+    "howTrialWorks": "Kako deluje vaše brezplačno preskusno obdobje",
+    "trialDescription": "Popoln dostop. Enostaven preklic. Brez presenečenj. Brez skritih stroškov.",
+    "today": "Danes",
+    "todayDescription": "Pridobite takojšen dostop in glejte, kako vaš napredek vzleti",
+    "inDays": "Čez 5 dni",
+    "reminderDescription": "Prejmite opomnik po e-pošti, da se vaše brezplačno preskusno obdobje kmalu konča",
+    "inWeek": "Čez 7 dni",
+    "chargeDescription": "Zaračunano vam bo, razen če kadar koli prekličete",
+    "unlimitedFreeAccess": "Neomejen brezplačen dostop za 7 dni",
+    "firstSevenDaysFree": "Prvih 7 dni brezplačno",
+    "then": "Nato",
+    "perMonth": "/ Mesec",
+    "perYear": "/ Leto",
+    "month": "mesec",
+    "year": "leto",
+    "continue": "Nadaljuj"
   }
 }

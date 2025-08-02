@@ -134,5 +134,37 @@
       "perfectFor": "Perfect voor:",
       "perfectForDesc": "Toegewijde leerders en taalliefhebbers"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Jaarlijks",
+    "monthly": "Maandelijks",
+    "continueJourney": "Zet je leerreis voort",
+    "levelUpLearning": "Verbeter je leren",
+    "unlimitedAccess": "Ontgrendel onbeperkte toegang tot alle functies en versnel je taalleren.",
+    "fullAccessTrial": "Krijg 7 dagen gratis volledige toegang. We laten je weten voordat we je rekenen, en je kunt altijd annuleren.",
+    "subscribeNow": "Nu abonneren",
+    "startFreeTrial": "Start mijn gratis proefperiode",
+    "restorePurchases": "Aankopen herstellen",
+    "alreadyPremium": "Al Premium",
+    "alreadyActiveSubscription": "Je hebt al een actief abonnement!",
+    "trialStarted": "Proefperiode gestart!",
+    "trialActive": "Je 7-daagse gratis proefperiode is nu actief. Geniet van onbeperkte toegang tot alle functies!",
+    "howTrialWorks": "Hoe je gratis proefperiode werkt",
+    "trialDescription": "Volledige toegang. Gemakkelijk annuleren. Geen verrassingen. Geen verborgen kosten.",
+    "today": "Vandaag",
+    "todayDescription": "Krijg directe toegang en zie je vooruitgang opstijgen",
+    "inDays": "Over 5 dagen",
+    "reminderDescription": "Ontvang een herinneringsmail dat je gratis proefperiode binnenkort eindigt",
+    "inWeek": "Over 7 dagen",
+    "chargeDescription": "Je wordt gerekend tenzij je op elk moment annuleert",
+    "unlimitedFreeAccess": "7 dagen onbeperkte gratis toegang",
+    "firstSevenDaysFree": "Eerste 7 dagen gratis",
+    "then": "Dan",
+    "perMonth": "/ Maand",
+    "perYear": "/ Jaar",
+    "month": "maand",
+    "year": "jaar",
+    "continue": "Doorgaan"
   }
 }

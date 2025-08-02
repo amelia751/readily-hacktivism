@@ -134,5 +134,37 @@
       "perfectFor": "Puiku:",
       "perfectForDesc": "Dedikuoti mokiniai ir kalbų entuziastai"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Metinis",
+    "monthly": "Mėnesinis",
+    "continueJourney": "Tęskite savo mokymosi kelionę",
+    "levelUpLearning": "Pagerinkite savo mokymąsi",
+    "unlimitedAccess": "Atidarykite neribotą prieigą prie visų funkcijų ir pagreitinkite kalbų mokymąsi.",
+    "fullAccessTrial": "Gaukite pilną prieigą nemokamai 7 dienoms. Mes jums pranešime prieš imant mokestį ir galite atšaukti bet kada.",
+    "subscribeNow": "Prenumeruokite dabar",
+    "startFreeTrial": "Pradėkite nemokamą bandomąjį laikotarpį",
+    "restorePurchases": "Atkurti pirkimus",
+    "alreadyPremium": "Jau Premium",
+    "alreadyActiveSubscription": "Jūs jau turite aktyvų prenumeratą!",
+    "trialStarted": "Bandomasis laikotarpis prasidėjo!",
+    "trialActive": "Jūsų 7 dienų nemokamas bandomasis laikotarpis dabar aktyvus. Mėgaukitės neribota prieiga prie visų funkcijų!",
+    "howTrialWorks": "Kaip veikia jūsų nemokamas bandomasis laikotarpis",
+    "trialDescription": "Pilna prieiga. Lengvas atšaukimas. Jokių staigmenų. Jokių paslėptų mokesčių.",
+    "today": "Šiandien",
+    "todayDescription": "Gaukite tiesioginę prieigą ir stebėkite savo pažangą",
+    "inDays": "Po 5 dienų",
+    "reminderDescription": "Gaukite priminimo el. paštą, kad jūsų nemokamas bandomasis laikotarpis netrukus baigsis",
+    "inWeek": "Po 7 dienų",
+    "chargeDescription": "Jums bus imamas mokestis, nebent atšauksite bet kada",
+    "unlimitedFreeAccess": "Neribota nemokama prieiga 7 dienoms",
+    "firstSevenDaysFree": "Pirmosios 7 dienos nemokamai",
+    "then": "Tada",
+    "perMonth": "/ mėnuo",
+    "perYear": "/ metai",
+    "month": "mėnuo",
+    "year": "metai",
+    "continue": "Tęsti"
   }
 }

@@ -134,5 +134,37 @@
       "perfectFor": "מושלם עבור:",
       "perfectForDesc": "לומדים מסורים וחובבי שפות"
     }
+  },
+  "subscription": {
+    "premium": "פרימיום",
+    "annual": "שנתי",
+    "monthly": "חודשי",
+    "continueJourney": "המשך את מסע הלמידה שלך",
+    "levelUpLearning": "שדרג את הלמידה שלך",
+    "unlimitedAccess": "פתח גישה בלתי מוגבלת לכל התכונות והאץ את למידת השפה שלך.",
+    "fullAccessTrial": "קבל גישה מלאה בחינם למשך 7 ימים. אנחנו נודיע לך לפני שנחייב אותך, ותוכל לבטל בכל עת.",
+    "subscribeNow": "הירשם עכשיו",
+    "startFreeTrial": "התחל את הניסיון החינמי שלי",
+    "restorePurchases": "שחזר רכישות",
+    "alreadyPremium": "כבר פרימיום",
+    "alreadyActiveSubscription": "כבר יש לך מינוי פעיל!",
+    "trialStarted": "הניסיון החל!",
+    "trialActive": "הניסיון החינמי של 7 ימים שלך פעיל עכשיו. תהנה מגישה בלתי מוגבלת לכל התכונות!",
+    "howTrialWorks": "איך הניסיון החינמי שלך עובד",
+    "trialDescription": "גישה מלאה. ביטול קל. אין הפתעות. אין עמלות נסתרות.",
+    "today": "היום",
+    "todayDescription": "קבל גישה מיידית וראה את ההתקדמות שלך ממריאה",
+    "inDays": "בעוד 5 ימים",
+    "reminderDescription": "קבל תזכורת במייל שהניסיון החינמי שלך יסתיים בקרוב",
+    "inWeek": "בעוד 7 ימים",
+    "chargeDescription": "תחויב אלא אם תבטל בכל עת",
+    "unlimitedFreeAccess": "גישה חינמית בלתי מוגבלת למשך 7 ימים",
+    "firstSevenDaysFree": "7 ימים ראשונים בחינם",
+    "then": "אז",
+    "perMonth": "/ חודש",
+    "perYear": "/ שנה",
+    "month": "חודש",
+    "year": "שנה",
+    "continue": "המשך"
   }
 }

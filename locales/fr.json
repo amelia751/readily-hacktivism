@@ -134,5 +134,37 @@
       "perfectFor": "Parfait pour :",
       "perfectForDesc": "Les apprenants dédiés et les passionnés de langues"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Annuel",
+    "monthly": "Mensuel",
+    "continueJourney": "Continuez Votre Parcours d'Apprentissage",
+    "levelUpLearning": "Améliorez Votre Apprentissage",
+    "unlimitedAccess": "Débloquez un accès illimité à toutes les fonctionnalités et accélérez votre apprentissage des langues.",
+    "fullAccessTrial": "Obtenez un accès complet gratuit pendant 7 jours. Nous vous préviendrons avant de vous facturer, et vous pouvez annuler à tout moment.",
+    "subscribeNow": "S'abonner Maintenant",
+    "startFreeTrial": "Commencer mon essai gratuit",
+    "restorePurchases": "Restaurer les Achats",
+    "alreadyPremium": "Déjà Premium",
+    "alreadyActiveSubscription": "Vous avez déjà un abonnement actif !",
+    "trialStarted": "Essai Commencé !",
+    "trialActive": "Votre essai gratuit de 7 jours est maintenant actif. Profitez d'un accès illimité à toutes les fonctionnalités !",
+    "howTrialWorks": "Comment fonctionne votre essai gratuit",
+    "trialDescription": "Accès complet. Annulation facile. Aucune surprise. Aucun frais caché.",
+    "today": "Aujourd'hui",
+    "todayDescription": "Obtenez un accès instantané et regardez vos progrès décoller",
+    "inDays": "Dans 5 jours",
+    "reminderDescription": "Recevez un email de rappel que votre essai gratuit se terminera bientôt",
+    "inWeek": "Dans 7 jours",
+    "chargeDescription": "Vous serez facturé sauf si vous annulez à tout moment",
+    "unlimitedFreeAccess": "Accès gratuit illimité pendant 7 jours",
+    "firstSevenDaysFree": "7 premiers jours gratuits",
+    "then": "Puis",
+    "perMonth": "/ Mois",
+    "perYear": "/ An",
+    "month": "mois",
+    "year": "an",
+    "continue": "Continuer"
   }
 }

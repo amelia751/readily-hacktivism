@@ -134,5 +134,37 @@
       "perfectFor": "Tökéletes:",
       "perfectForDesc": "Elkötelezett tanulók és nyelvrajongók"
     }
+  },
+  "subscription": {
+    "premium": "Prémium",
+    "annual": "Éves",
+    "monthly": "Havi",
+    "continueJourney": "Folytassa tanulási útját",
+    "levelUpLearning": "Emelje a következő szintre tanulását",
+    "unlimitedAccess": "Oldja fel a korlátlan hozzáférést minden funkcióhoz és gyorsítsa fel nyelvtanulását.",
+    "fullAccessTrial": "Szerezzen ingyenesen teljes hozzáférést 7 napra. Értesítjük, mielőtt díjat számítanánk fel, és bármikor lemondhatja.",
+    "subscribeNow": "Iratkozzon fel most",
+    "startFreeTrial": "Indítsa el ingyenes próbaidőszakomat",
+    "restorePurchases": "Vásárlások visszaállítása",
+    "alreadyPremium": "Már Prémium",
+    "alreadyActiveSubscription": "Már van aktív előfizetése!",
+    "trialStarted": "Próbaidőszak elkezdődött!",
+    "trialActive": "7 napos ingyenes próbaidőszaka most aktív. Élvezze a korlátlan hozzáférést minden funkcióhoz!",
+    "howTrialWorks": "Hogyan működik az ingyenes próbaidőszak",
+    "trialDescription": "Teljes hozzáférés. Könnyű lemondás. Nincsenek meglepetések. Nincsenek rejtett díjak.",
+    "today": "Ma",
+    "todayDescription": "Szerezzen azonnali hozzáférést és nézze, ahogy a haladása szárnyra kap",
+    "inDays": "5 nap múlva",
+    "reminderDescription": "Kapjon emlékeztető emailt, hogy az ingyenes próbaidőszak hamarosan lejár",
+    "inWeek": "7 nap múlva",
+    "chargeDescription": "Díjat számítunk fel, kivéve ha bármikor lemondja",
+    "unlimitedFreeAccess": "Korlátlan ingyenes hozzáférés 7 napra",
+    "firstSevenDaysFree": "Első 7 nap ingyenes",
+    "then": "Utána",
+    "perMonth": "/ hónap",
+    "perYear": "/ év",
+    "month": "hónap",
+    "year": "év",
+    "continue": "Folytatás"
   }
 }

@@ -134,5 +134,37 @@
       "perfectFor": "Perfektní pro:",
       "perfectForDesc": "Oddané studenty a nadšence jazyků"
     }
+  },
+  "subscription": {
+    "premium": "Prémiový",
+    "annual": "Roční",
+    "monthly": "Měsíční",
+    "continueJourney": "Pokračujte ve své vzdělávací cestě",
+    "levelUpLearning": "Povyšte své učení",
+    "unlimitedAccess": "Odemkněte neomezený přístup ke všem funkcím a zrychlete své učení jazyků.",
+    "fullAccessTrial": "Získejte plný přístup zdarma na 7 dní. Upozorníme vás před účtováním a můžete kdykoli zrušit.",
+    "subscribeNow": "Předplatit nyní",
+    "startFreeTrial": "Zahájit bezplatnou zkušební dobu",
+    "restorePurchases": "Obnovit nákupy",
+    "alreadyPremium": "Již prémiový",
+    "alreadyActiveSubscription": "Již máte aktivní předplatné!",
+    "trialStarted": "Zkušební doba zahájena!",
+    "trialActive": "Vaše 7denní bezplatná zkušební doba je nyní aktivní. Užijte si neomezený přístup ke všem funkcím!",
+    "howTrialWorks": "Jak funguje vaše bezplatná zkušební doba",
+    "trialDescription": "Plný přístup. Snadné zrušení. Žádná překvapení. Žádné skryté poplatky.",
+    "today": "Dnes",
+    "todayDescription": "Získejte okamžitý přístup a sledujte, jak váš pokrok vzlétne",
+    "inDays": "Za 5 dní",
+    "reminderDescription": "Dostanete připomínací e-mail, že vaše bezplatná zkušební doba brzy skončí",
+    "inWeek": "Za 7 dní",
+    "chargeDescription": "Bude vám účtováno, pokud nezrušíte kdykoli",
+    "unlimitedFreeAccess": "Neomezený bezplatný přístup na 7 dní",
+    "firstSevenDaysFree": "Prvních 7 dní zdarma",
+    "then": "Poté",
+    "perMonth": "/ Měsíc",
+    "perYear": "/ Rok",
+    "month": "měsíc",
+    "year": "rok",
+    "continue": "Pokračovat"
   }
 }

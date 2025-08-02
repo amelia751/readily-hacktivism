@@ -134,5 +134,37 @@
       "perfectFor": "Perfect para sa:",
       "perfectForDesc": "Dedicated learners at language enthusiasts"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Taunang",
+    "monthly": "Buwanang",
+    "continueJourney": "Ipagpatuloy ang Inyong Learning Journey",
+    "levelUpLearning": "I-level Up ang Inyong Pag-aaral",
+    "unlimitedAccess": "I-unlock ang unlimited access sa lahat ng features at pabilisin ang inyong language learning.",
+    "fullAccessTrial": "Makakuha ng full access nang libre ng 7 araw. Sasabihan namin kayo bago kami mag-charge, at pwedeng i-cancel anumang oras.",
+    "subscribeNow": "Mag-Subscribe Na",
+    "startFreeTrial": "Simulan ang aking free trial",
+    "restorePurchases": "I-restore ang mga Purchase",
+    "alreadyPremium": "Premium Na",
+    "alreadyActiveSubscription": "May active subscription na kayo!",
+    "trialStarted": "Nagsimula na ang Trial!",
+    "trialActive": "Active na ang inyong 7-day free trial. Mag-enjoy ng unlimited access sa lahat ng features!",
+    "howTrialWorks": "Paano gumagana ang inyong free trial",
+    "trialDescription": "Full access. Madaling i-cancel. Walang surprises. Walang hidden fees.",
+    "today": "Ngayon",
+    "todayDescription": "Makakuha ng instant access at tignan ang inyong progress na umasenso",
+    "inDays": "Sa loob ng 5 araw",
+    "reminderDescription": "Makakuha ng reminder email na malapit nang matapos ang inyong free trial",
+    "inWeek": "Sa loob ng 7 araw",
+    "chargeDescription": "Magiging may bayad maliban kung i-cancel ninyo anumang oras",
+    "unlimitedFreeAccess": "Unlimited free access ng 7 araw",
+    "firstSevenDaysFree": "Unang 7 araw libre",
+    "then": "Pagkatapos",
+    "perMonth": "/ Buwan",
+    "perYear": "/ Taon",
+    "month": "buwan",
+    "year": "taon",
+    "continue": "Magpatuloy"
   }
 }

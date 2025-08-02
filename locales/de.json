@@ -134,5 +134,37 @@
       "perfectFor": "Perfekt für:",
       "perfectForDesc": "Engagierte Lerner und Sprachenthusiasten"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Jährlich",
+    "monthly": "Monatlich",
+    "continueJourney": "Setzen Sie Ihre Lernreise fort",
+    "levelUpLearning": "Verbessern Sie Ihr Lernen",
+    "unlimitedAccess": "Schalten Sie unbegrenzten Zugriff auf alle Funktionen frei und beschleunigen Sie Ihr Sprachenlernen.",
+    "fullAccessTrial": "Erhalten Sie 7 Tage kostenlosen Vollzugriff. Wir benachrichtigen Sie vor der Abrechnung und Sie können jederzeit kündigen.",
+    "subscribeNow": "Jetzt abonnieren",
+    "startFreeTrial": "Meine kostenlose Testversion starten",
+    "restorePurchases": "Käufe wiederherstellen",
+    "alreadyPremium": "Bereits Premium",
+    "alreadyActiveSubscription": "Sie haben bereits ein aktives Abonnement!",
+    "trialStarted": "Testversion gestartet!",
+    "trialActive": "Ihre 7-tägige kostenlose Testversion ist jetzt aktiv. Genießen Sie unbegrenzten Zugriff auf alle Funktionen!",
+    "howTrialWorks": "So funktioniert Ihre kostenlose Testversion",
+    "trialDescription": "Vollzugriff. Einfache Kündigung. Keine Überraschungen. Keine versteckten Gebühren.",
+    "today": "Heute",
+    "todayDescription": "Erhalten Sie sofortigen Zugriff und sehen Sie Ihren Fortschritt abheben",
+    "inDays": "In 5 Tagen",
+    "reminderDescription": "Erhalten Sie eine Erinnerungs-E-Mail, dass Ihre kostenlose Testversion bald endet",
+    "inWeek": "In 7 Tagen",
+    "chargeDescription": "Ihnen wird eine Gebühr berechnet, es sei denn, Sie kündigen jederzeit",
+    "unlimitedFreeAccess": "7 Tage unbegrenzten kostenlosen Zugriff",
+    "firstSevenDaysFree": "Erste 7 Tage kostenlos",
+    "then": "Dann",
+    "perMonth": "/ Monat",
+    "perYear": "/ Jahr",
+    "month": "Monat",
+    "year": "Jahr",
+    "continue": "Fortfahren"
   }
 }

@@ -134,5 +134,37 @@
       "perfectFor": "Perfekt för:",
       "perfectForDesc": "Hängivna elever och språkentusiaster"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Årlig",
+    "monthly": "Månadsvis",
+    "continueJourney": "Fortsätt din inlärningsresa",
+    "levelUpLearning": "Höj din inlärning",
+    "unlimitedAccess": "Lås upp obegränsad tillgång till alla funktioner och accelerera din språkinlärning.",
+    "fullAccessTrial": "Få full tillgång gratis i 7 dagar. Vi meddelar dig innan vi debiterar dig, och du kan avbryta när som helst.",
+    "subscribeNow": "Prenumerera nu",
+    "startFreeTrial": "Starta min gratis provperiod",
+    "restorePurchases": "Återställ köp",
+    "alreadyPremium": "Redan Premium",
+    "alreadyActiveSubscription": "Du har redan en aktiv prenumeration!",
+    "trialStarted": "Provperiod startad!",
+    "trialActive": "Din 7-dagars gratis provperiod är nu aktiv. Njut av obegränsad tillgång till alla funktioner!",
+    "howTrialWorks": "Så fungerar din gratis provperiod",
+    "trialDescription": "Full tillgång. Enkel avbokning. Inga överraskningar. Inga dolda avgifter.",
+    "today": "Idag",
+    "todayDescription": "Få omedelbar tillgång och se dina framsteg ta fart",
+    "inDays": "Om 5 dagar",
+    "reminderDescription": "Få ett påminnelsemejl om att din gratis provperiod snart slutar",
+    "inWeek": "Om 7 dagar",
+    "chargeDescription": "Du kommer att debiteras om du inte avbryter när som helst",
+    "unlimitedFreeAccess": "Obegränsad gratis tillgång i 7 dagar",
+    "firstSevenDaysFree": "Första 7 dagarna gratis",
+    "then": "Sedan",
+    "perMonth": "/ Månad",
+    "perYear": "/ År",
+    "month": "månad",
+    "year": "år",
+    "continue": "Fortsätt"
   }
 }

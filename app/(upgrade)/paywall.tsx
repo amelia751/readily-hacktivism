@@ -4,9 +4,11 @@ import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 export default function Paywall() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
   const [loading, setLoading] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
@@ -62,8 +64,8 @@ export default function Paywall() {
   React.useEffect(() => {
     if (isPremiumMember && isLoaded) {
       setAlertConfig({
-        title: 'Already Premium',
-        text: 'You already have an active subscription!',
+        title: t('subscription.alreadyPremium'),
+        text: t('subscription.alreadyActiveSubscription'),
         type: 'info'
       });
       setShowAlert(true);
@@ -252,8 +254,8 @@ export default function Paywall() {
       
       {/* Title & Subtitle */}
       <View className="items-center">
-        <Text className="text-[25px] font-bold text-center mb-2 mt-20">Continue Your Learning Journey</Text>
-        <Text className="text-center text-[16px] text-gray-600 -mb-10">Unlock unlimited access to all features and accelerate your language learning.</Text>
+        <Text className="text-[25px] font-bold text-center mb-2 mt-20">{t('subscription.continueJourney')}</Text>
+        <Text className="text-center text-[16px] text-gray-600 -mb-10">{t('subscription.unlimitedAccess')}</Text>
       </View>
       
       {/* Illustration */}
@@ -280,7 +282,7 @@ export default function Paywall() {
           >
             <View className="flex-1">
               <View className='flex-row items-center'>
-                <Text className="font-semibold text-xl mb-1">Annual</Text>
+                <Text className="font-semibold text-xl mb-1">{t('subscription.annual')}</Text>
                 {monthlyPackage && (
                   <Text className="font-semibold text-xs mb-1 py-2 px-2 rounded-lg bg-black text-white ml-2">
                     {Math.round((1 - (annualPackage.product.price / (monthlyPackage.product.price * 12))) * 100)}% OFF
@@ -288,7 +290,7 @@ export default function Paywall() {
                 )}
               </View>
               <Text className="text-base">
-                {formatPrice(getDisplayPrice(annualPackage.product.price, true))} / Year
+                {formatPrice(getDisplayPrice(annualPackage.product.price, true))} {t('subscription.perYear')}
               </Text>
             </View>
           </TouchableOpacity>

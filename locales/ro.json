@@ -134,5 +134,37 @@
       "perfectFor": "Perfect pentru:",
       "perfectForDesc": "Învățători dedicați și entuziaști ai limbilor"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Anual",
+    "monthly": "Lunar",
+    "continueJourney": "Continuă-ți Călătoria de Învățare",
+    "levelUpLearning": "Îmbunătățește-ți Învățarea",
+    "unlimitedAccess": "Deblochează accesul nelimitat la toate funcțiile și accelerează învățarea limbilor.",
+    "fullAccessTrial": "Primește acces complet gratuit pentru 7 zile. Te vom anunța înainte să te taxăm și poți anula oricând.",
+    "subscribeNow": "Abonează-te Acum",
+    "startFreeTrial": "Începe perioada mea de probă gratuită",
+    "restorePurchases": "Restaurează Achizițiile",
+    "alreadyPremium": "Deja Premium",
+    "alreadyActiveSubscription": "Ai deja un abonament activ!",
+    "trialStarted": "Perioada de Probă Începută!",
+    "trialActive": "Perioada ta de probă gratuită de 7 zile este acum activă. Bucură-te de accesul nelimitat la toate funcțiile!",
+    "howTrialWorks": "Cum funcționează perioada ta de probă gratuită",
+    "trialDescription": "Acces complet. Anulare ușoară. Fără surprize. Fără taxe ascunse.",
+    "today": "Astăzi",
+    "todayDescription": "Primește acces instantaneu și vezi cum progresul tău decolează",
+    "inDays": "În 5 zile",
+    "reminderDescription": "Primește un email de reamintire că perioada ta de probă gratuită se va încheia curând",
+    "inWeek": "În 7 zile",
+    "chargeDescription": "Vei fi taxat doar dacă nu anulezi oricând",
+    "unlimitedFreeAccess": "Acces gratuit nelimitat pentru 7 zile",
+    "firstSevenDaysFree": "Primele 7 zile gratuite",
+    "then": "Apoi",
+    "perMonth": "/ Lună",
+    "perYear": "/ An",
+    "month": "lună",
+    "year": "an",
+    "continue": "Continuă"
   }
 }

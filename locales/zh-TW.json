@@ -134,5 +134,37 @@
       "perfectFor": "完美適合：",
       "perfectForDesc": "專注的學習者和語言愛好者"
     }
+  },
+  "subscription": {
+    "premium": "進階版",
+    "annual": "年費",
+    "monthly": "月費",
+    "continueJourney": "繼續您的學習之旅",
+    "levelUpLearning": "提升您的學習水平",
+    "unlimitedAccess": "解鎖所有功能的無限存取，加速您的語言學習。",
+    "fullAccessTrial": "免費獲得7天完整存取權限。我們會在收費前通知您，您可以隨時取消。",
+    "subscribeNow": "立即訂閱",
+    "startFreeTrial": "開始我的免費試用",
+    "restorePurchases": "回復購買",
+    "alreadyPremium": "已是進階版",
+    "alreadyActiveSubscription": "您已有活躍的訂閱！",
+    "trialStarted": "試用已開始！",
+    "trialActive": "您的7天免費試用現已啟動。享受無限存取所有功能！",
+    "howTrialWorks": "免費試用如何運作",
+    "trialDescription": "完整存取。輕鬆取消。無驚喜。無隱藏費用。",
+    "today": "今天",
+    "todayDescription": "獲得即時存取權限，觀看您的進步起飛",
+    "inDays": "5天後",
+    "reminderDescription": "收到提醒郵件，您的免費試用即將結束",
+    "inWeek": "7天後",
+    "chargeDescription": "除非您隨時取消，否則將向您收費",
+    "unlimitedFreeAccess": "7天無限免費存取",
+    "firstSevenDaysFree": "前7天免費",
+    "then": "然後",
+    "perMonth": "/ 月",
+    "perYear": "/ 年",
+    "month": "月",
+    "year": "年",
+    "continue": "繼續"
   }
 }

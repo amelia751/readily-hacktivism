@@ -134,5 +134,37 @@
       "perfectFor": "완벽한 대상:",
       "perfectForDesc": "전념하는 학습자와 언어 애호가"
     }
+  },
+  "subscription": {
+    "premium": "프리미엄",
+    "annual": "연간",
+    "monthly": "월간",
+    "continueJourney": "학습 여정을 계속하세요",
+    "levelUpLearning": "학습을 레벨업하세요",
+    "unlimitedAccess": "모든 기능에 무제한으로 접근하여 언어 학습을 가속화하세요.",
+    "fullAccessTrial": "7일간 완전한 접근을 무료로 받으세요. 요금 청구 전에 알려드리며 언제든지 취소할 수 있습니다.",
+    "subscribeNow": "지금 구독하기",
+    "startFreeTrial": "무료 체험 시작하기",
+    "restorePurchases": "구매 복원",
+    "alreadyPremium": "이미 프리미엄",
+    "alreadyActiveSubscription": "이미 활성 구독이 있습니다!",
+    "trialStarted": "체험 시작됨!",
+    "trialActive": "7일 무료 체험이 현재 활성화되었습니다. 모든 기능에 무제한으로 접근하세요!",
+    "howTrialWorks": "무료 체험 작동 방식",
+    "trialDescription": "완전한 접근. 쉬운 취소. 놀라운 일 없음. 숨겨진 요금 없음.",
+    "today": "오늘",
+    "todayDescription": "즉시 접근하여 진행 상황이 도약하는 것을 보세요",
+    "inDays": "5일 후",
+    "reminderDescription": "무료 체험이 곧 종료된다는 리마인더 이메일을 받으세요",
+    "inWeek": "7일 후",
+    "chargeDescription": "언제든지 취소하지 않는 한 요금이 청구됩니다",
+    "unlimitedFreeAccess": "7일간 무제한 무료 접근",
+    "firstSevenDaysFree": "처음 7일 무료",
+    "then": "그다음",
+    "perMonth": "/ 월",
+    "perYear": "/ 년",
+    "month": "월",
+    "year": "년",
+    "continue": "계속"
   }
 }

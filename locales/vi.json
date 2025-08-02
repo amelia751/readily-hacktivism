@@ -134,5 +134,37 @@
       "perfectFor": "Hoàn hảo cho:",
       "perfectForDesc": "Người học tận tâm và những người đam mê ngôn ngữ"
     }
+  },
+  "subscription": {
+    "premium": "Cao Cấp",
+    "annual": "Hàng năm",
+    "monthly": "Hàng tháng",
+    "continueJourney": "Tiếp tục hành trình học tập của bạn",
+    "levelUpLearning": "Nâng cao việc học của bạn",
+    "unlimitedAccess": "Mở khóa quyền truy cập không giới hạn vào tất cả tính năng và đẩy nhanh việc học ngôn ngữ của bạn.",
+    "fullAccessTrial": "Nhận quyền truy cập đầy đủ miễn phí trong 7 ngày. Chúng tôi sẽ thông báo trước khi tính phí và bạn có thể hủy bất cứ lúc nào.",
+    "subscribeNow": "Đăng ký ngay",
+    "startFreeTrial": "Bắt đầu dùng thử miễn phí",
+    "restorePurchases": "Khôi phục giao dịch mua",
+    "alreadyPremium": "Đã là Cao Cấp",
+    "alreadyActiveSubscription": "Bạn đã có một gói đăng ký đang hoạt động!",
+    "trialStarted": "Đã bắt đầu dùng thử!",
+    "trialActive": "Gói dùng thử miễn phí 7 ngày của bạn hiện đã được kích hoạt. Hãy tận hưởng quyền truy cập không giới hạn vào tất cả tính năng!",
+    "howTrialWorks": "Cách hoạt động của gói dùng thử miễn phí",
+    "trialDescription": "Truy cập đầy đủ. Hủy dễ dàng. Không có bất ngờ. Không có phí ẩn.",
+    "today": "Hôm nay",
+    "todayDescription": "Nhận quyền truy cập tức thì và xem tiến độ của bạn cất cánh",
+    "inDays": "Trong 5 ngày",
+    "reminderDescription": "Nhận email nhắc nhở rằng gói dùng thử miễn phí của bạn sắp kết thúc",
+    "inWeek": "Trong 7 ngày",
+    "chargeDescription": "Bạn sẽ bị tính phí trừ khi bạn hủy bất cứ lúc nào",
+    "unlimitedFreeAccess": "Truy cập miễn phí không giới hạn trong 7 ngày",
+    "firstSevenDaysFree": "7 ngày đầu miễn phí",
+    "then": "Sau đó",
+    "perMonth": "/ Tháng",
+    "perYear": "/ Năm",
+    "month": "tháng",
+    "year": "năm",
+    "continue": "Tiếp tục"
   }
 }

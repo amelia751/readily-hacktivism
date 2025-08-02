@@ -134,5 +134,37 @@
       "perfectFor": "最適な対象:",
       "perfectForDesc": "熱心な学習者と言語愛好家"
     }
+  },
+  "subscription": {
+    "premium": "プレミアム",
+    "annual": "年間",
+    "monthly": "月間",
+    "continueJourney": "学習の旅を続けましょう",
+    "levelUpLearning": "学習をレベルアップ",
+    "unlimitedAccess": "すべての機能への無制限アクセスをアンロックし、言語学習を加速させましょう。",
+    "fullAccessTrial": "7日間無料で完全アクセスを取得。請求前にお知らせし、いつでもキャンセル可能です。",
+    "subscribeNow": "今すぐ購読",
+    "startFreeTrial": "無料トライアルを開始",
+    "restorePurchases": "購入を復元",
+    "alreadyPremium": "既にプレミアム",
+    "alreadyActiveSubscription": "既にアクティブな購読があります！",
+    "trialStarted": "トライアル開始！",
+    "trialActive": "7日間の無料トライアルが有効になりました。すべての機能への無制限アクセスをお楽しみください！",
+    "howTrialWorks": "無料トライアルの仕組み",
+    "trialDescription": "完全アクセス。簡単キャンセル。サプライズなし。隠れた料金なし。",
+    "today": "今日",
+    "todayDescription": "即座にアクセスを取得し、進捗の飛躍を見守りましょう",
+    "inDays": "5日後",
+    "reminderDescription": "無料トライアルが間もなく終了することをお知らせするリマインダーメールを受信",
+    "inWeek": "7日後",
+    "chargeDescription": "いつでもキャンセルしない限り、請求されます",
+    "unlimitedFreeAccess": "7日間無制限無料アクセス",
+    "firstSevenDaysFree": "最初の7日間無料",
+    "then": "その後",
+    "perMonth": "/ 月",
+    "perYear": "/ 年",
+    "month": "月",
+    "year": "年",
+    "continue": "続行"
   }
 }

@@ -134,5 +134,37 @@
       "perfectFor": "Perfecto para:",
       "perfectForDesc": "Estudiantes dedicados y entusiastas de los idiomas"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Anual",
+    "monthly": "Mensual",
+    "continueJourney": "Continúa Tu Viaje de Aprendizaje",
+    "levelUpLearning": "Sube de Nivel Tu Aprendizaje",
+    "unlimitedAccess": "Desbloquea acceso ilimitado a todas las funciones y acelera tu aprendizaje de idiomas.",
+    "fullAccessTrial": "Obtén acceso completo gratis por 7 días. Te avisaremos antes de cobrarte, y puedes cancelar en cualquier momento.",
+    "subscribeNow": "Suscribirse Ahora",
+    "startFreeTrial": "Comenzar mi prueba gratuita",
+    "restorePurchases": "Restaurar Compras",
+    "alreadyPremium": "Ya Premium",
+    "alreadyActiveSubscription": "¡Ya tienes una suscripción activa!",
+    "trialStarted": "¡Prueba Iniciada!",
+    "trialActive": "Tu prueba gratuita de 7 días está ahora activa. ¡Disfruta del acceso ilimitado a todas las funciones!",
+    "howTrialWorks": "Cómo funciona tu prueba gratuita",
+    "trialDescription": "Acceso completo. Cancelación fácil. Sin sorpresas. Sin tarifas ocultas.",
+    "today": "Hoy",
+    "todayDescription": "Obtén acceso instantáneo y mira cómo despega tu progreso",
+    "inDays": "En 5 días",
+    "reminderDescription": "Recibe un email recordatorio de que tu prueba gratuita terminará pronto",
+    "inWeek": "En 7 días",
+    "chargeDescription": "Se te cobrará a menos que canceles en cualquier momento",
+    "unlimitedFreeAccess": "Acceso gratuito ilimitado por 7 días",
+    "firstSevenDaysFree": "Primeros 7 días gratis",
+    "then": "Luego",
+    "perMonth": "/ Mes",
+    "perYear": "/ Año",
+    "month": "mes",
+    "year": "año",
+    "continue": "Continuar"
   }
 }

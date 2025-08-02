@@ -134,5 +134,37 @@
       "perfectFor": "Täydellinen:",
       "perfectForDesc": "Omistautuneille oppijoille ja kielten harrastajille"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Vuosittain",
+    "monthly": "Kuukausittain",
+    "continueJourney": "Jatka oppimismatkaasi",
+    "levelUpLearning": "Nosta oppimistasi seuraavalle tasolle",
+    "unlimitedAccess": "Avaa rajoittamaton pääsy kaikkiin ominaisuuksiin ja nopeuta kielten oppimistasi.",
+    "fullAccessTrial": "Hanki täysi pääsy ilmaiseksi 7 päiväksi. Kerromme sinulle ennen kuin veloitamme sinua, ja voit peruuttaa milloin tahansa.",
+    "subscribeNow": "Tilaa nyt",
+    "startFreeTrial": "Aloita ilmainen kokeilujakso",
+    "restorePurchases": "Palauta ostokset",
+    "alreadyPremium": "Jo Premium",
+    "alreadyActiveSubscription": "Sinulla on jo aktiivinen tilaus!",
+    "trialStarted": "Kokeilujakso alkoi!",
+    "trialActive": "7 päivän ilmainen kokeilujaksosi on nyt aktiivinen. Nauti rajoittamattomasta pääsystä kaikkiin ominaisuuksiin!",
+    "howTrialWorks": "Miten ilmainen kokeilujaksosi toimii",
+    "trialDescription": "Täysi pääsy. Helppo peruutus. Ei yllätyksiä. Ei piilotettuja maksuja.",
+    "today": "Tänään",
+    "todayDescription": "Hanki välitön pääsy ja katso edistyksesi lentoon",
+    "inDays": "5 päivässä",
+    "reminderDescription": "Saat muistutussähköpostin siitä, että ilmainen kokeilujaksosi päättyy pian",
+    "inWeek": "7 päivässä",
+    "chargeDescription": "Sinulta veloitetaan ellet peruuta milloin tahansa",
+    "unlimitedFreeAccess": "Rajoittamaton ilmainen pääsy 7 päiväksi",
+    "firstSevenDaysFree": "Ensimmäiset 7 päivää ilmaiseksi",
+    "then": "Sitten",
+    "perMonth": "/ kuukausi",
+    "perYear": "/ vuosi",
+    "month": "kuukausi",
+    "year": "vuosi",
+    "continue": "Jatka"
   }
 }

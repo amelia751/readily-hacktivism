@@ -134,5 +134,37 @@
       "perfectFor": "مثالي لـ:",
       "perfectForDesc": "المتعلمين المخصصين وعشاق اللغات"
     }
+  },
+  "subscription": {
+    "premium": "مميز",
+    "annual": "سنوي",
+    "monthly": "شهري",
+    "continueJourney": "تابع رحلة تعلمك",
+    "levelUpLearning": "ارتق بتعلمك",
+    "unlimitedAccess": "افتح الوصول غير المحدود لجميع الميزات وعجّل بتعلم اللغات.",
+    "fullAccessTrial": "احصل على وصول كامل مجانًا لمدة 7 أيام. سنعلمك قبل فرض رسوم، ويمكنك الإلغاء في أي وقت.",
+    "subscribeNow": "اشترك الآن",
+    "startFreeTrial": "ابدأ فترتي التجريبية المجانية",
+    "restorePurchases": "استعادة المشتريات",
+    "alreadyPremium": "مميز بالفعل",
+    "alreadyActiveSubscription": "لديك اشتراك نشط بالفعل!",
+    "trialStarted": "بدأت الفترة التجريبية!",
+    "trialActive": "فترتك التجريبية المجانية لمدة 7 أيام نشطة الآن. استمتع بالوصول غير المحدود لجميع الميزات!",
+    "howTrialWorks": "كيف تعمل فترتك التجريبية المجانية",
+    "trialDescription": "وصول كامل. إلغاء سهل. لا مفاجآت. لا رسوم مخفية.",
+    "today": "اليوم",
+    "todayDescription": "احصل على وصول فوري وشاهد تقدمك ينطلق",
+    "inDays": "في 5 أيام",
+    "reminderDescription": "احصل على بريد إلكتروني تذكيري بأن فترتك التجريبية المجانية ستنتهي قريبًا",
+    "inWeek": "في 7 أيام",
+    "chargeDescription": "سيتم فرض رسوم عليك ما لم تلغي في أي وقت",
+    "unlimitedFreeAccess": "وصول مجاني غير محدود لمدة 7 أيام",
+    "firstSevenDaysFree": "أول 7 أيام مجانًا",
+    "then": "ثم",
+    "perMonth": "/ شهر",
+    "perYear": "/ سنة",
+    "month": "شهر",
+    "year": "سنة",
+    "continue": "متابعة"
   }
 }

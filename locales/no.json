@@ -134,5 +134,37 @@
       "perfectFor": "Perfekt for:",
       "perfectForDesc": "Dedikerte lærere og språkentusiaster"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Årlig",
+    "monthly": "Månedlig",
+    "continueJourney": "Fortsett din læringsreise",
+    "levelUpLearning": "Oppgrader læringen din",
+    "unlimitedAccess": "Lås opp ubegrenset tilgang til alle funksjoner og akseler språklæringen din.",
+    "fullAccessTrial": "Få full tilgang gratis i 7 dager. Vi gir deg beskjed før vi belaster deg, og du kan avbryte når som helst.",
+    "subscribeNow": "Abonner nå",
+    "startFreeTrial": "Start min gratis prøveperiode",
+    "restorePurchases": "Gjenopprett kjøp",
+    "alreadyPremium": "Allerede Premium",
+    "alreadyActiveSubscription": "Du har allerede et aktivt abonnement!",
+    "trialStarted": "Prøveperiode startet!",
+    "trialActive": "Din 7-dagers gratis prøveperiode er nå aktiv. Nyt ubegrenset tilgang til alle funksjoner!",
+    "howTrialWorks": "Slik fungerer din gratis prøveperiode",
+    "trialDescription": "Full tilgang. Enkel avbrytelse. Ingen overraskelser. Ingen skjulte gebyrer.",
+    "today": "I dag",
+    "todayDescription": "Få øyeblikkelig tilgang og se progresjonen din ta av",
+    "inDays": "Om 5 dager",
+    "reminderDescription": "Få en påminnelses-e-post om at din gratis prøveperiode snart utløper",
+    "inWeek": "Om 7 dager",
+    "chargeDescription": "Du vil bli belastet med mindre du avbryter når som helst",
+    "unlimitedFreeAccess": "Ubegrenset gratis tilgang i 7 dager",
+    "firstSevenDaysFree": "Første 7 dager gratis",
+    "then": "Deretter",
+    "perMonth": "/ Måned",
+    "perYear": "/ År",
+    "month": "måned",
+    "year": "år",
+    "continue": "Fortsett"
   }
 }

@@ -134,5 +134,37 @@
       "perfectFor": "Idealne dla:",
       "perfectForDesc": "Dedykowanych uczniów i entuzjastów języków"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Roczna",
+    "monthly": "Miesięczna",
+    "continueJourney": "Kontynuuj swoją podróż edukacyjną",
+    "levelUpLearning": "Podnieś poziom swojej nauki",
+    "unlimitedAccess": "Odblokuj nieograniczony dostęp do wszystkich funkcji i przyspiesz naukę języków.",
+    "fullAccessTrial": "Otrzymaj pełny dostęp bezpłatnie przez 7 dni. Powiadomimy Cię przed naliczeniem opłaty i możesz anulować w dowolnym momencie.",
+    "subscribeNow": "Subskrybuj teraz",
+    "startFreeTrial": "Rozpocznij bezpłatny okres próbny",
+    "restorePurchases": "Przywróć zakupy",
+    "alreadyPremium": "Już Premium",
+    "alreadyActiveSubscription": "Masz już aktywną subskrypcję!",
+    "trialStarted": "Okres próbny rozpoczęty!",
+    "trialActive": "Twój 7-dniowy bezpłatny okres próbny jest teraz aktywny. Ciesz się nieograniczonym dostępem do wszystkich funkcji!",
+    "howTrialWorks": "Jak działa Twój bezpłatny okres próbny",
+    "trialDescription": "Pełny dostęp. Łatwa anulacja. Bez niespodzianek. Bez ukrytych opłat.",
+    "today": "Dzisiaj",
+    "todayDescription": "Uzyskaj natychmiastowy dostęp i zobacz jak Twoje postępy wystartują",
+    "inDays": "Za 5 dni",
+    "reminderDescription": "Otrzymaj e-mail z przypomnieniem, że Twój bezpłatny okres próbny wkrótce się skończy",
+    "inWeek": "Za 7 dni",
+    "chargeDescription": "Zostaniesz obciążony opłatą, chyba że anulujesz w dowolnym momencie",
+    "unlimitedFreeAccess": "Nieograniczony bezpłatny dostęp przez 7 dni",
+    "firstSevenDaysFree": "Pierwsze 7 dni za darmo",
+    "then": "Następnie",
+    "perMonth": "/ Miesiąc",
+    "perYear": "/ Rok",
+    "month": "miesiąc",
+    "year": "rok",
+    "continue": "Kontynuuj"
   }
 }

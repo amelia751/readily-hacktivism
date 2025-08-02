@@ -2,7 +2,7 @@ export const NATIVE_LANGUAGES = [
   { code: 'ar', label: 'العربية', flag: 'https://cdn-icons-png.flaticon.com/512/197/197551.png', credit: 'https://www.flaticon.com/free-icons/saudi-arabia' },
   { code: 'bn', label: 'বাংলা', flag: 'https://cdn-icons-png.flaticon.com/512/197/197527.png', credit: 'https://www.flaticon.com/free-icons/bangladesh' },
   { code: 'zh-CN', label: '简体中文', flag: 'https://cdn-icons-png.flaticon.com/512/197/197375.png', credit: 'https://www.flaticon.com/free-icons/china' },
-  { code: 'zh-TW', label: '繁體中文', flag: 'https://cdn-icons-png.flaticon.com/512/197/197604.png', credit: 'https://www.flaticon.com/free-icons/taiwan' },
+  { code: 'zh-TW', label: '繁體中文', flag: 'https://cdn-icons-png.flaticon.com/512/197/197375.png', credit: 'https://www.flaticon.com/free-icons/china' },
   { code: 'cs', label: 'Čeština', flag: 'https://cdn-icons-png.flaticon.com/512/197/197571.png', credit: 'https://www.flaticon.com/free-icons/czech-republic' },
   { code: 'da', label: 'Dansk', flag: 'https://cdn-icons-png.flaticon.com/512/197/197565.png', credit: 'https://www.flaticon.com/free-icons/denmark' },
   { code: 'nl', label: 'Nederlands', flag: 'https://cdn-icons-png.flaticon.com/512/197/197441.png', credit: 'https://www.flaticon.com/free-icons/netherlands' },

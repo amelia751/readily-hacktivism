@@ -134,5 +134,37 @@
       "perfectFor": "Sempurna untuk:",
       "perfectForDesc": "Pelajar yang komited dan peminat bahasa"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Tahunan",
+    "monthly": "Bulanan",
+    "continueJourney": "Teruskan Perjalanan Pembelajaran Anda",
+    "levelUpLearning": "Tingkatkan Pembelajaran Anda",
+    "unlimitedAccess": "Buka akses tanpa had kepada semua ciri dan mempercepatkan pembelajaran bahasa anda.",
+    "fullAccessTrial": "Dapatkan akses penuh percuma selama 7 hari. Kami akan memberitahu anda sebelum mengenakan bayaran, dan anda boleh membatalkan pada bila-bila masa.",
+    "subscribeNow": "Langgan Sekarang",
+    "startFreeTrial": "Mulakan percubaan percuma saya",
+    "restorePurchases": "Pulihkan Pembelian",
+    "alreadyPremium": "Sudah Premium",
+    "alreadyActiveSubscription": "Anda sudah mempunyai langganan aktif!",
+    "trialStarted": "Percubaan Dimulakan!",
+    "trialActive": "Percubaan percuma 7 hari anda kini aktif. Nikmati akses tanpa had kepada semua ciri!",
+    "howTrialWorks": "Bagaimana percubaan percuma anda berfungsi",
+    "trialDescription": "Akses penuh. Pembatalan mudah. Tiada kejutan. Tiada bayaran tersembunyi.",
+    "today": "Hari ini",
+    "todayDescription": "Dapatkan akses segera dan lihat kemajuan anda meningkat",
+    "inDays": "Dalam 5 hari",
+    "reminderDescription": "Dapatkan e-mel peringatan bahawa percubaan percuma anda akan tamat tidak lama lagi",
+    "inWeek": "Dalam 7 hari",
+    "chargeDescription": "Anda akan dikenakan bayaran melainkan anda membatalkan pada bila-bila masa",
+    "unlimitedFreeAccess": "Akses percuma tanpa had selama 7 hari",
+    "firstSevenDaysFree": "7 hari pertama percuma",
+    "then": "Kemudian",
+    "perMonth": "/ Bulan",
+    "perYear": "/ Tahun",
+    "month": "bulan",
+    "year": "tahun",
+    "continue": "Teruskan"
   }
 }

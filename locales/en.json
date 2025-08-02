@@ -134,5 +134,37 @@
       "perfectFor": "Perfect for:",
       "perfectForDesc": "Dedicated learners and language enthusiasts"
     }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "annual": "Annual",
+    "monthly": "Monthly",
+    "continueJourney": "Continue Your Learning Journey",
+    "levelUpLearning": "Level Up Your Learning",
+    "unlimitedAccess": "Unlock unlimited access to all features and accelerate your language learning.",
+    "fullAccessTrial": "Get full access free for 7 days. We'll let you know before we charge you, and you can cancel anytime.",
+    "subscribeNow": "Subscribe Now",
+    "startFreeTrial": "Start my free trial",
+    "restorePurchases": "Restore Purchases",
+    "alreadyPremium": "Already Premium",
+    "alreadyActiveSubscription": "You already have an active subscription!",
+    "trialStarted": "Trial Started!",
+    "trialActive": "Your 7-day free trial is now active. Enjoy unlimited access to all features!",
+    "howTrialWorks": "How your free trial works",
+    "trialDescription": "Full access. Easy cancellation. No surprises. No hidden fees.",
+    "today": "Today",
+    "todayDescription": "Get instant access and watch your progress take off",
+    "inDays": "In 5 days",
+    "reminderDescription": "Get a reminder email that your free trial will be ending soon",
+    "inWeek": "In 7 days",
+    "chargeDescription": "You will be charged unless you cancel at any time",
+    "unlimitedFreeAccess": "Unlimited free access for 7 days",
+    "firstSevenDaysFree": "First 7 day free",
+    "then": "Then",
+    "perMonth": "/ Month",
+    "perYear": "/ Year",
+    "month": "month",
+    "year": "year",
+    "continue": "Continue"
   }
 }
