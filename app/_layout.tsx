@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { I18nextProvider } from 'react-i18next';
 import 'react-native-reanimated';
 import '../app/global.css';
 import { getCurrentUser } from '../lib/appwrite';
@@ -76,25 +77,27 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-            <Stack.Screen name="(upgrade)" options={{ headerShown: false }} />
-            <Stack.Screen name="(popover)" options={{ headerShown: false }} />
-            <Stack.Screen name="(features)" options={{ headerShown: false }} />
-            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            <Stack.Screen name="(settings)" options={{ headerShown: false }} />
-            <Stack.Screen name="(chat)" options={{ headerShown: false }} />
-            <Stack.Screen name="(friends)" options={{ headerShown: false }} />
-            <Stack.Screen name="(practice)" options={{ headerShown: false }} />
-            <Stack.Screen name="(read)" options={{ headerShown: false }} />
-            <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-          <StatusBar style="auto" />
-      </ThemeProvider>
-    </QueryClientProvider>
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+              <Stack.Screen name="(upgrade)" options={{ headerShown: false }} />
+              <Stack.Screen name="(popover)" options={{ headerShown: false }} />
+              <Stack.Screen name="(features)" options={{ headerShown: false }} />
+              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+              <Stack.Screen name="(settings)" options={{ headerShown: false }} />
+              <Stack.Screen name="(chat)" options={{ headerShown: false }} />
+              <Stack.Screen name="(friends)" options={{ headerShown: false }} />
+              <Stack.Screen name="(practice)" options={{ headerShown: false }} />
+              <Stack.Screen name="(read)" options={{ headerShown: false }} />
+              <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+            <StatusBar style="auto" />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </I18nextProvider>
   );
 }

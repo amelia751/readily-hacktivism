@@ -4,7 +4,7 @@ import { account, databases, ID, Query } from '@/lib/appwrite';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { TriangleAlert as AlertTriangle, Check, ChevronLeft, MessageCircle, MoveVertical as MoreVertical, Search, X } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -374,7 +374,36 @@ export default function FriendsScreen() {
         return;
       }
 
-      await sendFriendRequest(username);
+      // Actually send the friend request by updating the database
+      // Add target user to current user's request array
+      const updatedRequests = [...(currentUserDoc?.request || []), targetUser.$id];
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        user.$id,
+        { request: updatedRequests }
+      );
+
+      // Add current user to target user's pending array
+      const updatedPending = [...(targetUser.pending || []), user.$id];
+      await databases.updateDocument(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        targetUser.$id,
+        { pending: updatedPending }
+      );
+
+      // Update local state
+      setCurrentUserDoc(prev => prev ? { ...prev, request: updatedRequests } : null);
+      setSentRequests(prev => [...prev, {
+        id: targetUser.id,
+        username: targetUser.username,
+        name: targetUser.name,
+        avatar: targetUser.avatar,
+        sentAt: 'just now',
+        type: 'outgoing'
+      }]);
+
       setAlertConfig({
         title: 'Request Sent',
         text: `Friend request sent to @${targetUser.username}`,
@@ -383,7 +412,6 @@ export default function FriendsScreen() {
       setShowAlert(true);
       setAddFriendInput('');
       setShowAddFriendModal(false);
-      refreshFriends();
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to send friend request';
       setAlertConfig({

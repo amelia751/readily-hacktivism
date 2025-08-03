@@ -2,7 +2,6 @@ import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { databases } from '@/lib/appwrite';
 import { useAddCourse, useUser, useUserCourses } from '@/lib/queries';
-import { t } from 'i18next';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Modal, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -139,7 +138,7 @@ export default function AddCourseModal({
             </View>
           </TouchableOpacity>
           <View>
-            <Text className="text-[25px] font-bold mt-10 mb-10 text-center">{t('Select a language to learn')}</Text>
+            <Text className="text-[25px] font-bold mt-10 mb-10 text-center">Select a language to learn</Text>
             {userLoading || coursesLoading ? (
               <View className="flex-1 justify-center items-center">
                 <Text className="text-gray-500">Loading available languages...</Text>
@@ -159,7 +158,7 @@ export default function AddCourseModal({
                   onPress={() => setLearnLang(lang.code)}
                 >
                   <Image source={{ uri: lang.flag }} className="w-7 h-7 mr-3" />
-                  <Text className="text-[17px]">{t(lang.label)}</Text>
+                  <Text className="text-[17px]">{lang.label}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -171,7 +170,7 @@ export default function AddCourseModal({
             onPress={() => setStep(2)}
           >
             <Text className="text-white text-[18px] font-bold text-center">
-              {userLoading || coursesLoading ? 'Loading...' : t('Continue')}
+              {userLoading || coursesLoading ? 'Loading...' : 'Continue'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -191,14 +190,14 @@ export default function AddCourseModal({
             </View>
           </TouchableOpacity>
           <View className="px-6">
-            <Text className="text-[25px] font-bold mb-10 mt-16 text-center">{t('Select your proficiency level')}</Text>
+            <Text className="text-[25px] font-bold mb-10 mt-16 text-center">Select your proficiency level</Text>
             {LEVELS.map((lvl) => (
               <TouchableOpacity
                 key={lvl}
                 className={`border rounded-xl px-4 py-3 mb-3 ${level === lvl ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
                 onPress={() => setLevel(lvl)}
               >
-                <Text className="text-[17px]">{t(lvl)}</Text>
+                <Text className="text-[17px]">{lvl}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -209,7 +208,7 @@ export default function AddCourseModal({
               onPress={handleAddCourse}
             >
               <Text className="text-white text-[18px] font-bold text-center">
-                {addCourseMutation.isPending ? t('Saving...') : t('Continue')}
+                {addCourseMutation.isPending ? 'Saving...' : 'Continue'}
               </Text>
             </TouchableOpacity>
           </View>

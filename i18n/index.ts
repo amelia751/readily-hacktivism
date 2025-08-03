@@ -120,14 +120,37 @@ const initPromise = i18n.use(initReactI18next).init({
   react: {
     useSuspense: false, // Important for React Native
   },
-  debug: false, // Set to true for debugging
+  debug: __DEV__, // Enable debug in development
 });
 
 // Then load saved language asynchronously and update if needed
 const loadSavedLanguage = async () => {
   try {
     await initPromise; // Wait for initial initialization
-    const savedLanguage = await AsyncStorage.getItem("language");
+    
+    // First check AsyncStorage for saved language
+    let savedLanguage = await AsyncStorage.getItem("language");
+    
+    // If no saved language in AsyncStorage, try to get from user profile
+    if (!savedLanguage) {
+      try {
+        const { getCurrentUser } = await import("@/lib/appwrite");
+        const user = await getCurrentUser();
+        if (user?.id) {
+          const { getUserProfile } = await import("@/lib/queries");
+          const profile = await getUserProfile(user.id);
+          if (profile?.current_instruct && supportedLocales.includes(profile.current_instruct)) {
+            savedLanguage = profile.current_instruct;
+            // Sync to AsyncStorage for future use
+            await AsyncStorage.setItem("language", savedLanguage);
+          }
+        }
+      } catch (profileError) {
+        console.log("Failed to load language from profile:", profileError);
+      }
+    }
+    
+    // Apply the language if found and different from current
     if (savedLanguage && savedLanguage !== i18n.language && supportedLocales.includes(savedLanguage)) {
       await i18n.changeLanguage(savedLanguage);
     }

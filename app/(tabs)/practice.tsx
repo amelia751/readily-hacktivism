@@ -131,7 +131,7 @@ export default function PracticeScreen() {
             {/* Vocabulary Collection */}
             <TouchableOpacity 
               className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm"
-              onPress={() => router.push('/(practice)/vocabulary/vocabulary')}
+              onPress={() => router.push('/(practice)/(vocabulary)/vocabulary')}
             >
               <View className="flex-row items-center justify-between">
                 <Text className="py-6 text-xl font-semibold text-gray-700" style={{ fontFamily: 'Inter-SemiBold', letterSpacing: -0.3 }}>

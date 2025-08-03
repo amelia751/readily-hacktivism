@@ -1,8 +1,10 @@
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { useCourse, useUpdateUserProfile, useUser } from '@/lib/queries';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import i18n from 'i18next';
 
 interface EditLanguageInstructionProps {
   visible: boolean;
@@ -29,6 +31,11 @@ export default function EditLanguageInstruction({
         userId: user.id,
         updates: { current_instruct: selectedLanguage }
       });
+      
+      // Sync language change with i18n and AsyncStorage
+      await AsyncStorage.setItem('language', selectedLanguage);
+      await i18n.changeLanguage(selectedLanguage);
+      
       onClose();
     } catch (error) {
       console.error('Failed to update language of instruction:', error);
