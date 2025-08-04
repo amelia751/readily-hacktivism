@@ -104,7 +104,7 @@ export default function HomeScreen() {
 
        {/* Feature Request Card */}
        <View className="bg-indigo-600 px-5 pt-7 pb-8 mb-4">
-         <Text className="text-white text-3xl font-bold mb-2">Shape Our Future</Text>
+         <Text className="text-white text-3xl font-bold mb-2">Feature Request</Text>
          <Text className="text-[#E6E0FB] text-base mb-1">Your ideas drive our innovation.</Text>
          <Text className="text-[#E6E0FB] text-base mb-6">Share your feature ideas and help us build the perfect learning experience!</Text>
          <TouchableOpacity 

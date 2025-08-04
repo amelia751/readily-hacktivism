@@ -2,6 +2,7 @@ import { account, databases, Query } from '@/lib/appwrite';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import LottieView from 'lottie-react-native';
 import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -543,10 +544,16 @@ export default function FeatureRequestScreen() {
             </View>
           ))
         ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyStateTitle}>No matching requests found</Text>
-            <Text style={styles.emptyStateText}>
-              Try adjusting your filters or create a new feature request
+          <View className="flex-1 justify-center items-center py-20">
+            <LottieView
+              source={require('@/assets/lottie/creative-idea.json')}
+              autoPlay
+              loop
+              style={{ width: 200, height: 200 }}
+            />
+            <Text className="text-xl font-bold text-gray-900 mb-2 text-center">No matching requests found</Text>
+            <Text className="text-gray-600 text-base text-center max-w-xs">
+              Try adjusting your filters or create a feature request
             </Text>
           </View>
         )}
@@ -587,7 +594,7 @@ export default function FeatureRequestScreen() {
                       New Feature Request
                     </Text>
                     <Text className="text-gray-600 text-base leading-6 text-center">
-                      Share your ideas to help us improve the app
+                      Share your ideas to help us improve the experience
                     </Text>
                   </View>
                 </View>
@@ -595,11 +602,11 @@ export default function FeatureRequestScreen() {
 
               {/* Form Card */}
               <View className="mx-5 mt-4 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                {/* Feature Title */}
+                {/* Feature Name */}
                 <View className="mb-6">
                   <View className="flex-row justify-between items-center mb-3">
                     <Text className="text-sm font-semibold text-gray-700">
-                      Feature Title <Text className="text-red-500">*</Text>
+                      Feature Name <Text className="text-red-500">*</Text>
                     </Text>
                     <Text className={`text-xs ${newRequest.feature.length > 100 ? 'text-red-500' : 'text-gray-500'}`}>
                       {newRequest.feature.length}/100
@@ -608,7 +615,7 @@ export default function FeatureRequestScreen() {
                   <View className={`flex-row items-center rounded-xl px-3 bg-white border ${newRequest.feature.length > 100 ? 'border-red-400' : 'border-gray-400'}`} style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
                     <TextInput
                       className="flex-1 text-gray-900"
-                      placeholder="Enter a clear, concise title"
+                      placeholder="Enter feature name"
                       placeholderTextColor="#9ca3af"
                       value={newRequest.feature}
                       onChangeText={(text) => setNewRequest({...newRequest, feature: text})}
@@ -623,7 +630,7 @@ export default function FeatureRequestScreen() {
                     />
                   </View>
                   {newRequest.feature.length > 100 && (
-                    <Text className="text-red-500 text-xs mt-1">Feature title is too long</Text>
+                    <Text className="text-red-500 text-xs mt-1">Feature name is too long</Text>
                   )}
                 </View>
 
@@ -992,24 +999,6 @@ const styles = StyleSheet.create({
   timestamp: {
     fontSize: 12,
     color: '#9ca3af',
-    fontFamily: 'Inter-Regular',
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyStateTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 8,
-    fontFamily: 'Inter-SemiBold',
-  },
-  emptyStateText: {
-    fontSize: 14,
-    color: '#6b7280',
-    textAlign: 'center',
     fontFamily: 'Inter-Regular',
   },
 });

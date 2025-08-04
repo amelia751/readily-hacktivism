@@ -6,6 +6,7 @@ import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { useQuery } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
+import LottieView from 'lottie-react-native';
 import { Search, Trash2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Image, LayoutChangeEvent, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -681,8 +682,14 @@ export default function ChatListScreen() {
                 ))
               ) : (
                 <View className="flex-1 justify-center items-center py-20">
-                  <Text className="text-lg font-semibold text-slate-700 mb-2">No conversations yet</Text>
-                  <Text className="text-sm text-slate-400 text-center px-10">
+                  <LottieView
+                    source={require('@/assets/lottie/inbox.json')}
+                    autoPlay
+                    loop
+                    style={{ width: 200, height: 200 }}
+                  />
+                  <Text className="text-xl font-bold text-gray-900 mb-2 text-center">No conversations yet</Text>
+                  <Text className="text-gray-600 text-base text-center max-w-xs">
                     Add friends to start chatting with them
                   </Text>
                 </View>
@@ -704,7 +711,13 @@ export default function ChatListScreen() {
               />
             ) : (
               <View className="flex-1 justify-center items-center mb-20">
-                <Text className="font-bold text-xl text-gray-900 mb-2 text-center">
+                <LottieView
+                  source={require('@/assets/lottie/inbox.json')}
+                  autoPlay
+                  loop
+                  style={{ width: 200, height: 200 }}
+                />
+                <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
                   No saved phrases yet
                 </Text>
                 <Text className="text-gray-600 text-base text-center max-w-xs">
