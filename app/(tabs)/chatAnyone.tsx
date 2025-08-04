@@ -251,13 +251,14 @@ export default function ChatListScreen() {
     try {
       const phrases: SavedPhrase[] = [];
       
-      // Query saved chat messages
+      // Query saved chat messages (only for current user)
       if (APPWRITE_CHAT_DATABASE_ID && APPWRITE_MESSAGE_COLLECTION_ID) {
         const chatResponse = await databases.listDocuments(
           APPWRITE_CHAT_DATABASE_ID,
           APPWRITE_MESSAGE_COLLECTION_ID,
           [
             Query.equal('saved', true),
+            Query.equal('sender', currentUserId), // Only get messages sent by current user
             Query.orderDesc('$createdAt'),
             Query.limit(100)
           ]

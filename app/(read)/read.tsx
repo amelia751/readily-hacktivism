@@ -1,4 +1,5 @@
 import { CourseToggle } from '@/components/courseToggle';
+import SecondaryHeader from '@/components/secondaryHeader';
 import SuggestBookModal from '@/components/suggestBook';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { databases, storage } from '@/lib/appwrite';
@@ -915,6 +916,10 @@ export default function ReadScreen() {
     });
   };
 
+  const handleBackPress = () => {
+    router.push('/(tabs)/');
+  };
+
   // Helper function to parse genre string into array
   const parseGenres = (genreString: string): string[] => {
     if (!genreString) return [];
@@ -1429,20 +1434,13 @@ export default function ReadScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-white" edges={['bottom']}>
+      <SecondaryHeader
+        icon={require('../../assets/features/smart-read.png')}
+        label="Smart Read"
+        onBackPress={handleBackPress}
+      />
       <GestureHandlerRootView style={{ flex: 1 }}>
-        {/* Header - matching Chat With Anyone style */}
-        <View className="pt-4 pb-3 bg-white border-b border-gray-200">
-          <View className="flex-row items-center justify-between px-4 mb-2">
-            <View className="flex-1">
-              <Text className="text-[18px] font-semibold text-[#393B3C]">Read</Text>
-              <Text className="text-sm text-gray-500 mt-1">Choose your reading material</Text>
-            </View>
-            <View className={Platform.OS === 'android' ? "mr-3" : "mr-1"}>
-              <CourseToggle />
-            </View>
-          </View>
-          </View>
 
         {/* Tab Navigation with miniStories pattern */}
         <View className="flex-row border-b border-gray-200 relative">

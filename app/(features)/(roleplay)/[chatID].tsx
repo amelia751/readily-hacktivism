@@ -22,7 +22,7 @@ const APPWRITE_RESOURCE_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_RESOURCE_
 const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID;
-const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = '685c72430037f398c21c';
+const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_SCENARIO_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 
 const GEMINI_FUNCTION_URL = 'https://readily-geminiai.deno.dev';
@@ -382,19 +382,15 @@ export default function RolePlayChat() {
   // Watch for language changes and reload messages
   useEffect(() => {
     if (current_learn && chatID && messagesLoaded) {
-      // Always reload messages when language changes to ensure proper translation context
-      if (typeof chatID === 'string') {
-        loadMessages(chatID, current_learn);
-      }
-    }
-  }, [current_learn, chatID, messagesLoaded]);
-
-  // Monitor current_learn changes for background translation when already in chatID room
-  useEffect(() => {
-    if (current_learn && messages.length > 0 && messagesLoaded && scenario) {
+      // Check for failed translations before processing
+      checkAndRetryFailedTranslations(current_learn);
+      
       // Find messages that need translation (have 'Translating...' as translation)
       const messagesToTranslate = messages.filter(msg => {
-        return msg.translation === 'Translating...' || !msg.translation;
+        return msg.translation === 'Translating...' || 
+               msg.translation === 'Translation failed' ||
+               msg.translation === 'Translation unavailable' ||
+               !msg.translation;
       });
 
       if (messagesToTranslate.length > 0) {
@@ -418,6 +414,62 @@ export default function RolePlayChat() {
       }
     }
   }, [current_learn, messages.length, messagesLoaded, scenario]);
+
+  // New function to check and retry failed translations
+  const checkAndRetryFailedTranslations = async (language: string) => {
+    if (!APPWRITE_RESOURCE_DATABASE_ID || !APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID || !currentUserId) return;
+    
+    try {
+      // Import the retry utilities
+      const { detectFailedTranslations, retryFailedTranslations } = await import('@/utils/batchTranslation');
+      
+      // Get all messages from database for failure detection
+      const allMessagesResponse = await databases.listDocuments(
+        APPWRITE_RESOURCE_DATABASE_ID,
+        APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
+        [
+          Query.equal('scenarioID', chatID as string),
+          Query.equal('userID', currentUserId),
+          Query.orderAsc('$createdAt')
+        ]
+      );
+
+      const failedMessageIds = detectFailedTranslations(allMessagesResponse.documents, language);
+      
+      if (failedMessageIds.length > 0) {
+        console.log(`🔄 [ROLEPLAY RETRY] Found ${failedMessageIds.length} failed translations for ${language}`);
+        
+        const retryResults = await retryFailedTranslations(
+          failedMessageIds,
+          allMessagesResponse.documents,
+          language,
+          APPWRITE_RESOURCE_DATABASE_ID,
+          APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID
+        );
+
+        if (retryResults.length > 0) {
+          console.log(`✅ [ROLEPLAY RETRY] Successfully retried ${retryResults.length} translations`);
+          
+          // Update local state with successful retries
+          setMessages(prev => prev.map(msg => {
+            const retryResult = retryResults.find(r => r.messageId === msg.id);
+            if (retryResult) {
+              return {
+                ...msg,
+                translation: retryResult.translation,
+                tokens: retryResult.allTokens,
+                clickableTokens: retryResult.clickableTokens,
+                staticTokens: retryResult.staticTokens
+              };
+            }
+            return msg;
+          }));
+        }
+      }
+    } catch (error) {
+      console.error('❌ [ROLEPLAY RETRY] Failed to retry failed translations:', error);
+    }
+  };
 
   // Only start conversation if we have a scenario, messages are loaded, no messages exist, and we haven't started yet
   useEffect(() => {
@@ -1897,70 +1949,143 @@ Your response:`;
       const translationResults = await batchTranslateMessages(translationRequests);
       console.log(`✅ [BATCH ROLEPLAY] Got translation results:`, translationResults.length);
       
-      // Step 2: Generate audio for translations
-      const audioRequests = translationResults.map((result, idx) => {
-        const doc = messagesToTranslate[idx].doc;
-        const isUserMessage = doc.sender_role === 'user';
-        const voiceName = isUserMessage ? scenario.your_voice : scenario.bot_voice;
+      // Filter successful translations
+      const successfulTranslations = translationResults.filter(result => 
+        result.translation !== 'Translation failed' && 
+        result.translation !== 'Translation unavailable'
+      );
 
-        return {
-          messageId: result.messageId,
-          text: result.translation,
-          language,
-          voiceName,
-          bucketId: APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID!
-        };
-      });
+      if (successfulTranslations.length > 0) {
+        // Step 2: Generate audio for successful translations only
+        const audioRequests = successfulTranslations.map((result, idx) => {
+          const originalDoc = messagesToTranslate.find(item => item.doc.$id === result.messageId)?.doc;
+          const isUserMessage = originalDoc?.sender_role === 'user';
+          const voiceName = isUserMessage ? scenario.your_voice : scenario.bot_voice;
 
-      const audioResults = await batchGenerateAudio(audioRequests);
-      console.log(`✅ [BATCH ROLEPLAY] Generated audio for ${audioResults.length} messages`);
-      
-      // Step 3: Update UI immediately with translations and audio (don't wait for database)
-      setMessages(prev => prev.map(msg => {
-        const translationResult = translationResults.find(r => r.messageId === msg.id);
-        const audioResult = audioResults.find(r => r.messageId === msg.id);
-        
-        if (translationResult) {
-          const audioArray = audioResult?.audioID ? [`${language}:${audioResult.audioID}`] : [];
           return {
-            ...msg,
-            translation: translationResult.translation,
-            tokens: translationResult.allTokens,
-            clickableTokens: translationResult.clickableTokens,
-            staticTokens: translationResult.staticTokens,
-            audioID: audioArray.length > 0 ? audioArray : msg.audioID
+            messageId: result.messageId,
+            text: result.translation,
+            language,
+            voiceName,
+            bucketId: APPWRITE_ROLEPLAY_AUDIO_BUCKET_ID!
           };
-        }
-        return msg;
-      }));
-      
-      console.log(`✅ [BATCH ROLEPLAY] Updated UI with translations and audio`);
-      
-      // Step 4: Update database in background
-      const dbUpdates = messagesToTranslate.map((item, idx) => {
-        const translationResult = translationResults[idx];
-        const audioResult = audioResults[idx];
+        });
 
-        return {
-          messageId: item.doc.$id,
-          databaseId: APPWRITE_RESOURCE_DATABASE_ID!,
-          collectionId: APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
-          existingTranslations: item.existingTranslations,
-          existingAllTokens: item.existingAllTokens,
-          existingClickableTokens: item.existingClickableTokens,
-          existingStaticTokens: item.existingStaticTokens,
-          existingAudioIDs: item.existingAudioIDs,
-          language,
-          translation: translationResult.translation,
-          allTokens: translationResult.allTokens,
-          clickableTokens: translationResult.clickableTokens,
-          staticTokens: translationResult.staticTokens,
-          audioID: audioResult.audioID
-        };
-      });
+        const audioResults = await batchGenerateAudio(audioRequests);
+        console.log(`✅ [BATCH ROLEPLAY] Generated audio for ${audioResults.length} messages`);
+        
+        // Step 3: Update UI immediately with successful translations and audio
+        setMessages(prev => prev.map(msg => {
+          const translationResult = successfulTranslations.find(r => r.messageId === msg.id);
+          if (translationResult) {
+            const audioResult = audioResults.find(r => r.messageId === msg.id);
+            const audioArray = audioResult?.audioID ? [`${language}:${audioResult.audioID}`] : [];
+            return {
+              ...msg,
+              translation: translationResult.translation,
+              tokens: translationResult.allTokens,
+              clickableTokens: translationResult.clickableTokens,
+              staticTokens: translationResult.staticTokens,
+              audioID: audioArray.length > 0 ? audioArray : msg.audioID
+            };
+          }
+          
+          // Mark failed translations for retry
+          const failedResult = translationResults.find(r => r.messageId === msg.id && 
+            (r.translation === 'Translation failed' || r.translation === 'Translation unavailable'));
+          if (failedResult) {
+            return {
+              ...msg,
+              translation: 'Translation needs retry'
+            };
+          }
+          
+          return msg;
+        }));
+        
+        console.log(`✅ [BATCH ROLEPLAY] Updated UI with ${successfulTranslations.length} successful translations and audio`);
+        
+        // Step 4: Update database with successful translations only
+        const dbUpdates = messagesToTranslate
+          .filter(item => successfulTranslations.some(result => result.messageId === item.doc.$id))
+          .map(item => {
+            const translationResult = successfulTranslations.find(result => result.messageId === item.doc.$id)!;
+            const audioResult = audioResults.find(r => r.messageId === item.doc.$id);
 
-      await batchUpdateChatMessages(dbUpdates);
-      console.log(`✅ [BATCH ROLEPLAY] Updated database successfully`);
+            return {
+              messageId: item.doc.$id,
+              databaseId: APPWRITE_RESOURCE_DATABASE_ID!,
+              collectionId: APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
+              existingTranslations: item.existingTranslations,
+              existingAllTokens: item.existingAllTokens,
+              existingClickableTokens: item.existingClickableTokens,
+              existingStaticTokens: item.existingStaticTokens,
+              existingAudioIDs: item.existingAudioIDs,
+              language,
+              translation: translationResult.translation,
+              allTokens: translationResult.allTokens,
+              clickableTokens: translationResult.clickableTokens,
+              staticTokens: translationResult.staticTokens,
+              audioID: audioResult?.audioID
+            };
+          });
+
+        await batchUpdateChatMessages(dbUpdates);
+        console.log(`✅ [BATCH ROLEPLAY] Updated database with ${successfulTranslations.length} successful translations`);
+      }
+
+      // Step 5: Schedule retry for failed translations
+      const failedTranslations = translationResults.filter(result => 
+        result.translation === 'Translation failed' || 
+        result.translation === 'Translation unavailable'
+      );
+
+      if (failedTranslations.length > 0) {
+        console.log(`⏰ [BATCH ROLEPLAY] Scheduling retry for ${failedTranslations.length} failed translations`);
+        
+        // Retry after a delay
+        setTimeout(async () => {
+          try {
+            const { retryFailedTranslations } = await import('@/utils/batchTranslation');
+            const failedMessageIds = failedTranslations.map(f => f.messageId);
+            const allMessagesResponse = await databases.listDocuments(
+              APPWRITE_RESOURCE_DATABASE_ID!,
+              APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!,
+              [
+                Query.equal('scenarioID', chatID as string),
+                Query.equal('userID', currentUserId!)
+              ]
+            );
+
+            const retryResults = await retryFailedTranslations(
+              failedMessageIds,
+              allMessagesResponse.documents,
+              language,
+              APPWRITE_RESOURCE_DATABASE_ID!,
+              APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID!
+            );
+
+            if (retryResults.length > 0) {
+              // Update UI with retry results
+              setMessages(prev => prev.map(msg => {
+                const retryResult = retryResults.find(r => r.messageId === msg.id);
+                if (retryResult) {
+                  return {
+                    ...msg,
+                    translation: retryResult.translation,
+                    tokens: retryResult.allTokens,
+                    clickableTokens: retryResult.clickableTokens,
+                    staticTokens: retryResult.staticTokens
+                  };
+                }
+                return msg;
+              }));
+            }
+          } catch (retryError) {
+            console.error('❌ [BATCH ROLEPLAY] Retry attempt failed:', retryError);
+          }
+        }, 5000); // Retry after 5 seconds
+      }
       
     } catch (error) {
       console.error('❌ [BATCH ROLEPLAY] Batch translation failed:', error);
@@ -1969,7 +2094,7 @@ Your response:`;
       const messageIds = messagesToTranslate.map(({ doc }) => doc.$id);
       setMessages(prev => prev.map(msg => 
         messageIds.includes(msg.id)
-          ? { ...msg, translation: 'Translation failed' } 
+          ? { ...msg, translation: 'Translation failed - will retry automatically' } 
           : msg
       ));
     } finally {

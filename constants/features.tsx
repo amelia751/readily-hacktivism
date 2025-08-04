@@ -7,6 +7,13 @@ export const MAIN_FEATURES = [
     color: '#FFBCC3',
   },
   {
+    key: 'smartRead',
+    name: 'Smart Read',
+    description: 'Explore books in any language. Tap to view definitions and add words to your learning deck.',
+    icon: require('../assets/features/smart-read.png'),
+    color: '#C7F2E8',
+  },
+  {
     key: 'roleplay',
     name: 'Roleplay',
     description: 'Act out real world scenarios to develop your conversational skills for specific situations.',
@@ -25,13 +32,13 @@ export const MAIN_FEATURES = [
     description: 'Review vocabulary and phrases using spaced repetition to improve retention.',
     icon: require('../assets/features/flashcards.png'),
   },
-  {
-    key: 'tutor',
-    name: 'AI Tutor',
-    description: 'Get personalized lessons and feedback from an AI tutor tailored to your learning pace.',
-    icon: require('../assets/features/tutor.png'),
-    color: '#B4E0FF',
-  },
+  // {
+  //   key: 'tutor',
+  //   name: 'AI Tutor',
+  //   description: 'Get personalized lessons and feedback from an AI tutor tailored to your learning pace.',
+  //   icon: require('../assets/features/tutor.png'),
+  //   color: '#B4E0FF',
+  // },
   {
     key: 'drills',
     name: 'Practice Drills',
@@ -40,13 +47,13 @@ export const MAIN_FEATURES = [
   },
   {
     key: 'chat',
-    name: 'AI Chat',
-    description: 'Practice conversations with AI characters in a natural, interactive environment.',
+    name: 'Chat',
+    description: 'Talk to anyone — we’ll translate your chats into your target language in real time.',
     icon: require('../assets/features/chat.png'),
   },
   {
     key: 'ocr',
-    name: 'Scan & Translate',
+    name: 'OCR',
     description: 'Point your camera at text to instantly translate and learn from real-world content.',
     icon: require('../assets/features/scan.png'),
   },

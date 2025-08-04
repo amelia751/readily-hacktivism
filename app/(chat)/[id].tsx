@@ -7,7 +7,7 @@ import { fetchCourse, useCourse } from '@/lib/queries';
 import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { ArrowLeft, Send } from 'lucide-react-native';
+import { ArrowLeft, Lightbulb, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -265,9 +265,15 @@ export default function ChatScreen() {
   const INITIAL_MESSAGE_LOAD = 25;
   const MESSAGE_BATCH_SIZE = 20;
   
+  // Add suggestion system like roleplay
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  
   // Add reactive course data
   const { data: course = {} } = useCourse();
   const courseLearnLanguage = course.current_learn || '';
+  const courseInstructLanguage = course.current_instruct || 'en';
 
   // Real-time subscriptions cleanup refs
   const messageSubscriptionRef = useRef<(() => void) | null>(null);
@@ -295,10 +301,69 @@ export default function ChatScreen() {
     if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
       console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
       setCurrentLearnLanguage(courseLearnLanguage);
+      
+      // Check for failed translations before reloading
+      if (messages.length > 0) {
+        checkAndRetryFailedTranslations(courseLearnLanguage);
+      }
+      
       // Reload all chat data with new language
       loadChatData();
     }
   }, [courseLearnLanguage, currentUserId, id, currentLearnLanguage]);
+
+  // New function to check and retry failed translations
+  const checkAndRetryFailedTranslations = async (language: string) => {
+    try {
+      // Import the retry utilities
+      const { detectFailedTranslations, retryFailedTranslations } = await import('@/utils/batchTranslation');
+      
+      // Get all messages from database for failure detection
+      const allMessagesResponse = await databases.listDocuments(
+        APPWRITE_CHAT_DATABASE_ID,
+        APPWRITE_MESSAGE_COLLECTION_ID,
+        [
+          Query.equal('room', id as string),
+          Query.orderAsc('$createdAt')
+        ]
+      );
+
+      const failedMessageIds = detectFailedTranslations(allMessagesResponse.documents, language);
+      
+      if (failedMessageIds.length > 0) {
+        console.log(`🔄 [CHAT RETRY] Found ${failedMessageIds.length} failed translations for ${language}`);
+        
+        const retryResults = await retryFailedTranslations(
+          failedMessageIds,
+          allMessagesResponse.documents,
+          language,
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_MESSAGE_COLLECTION_ID
+        );
+
+        if (retryResults.length > 0) {
+          console.log(`✅ [CHAT RETRY] Successfully retried ${retryResults.length} translations`);
+          
+          // Update local state with successful retries
+          setMessages(prev => prev.map(msg => {
+            const retryResult = retryResults.find(r => r.messageId === msg.id);
+            if (retryResult) {
+              return {
+                ...msg,
+                translation: retryResult.translation,
+                tokens: retryResult.allTokens,
+                clickableTokens: retryResult.clickableTokens,
+                staticTokens: retryResult.staticTokens
+              };
+            }
+            return msg;
+          }));
+        }
+      }
+    } catch (error) {
+      console.error('❌ [CHAT RETRY] Failed to retry failed translations:', error);
+    }
+  };
 
   // Mark messages as read when chat is viewed
   useEffect(() => {
@@ -1214,41 +1279,112 @@ export default function ChatScreen() {
       setMessages(prev => prev.map(msg => {
         const result = translationResults.find(r => r.messageId === msg.id);
         if (result) {
-          return {
-            ...msg,
-            translation: result.translation,
-            tokens: result.allTokens,
-            clickableTokens: result.clickableTokens,
-            staticTokens: result.staticTokens
-          };
+          // Only update if translation was successful (not "Translation failed")
+          if (result.translation !== 'Translation failed' && result.translation !== 'Translation unavailable') {
+            return {
+              ...msg,
+              translation: result.translation,
+              tokens: result.allTokens,
+              clickableTokens: result.clickableTokens,
+              staticTokens: result.staticTokens
+            };
+          } else {
+            // Mark as needing retry
+            return {
+              ...msg,
+              translation: 'Translation needs retry'
+            };
+          }
         }
         return msg;
       }));
       
       console.log(`✅ [BATCH CHAT] Updated UI with translations`);
       
-      // Step 3: Update database in background
+      // Step 3: Only update database with successful translations
       const { batchUpdateChatMessages } = await import('@/utils/batchTranslation');
-      const dbUpdates = messagesToTranslate.map((item, idx) => {
-        const result = translationResults[idx];
-        return {
-          messageId: item.doc.$id,
-          databaseId: APPWRITE_CHAT_DATABASE_ID,
-          collectionId: APPWRITE_MESSAGE_COLLECTION_ID,
-          existingTranslations: item.existingTranslations,
-          existingAllTokens: item.existingAllTokens,
-          existingClickableTokens: item.existingClickableTokens,
-          existingStaticTokens: item.existingStaticTokens,
-          language,
-          translation: result.translation,
-          allTokens: result.allTokens,
-          clickableTokens: result.clickableTokens,
-          staticTokens: result.staticTokens
-        };
-      });
-      
-      await batchUpdateChatMessages(dbUpdates);
-      console.log(`✅ [BATCH CHAT] Updated database successfully`);
+      const successfulTranslations = translationResults.filter(result => 
+        result.translation !== 'Translation failed' && 
+        result.translation !== 'Translation unavailable'
+      );
+
+      if (successfulTranslations.length > 0) {
+        const dbUpdates = messagesToTranslate
+          .filter((item, idx) => {
+            const result = translationResults[idx];
+            return result.translation !== 'Translation failed' && result.translation !== 'Translation unavailable';
+          })
+          .map((item, idx) => {
+            const result = successfulTranslations[idx];
+            return {
+              messageId: item.doc.$id,
+              databaseId: APPWRITE_CHAT_DATABASE_ID,
+              collectionId: APPWRITE_MESSAGE_COLLECTION_ID,
+              existingTranslations: item.existingTranslations,
+              existingAllTokens: item.existingAllTokens,
+              existingClickableTokens: item.existingClickableTokens,
+              existingStaticTokens: item.existingStaticTokens,
+              language,
+              translation: result.translation,
+              allTokens: result.allTokens,
+              clickableTokens: result.clickableTokens,
+              staticTokens: result.staticTokens
+            };
+          });
+        
+        await batchUpdateChatMessages(dbUpdates);
+        console.log(`✅ [BATCH CHAT] Updated database with ${successfulTranslations.length} successful translations`);
+      }
+
+      // Step 4: Schedule retry for failed translations
+      const failedTranslations = translationResults.filter(result => 
+        result.translation === 'Translation failed' || 
+        result.translation === 'Translation unavailable'
+      );
+
+      if (failedTranslations.length > 0) {
+        console.log(`⏰ [BATCH CHAT] Scheduling retry for ${failedTranslations.length} failed translations`);
+        
+        // Retry after a delay
+        setTimeout(async () => {
+          try {
+            const { retryFailedTranslations } = await import('@/utils/batchTranslation');
+            const failedMessageIds = failedTranslations.map(f => f.messageId);
+            const allMessagesResponse = await databases.listDocuments(
+              APPWRITE_CHAT_DATABASE_ID,
+              APPWRITE_MESSAGE_COLLECTION_ID,
+              [Query.equal('room', id as string)]
+            );
+
+            const retryResults = await retryFailedTranslations(
+              failedMessageIds,
+              allMessagesResponse.documents,
+              language,
+              APPWRITE_CHAT_DATABASE_ID,
+              APPWRITE_MESSAGE_COLLECTION_ID
+            );
+
+            if (retryResults.length > 0) {
+              // Update UI with retry results
+              setMessages(prev => prev.map(msg => {
+                const retryResult = retryResults.find(r => r.messageId === msg.id);
+                if (retryResult) {
+                  return {
+                    ...msg,
+                    translation: retryResult.translation,
+                    tokens: retryResult.allTokens,
+                    clickableTokens: retryResult.clickableTokens,
+                    staticTokens: retryResult.staticTokens
+                  };
+                }
+                return msg;
+              }));
+            }
+          } catch (retryError) {
+            console.error('❌ [BATCH CHAT] Retry attempt failed:', retryError);
+          }
+        }, 5000); // Retry after 5 seconds
+      }
       
     } catch (error) {
       console.error('❌ [BATCH CHAT] Batch translation failed:', error);
@@ -1257,7 +1393,7 @@ export default function ChatScreen() {
       const messageIds = messagesToTranslate.map(({ doc }) => doc.$id);
       setMessages(prev => prev.map(msg => 
         messageIds.includes(msg.id)
-          ? { ...msg, translation: 'Translation failed' } 
+          ? { ...msg, translation: 'Translation failed - tap to retry' } 
           : msg
       ));
     } finally {
@@ -1398,6 +1534,132 @@ export default function ChatScreen() {
     }
   };
 
+  // Generate conversation suggestions
+  const generateSuggestions = async () => {
+    if (!friend || messages.length === 0) return;
+    
+    setLoadingSuggestions(true);
+    
+    try {
+      // Get the last few messages for context
+      const recentMessages = messages.slice(-5).map(msg => 
+        `${msg.sender === 'me' ? 'You' : friend.name}: ${msg.text}`
+      ).join('\n');
+      
+      const prompt = `You are a multilingual language learning assistant helping a user practice ${currentLearnLanguage} in a friendly chat conversation.
+
+CRITICAL LANGUAGE INSTRUCTION: You MUST generate ALL suggestions in EXACTLY ${currentLearnLanguage} language. Do NOT use any other language under any circumstances.
+
+IMPORTANT LANGUAGE MAPPING - Generate suggestions ONLY in the specified target language:
+- ar = Arabic language ONLY
+- bn = Bengali language ONLY  
+- zh-CN = Chinese (Simplified) language ONLY
+- nl = Dutch language ONLY
+- en = English language ONLY
+- fr = French language ONLY
+- de = German language ONLY
+- gu = Gujarati language ONLY
+- hi = Hindi language ONLY
+- id = Indonesian language ONLY
+- it = Italian language ONLY
+- ja = Japanese language ONLY
+- kn = Kannada language ONLY
+- ko = Korean language ONLY
+- ml = Malayalam language ONLY
+- mr = Marathi language ONLY
+- pl = Polish language ONLY
+- pt = Portuguese language ONLY
+- ru = Russian language ONLY
+- es = Spanish language ONLY
+- sw = Swahili language ONLY
+- ta = Tamil language ONLY
+- te = Telugu language ONLY
+- th = Thai language ONLY
+- tr = Turkish language ONLY
+- uk = Ukrainian language ONLY
+- ur = Urdu language ONLY
+- vi = Vietnamese language ONLY
+
+TARGET LANGUAGE ENFORCEMENT FOR ${currentLearnLanguage}:
+- ALL suggestions must be in ${currentLearnLanguage} ONLY
+- If ${currentLearnLanguage} is "zh-CN" or contains "Chinese", ALL suggestions must be in Chinese
+- If ${currentLearnLanguage} is "en" or contains "English", ALL suggestions must be in English  
+- If ${currentLearnLanguage} is "es" or contains "Spanish", ALL suggestions must be in Spanish
+- If ${currentLearnLanguage} is "fr" or contains "French", ALL suggestions must be in French
+- If ${currentLearnLanguage} is "ja" or contains "Japanese", ALL suggestions must be in Japanese
+- If ${currentLearnLanguage} is "ko" or contains "Korean", ALL suggestions must be in Korean
+- NEVER mix languages in your response
+
+CONTEXT:
+- You're chatting with: "${friend.name}"
+- Learning language: ${currentLearnLanguage}
+- This is a friendly language exchange conversation
+
+RECENT CONVERSATION:
+${recentMessages}
+
+TASK: Generate exactly 3 short, natural reply suggestions for the user to respond to their friend's last message. Each suggestion MUST:
+- Be written in ${currentLearnLanguage} language ONLY
+- Be contextually appropriate to the conversation
+- Be 5-15 words long
+- Sound natural and conversational for friends chatting
+- Advance the conversation naturally
+- NOT contain any words from other languages
+
+CRITICAL FORMATTING: Your response must be EXACTLY in this format (no numbering, no extra text, no explanations, no other languages):
+[suggestion 1 in ${currentLearnLanguage}]###[suggestion 2 in ${currentLearnLanguage}]###[suggestion 3 in ${currentLearnLanguage}]
+
+REMINDER: ALL suggestions must be in ${currentLearnLanguage} language ONLY. Do not use English, Chinese, or any other language if the target is different.
+
+Your response:`;
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const response = await withRetry(async () => {
+          const result = await fetchWithJwt(GEMINI_FUNCTION_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+          });
+
+          if (!result.ok) {
+            throw new Error(`Suggestion generation failed: ${result.status}`);
+          }
+
+          return await result.json();
+        }, retryConfig.ai);
+
+        const aiResponse = response.reply || response.answer || response.choices?.[0]?.message?.content || '';
+        const cleanResponse = stripCodeFences(aiResponse.trim());
+        
+        // Validate format: should contain exactly 2 ### separators (3 suggestions)
+        const parts = cleanResponse.split('###');
+        if (parts.length === 3 && parts.every(part => part.trim().length > 0 && part.trim().length <= 100)) {
+          const validSuggestions = parts.map(part => part.trim());
+          setSuggestions(validSuggestions);
+          setShowSuggestions(true);
+          console.log(`✅ [CHAT SUGGESTIONS] Generated valid suggestions in ${currentLearnLanguage}:`, validSuggestions);
+          return;
+        } else {
+          console.warn(`⚠️ [CHAT SUGGESTIONS] Invalid format: expected 3 parts, got ${parts.length}, retrying...`);
+        }
+        
+        if (attempt === 3) {
+          throw new Error('Failed to generate properly formatted suggestions in correct language after 3 attempts');
+        }
+      }
+    } catch (error) {
+      console.error('❌ [CHAT SUGGESTIONS] Failed to generate suggestions:', error);
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
+
+  const selectSuggestion = (suggestion: string) => {
+    setMessage(suggestion);
+    setShowSuggestions(false);
+    setSuggestions([]);
+  };
+
   if (loading) {
     return <ChatLoadingSkeleton />;
   }
@@ -1508,11 +1770,44 @@ export default function ChatScreen() {
       {/* Input */}
         <View className="px-4 py-3 bg-white border-t border-gray-200" 
               style={{ paddingBottom: Platform.OS === 'android' ? 12 : 12 }}>
+          
+          {/* Suggestions */}
+          {showSuggestions && suggestions.length > 0 && (
+            <View className="mb-3">
+              {suggestions.map((suggestion, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => selectSuggestion(suggestion)}
+                  className="mb-2 active:opacity-80"
+                >
+                  <View className="flex-row justify-end">
+                    <View className="bg-indigo-500 rounded-lg px-4 py-3 max-w-[85%] shadow-sm">
+                      <Text className="text-white text-sm font-['Inter-Regular']">{suggestion}</Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                onPress={() => setShowSuggestions(false)}
+                className="mt-1"
+              >
+                <Text className="text-gray-400 text-xs text-center">Dismiss</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          
           <View className="flex-row items-start">
             <View className="flex-1 mr-2">
         <TextInput
           value={message}
-          onChangeText={handleMessageChange}
+          onChangeText={(text) => {
+            setMessage(text);
+            // Hide suggestions when user starts typing their own message
+            if (showSuggestions && text.length > 0) {
+              setShowSuggestions(false);
+              setSuggestions([]);
+            }
+          }}
           placeholder="Type a message..."
           placeholderTextColor="#9ca3af"
                 className="bg-gray-100 rounded-lg px-4 py-3 text-gray-900 font-['Inter-Regular'] min-h-[44px]"
@@ -1542,6 +1837,21 @@ export default function ChatScreen() {
                 )}
               </View>
             </View>
+        <TouchableOpacity
+          onPress={generateSuggestions}
+          className="bg-yellow-400 p-3 rounded-full mr-2"
+          style={{ 
+            opacity: (!loadingSuggestions && messages.length > 0 && !sending) ? 1 : 0.5,
+            marginTop: 0
+          }}
+          disabled={loadingSuggestions || messages.length === 0 || sending}
+        >
+          {loadingSuggestions ? (
+            <ActivityIndicator size={20} color="white" />
+          ) : (
+            <Lightbulb size={20} color="white" strokeWidth={2} />
+          )}
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={sendMessage}
               className="bg-indigo-600 p-3 rounded-full"

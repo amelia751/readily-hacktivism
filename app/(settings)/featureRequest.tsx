@@ -1,7 +1,9 @@
+import SecondaryHeader from '@/components/secondaryHeader';
 import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 interface FeatureRequest {
   id: string;
@@ -97,6 +99,7 @@ const initialFeatureRequests: FeatureRequest[] = [
 ];
 
 export default function FeatureRequestScreen() {
+  const router = useRouter();
   const [featureRequests, setFeatureRequests] = useState<FeatureRequest[]>(initialFeatureRequests);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [newRequest, setNewRequest] = useState({
@@ -150,6 +153,10 @@ export default function FeatureRequestScreen() {
     });
     setShowNewRequestModal(false);
     Alert.alert('Success', 'Your feature request has been submitted!');
+  };
+
+  const handleBackPress = () => {
+    router.back();
   };
 
   const getStatusColor = (status: FeatureRequest['status']) => {
@@ -221,17 +228,12 @@ export default function FeatureRequestScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Feature Requests</Text>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={() => setShowNewRequestModal(true)}
-        >
-          <Plus size={24} color="white" strokeWidth={2} />
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <SecondaryHeader
+        icon={require('../../assets/features/smart-read.png')}
+        label="Feature Requests"
+        onBackPress={handleBackPress}
+      />
 
       {/* Search and Filter */}
       <View style={styles.searchContainer}>
@@ -247,6 +249,12 @@ export default function FeatureRequestScreen() {
           onPress={() => setShowFilters(!showFilters)}
         >
           <Filter size={20} color="#6b7280" strokeWidth={2} />
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.addButton}
+          onPress={() => setShowNewRequestModal(true)}
+        >
+          <Plus size={20} color="white" strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
@@ -485,27 +493,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f9fafb',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-    fontFamily: 'Inter-Bold',
-  },
   addButton: {
     backgroundColor: '#4f46e5',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#4f46e5',

@@ -459,3 +459,107 @@ export async function batchProcessRoleplayTranslations(
   await batchUpdateChatMessages(dbUpdates);
   console.log(`✅ [BATCH] Completed batch database updates for ${dbUpdates.length} messages`);
 } 
+
+// Detection function for failed translations
+export function detectFailedTranslations(messages: any[], language: string): string[] {
+  const failedMessageIds: string[] = [];
+  
+  for (const message of messages) {
+    const findByLanguage = (array: string[], language: string) => {
+      if (!Array.isArray(array)) return null;
+      const item = array.find(item => item.startsWith(`${language}:`));
+      return item ? item.substring(language.length + 1) : null;
+    };
+
+    const existingTranslations = Array.isArray(message.translations) ? message.translations : [];
+    const translation = findByLanguage(existingTranslations, language);
+    
+    // Detect various failure states
+    if (!translation || 
+        translation === 'Translation failed' || 
+        translation === 'Translation unavailable' ||
+        translation === 'Translating...') {
+      failedMessageIds.push(message.$id || message.id);
+    }
+  }
+  
+  return failedMessageIds;
+}
+
+// Retry translation for failed messages
+export async function retryFailedTranslations(
+  failedMessageIds: string[], 
+  messages: any[], 
+  language: string,
+  databaseId: string,
+  collectionId: string
+): Promise<TranslationResult[]> {
+  const messagesToRetry = messages.filter(msg => 
+    failedMessageIds.includes(msg.$id || msg.id)
+  );
+
+  if (messagesToRetry.length === 0) {
+    return [];
+  }
+
+  console.log(`🔄 [RETRY TRANSLATION] Retrying ${messagesToRetry.length} failed translations for ${language}`);
+
+  // Prepare retry requests
+  const retryRequests = messagesToRetry.map(msg => ({
+    messageId: msg.$id || msg.id,
+    text: msg.message,
+    fromLanguage: 'auto',
+    toLanguage: language
+  }));
+
+  try {
+    // Attempt translation again
+    const retryResults = await batchTranslateMessages(retryRequests);
+    
+    // Filter out any that still failed
+    const successfulRetries = retryResults.filter(result => 
+      result.translation !== 'Translation failed' && 
+      result.translation !== 'Translation unavailable'
+    );
+
+    if (successfulRetries.length > 0) {
+      // Update database with successful retries
+      const dbUpdates = successfulRetries.map(result => {
+        const originalMessage = messagesToRetry.find(msg => (msg.$id || msg.id) === result.messageId);
+        const existingTranslations = Array.isArray(originalMessage.translations) ? originalMessage.translations : [];
+        const existingAllTokens = Array.isArray(originalMessage.all_tokens) ? originalMessage.all_tokens : [];
+        const existingClickableTokens = Array.isArray(originalMessage.clickable_tokens) ? originalMessage.clickable_tokens : [];
+        const existingStaticTokens = Array.isArray(originalMessage.static_tokens) ? originalMessage.static_tokens : [];
+
+        // Remove failed translation entries for this language
+        const filteredTranslations = existingTranslations.filter((t: string) => !t.startsWith(`${language}:`));
+        const filteredAllTokens = existingAllTokens.filter((t: string) => !t.startsWith(`${language}:`));
+        const filteredClickableTokens = existingClickableTokens.filter((t: string) => !t.startsWith(`${language}:`));
+        const filteredStaticTokens = existingStaticTokens.filter((t: string) => !t.startsWith(`${language}:`));
+
+        return {
+          messageId: result.messageId,
+          databaseId,
+          collectionId,
+          existingTranslations: filteredTranslations,
+          existingAllTokens: filteredAllTokens,
+          existingClickableTokens: filteredClickableTokens,
+          existingStaticTokens: filteredStaticTokens,
+          language,
+          translation: result.translation,
+          allTokens: result.allTokens,
+          clickableTokens: result.clickableTokens,
+          staticTokens: result.staticTokens
+        };
+      });
+
+      await batchUpdateChatMessages(dbUpdates);
+      console.log(`✅ [RETRY TRANSLATION] Successfully retried ${successfulRetries.length} translations`);
+    }
+
+    return successfulRetries;
+  } catch (error) {
+    console.error(`❌ [RETRY TRANSLATION] Failed to retry translations:`, error);
+    return [];
+  }
+} 

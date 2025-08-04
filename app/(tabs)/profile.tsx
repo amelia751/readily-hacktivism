@@ -479,20 +479,7 @@ export default function ProfileScreen() {
           
           <TouchableOpacity
             className="flex-row items-center justify-between py-4 border-b border-gray-100"
-            onPress={() => {
-              const subject = 'Feature Request - Readily App';
-              const body = `I would like to suggest a new feature for Readily:\n\n1. Feature Description:\n2. How would this help you?\n3. Additional details:\n\nThank you for considering my suggestion!`;
-              const mailtoUrl = `mailto:support@readily.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-              
-              Linking.openURL(mailtoUrl).catch(() => {
-                setAlertConfig({
-                  title: 'Feature Request',
-                  text: 'Please email us at support@readily.app with your feature suggestions.',
-                  type: 'info'
-                });
-                setShowAlert(true);
-              });
-            }}
+            onPress={() => router.push('/(settings)/featureRequest')}
           >
             <View className="flex-row items-center">
               <Ionicons name="bulb-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />

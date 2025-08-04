@@ -18,6 +18,11 @@ const TOOLS = [
    color: '#F9CEDF',
  },
  {
+   title: 'Smart Read',
+   icon: require('../../assets/features/smart-read.png'),
+   color: '#9EBDF6',
+ },
+ {
        title: 'Roleplay',
    icon: require('../../assets/features/roleplay.png'),
    color: '#FFF3B0',
@@ -85,13 +90,28 @@ export default function HomeScreen() {
 
      <PrimaryHeader />
      <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
-       {/* Daily Lesson Card */}
+       {/* Daily Lesson Card - Commented out */}
+       {/* 
        <View className="bg-indigo-600 px-5 pt-7 pb-8 mb-4">
          <Text className="text-white text-3xl font-bold mb-2">Daily Lesson</Text>
          <Text className="text-[#E6E0FB] text-base mb-1">No time? No problem.</Text>
          <Text className="text-[#E6E0FB] text-base mb-6">A mini lesson keeps your streak going.</Text>
          <TouchableOpacity className="bg-white rounded-full py-3 w-full items-center justify-center">
            <Text className="text-xl font-medium text-gray-800">Reveal It!</Text>
+         </TouchableOpacity>
+       </View>
+       */}
+
+       {/* Feature Request Card */}
+       <View className="bg-indigo-600 px-5 pt-7 pb-8 mb-4">
+         <Text className="text-white text-3xl font-bold mb-2">Shape Our Future</Text>
+         <Text className="text-[#E6E0FB] text-base mb-1">Your ideas drive our innovation.</Text>
+         <Text className="text-[#E6E0FB] text-base mb-6">Share your feature ideas and help us build the perfect learning experience!</Text>
+         <TouchableOpacity 
+           className="bg-white rounded-full py-3 w-full items-center justify-center"
+           onPress={() => router.push('/(settings)/featureRequest' as any)}
+         >
+           <Text className="text-xl font-medium text-gray-800">Share Ideas</Text>
          </TouchableOpacity>
        </View>
 
@@ -102,6 +122,7 @@ export default function HomeScreen() {
          {TOOLS.map((tool) => {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
+           else if (tool.title === 'Smart Read') route = '/(read)/read';
            else if (tool.title === 'AI Tutor') route = '/(features)/(aiTutor)/aiTutor';
            else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';

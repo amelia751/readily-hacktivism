@@ -20,7 +20,7 @@ import { Query } from 'react-native-appwrite';
 import { GestureHandlerRootView, PanGestureHandler, State } from 'react-native-gesture-handler';
 
 const APPWRITE_PUBLIC_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
-const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = '685c72430037f398c21c';
+const APPWRITE_SCENARIO_IMAGE_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_SCENARIO_IMAGE_BUCKET_ID;
 const APPWRITE_PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
 const APPWRITE_ROLEPLAY_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_COLLECTION_ID;
 const APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID;
@@ -646,13 +646,14 @@ const Roleplay = () => {
       const phrases: SavedPhrase[] = [];
       const phrasesToTranslate: any[] = []; // For background translation
       
-      // Fetch saved roleplay messages
+      // Fetch saved roleplay messages (only for current user)
       if (APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID) {
         const roleplayResponse = await databases.listDocuments(
           APPWRITE_RESOURCE_DATABASE_ID!,
           APPWRITE_ROLEPLAY_MESSAGE_COLLECTION_ID,
           [
             Query.equal('saved', true),
+            Query.equal('userID', userId), // Only get messages from current user
             Query.orderDesc('$createdAt'),
             Query.limit(100)
           ]
