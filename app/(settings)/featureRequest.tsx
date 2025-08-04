@@ -703,6 +703,18 @@ export default function FeatureRequestScreen() {
     }
   };
 
+  const getStatusLightColor = (status: FeatureRequest['status']) => {
+    switch (status) {
+      case 'pending': return '#f3f4f6';
+      case 'under-review': return '#fef3c7';
+      case 'planned': return '#dbeafe';
+      case 'in-progress': return '#ede9fe';
+      case 'completed': return '#d1fae5';
+      case 'declined': return '#fee2e2';
+      default: return '#f3f4f6';
+    }
+  };
+
   const getCategoryColor = (category: FeatureRequest['category']) => {
     switch (category) {
       case 'ui': return '#ec4899';
@@ -711,6 +723,17 @@ export default function FeatureRequestScreen() {
       case 'language': return '#10b981';
       case 'other': return '#6b7280';
       default: return '#6b7280';
+    }
+  };
+
+  const getCategoryLightColor = (category: FeatureRequest['category']) => {
+    switch (category) {
+      case 'ui': return '#fce7f3';
+      case 'content': return '#fef3c7';
+      case 'functionality': return '#dbeafe';
+      case 'language': return '#d1fae5';
+      case 'other': return '#f3f4f6';
+      default: return '#f3f4f6';
     }
   };
 
@@ -906,20 +929,26 @@ export default function FeatureRequestScreen() {
                   <Text className="text-sm font-semibold text-gray-700 mb-2">Status</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
                     <TouchableOpacity 
-                      className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeStatus === 'all' ? 'bg-purple-50 border-indigo-500' : 'bg-gray-100 border-gray-200'}`}
+                      className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeStatus === 'all' ? 'bg-gray-200 border-gray-400' : 'bg-gray-100 border-gray-200'}`}
                       onPress={() => setActiveStatus('all')}
                     >
-                      <Text className={`text-sm font-medium ${activeStatus === 'all' ? 'text-indigo-600' : 'text-gray-600'}`}>All</Text>
+                      <Text className={`text-sm font-medium ${activeStatus === 'all' ? 'text-gray-800' : 'text-gray-600'}`}>All</Text>
                     </TouchableOpacity>
                     {(['pending', 'planned', 'in-progress', 'completed'] as const).map(status => (
                       <TouchableOpacity 
                         key={status}
-                        className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeStatus === status ? 'bg-purple-50 border-indigo-500' : 'bg-gray-100 border-gray-200'}`}
-                        style={{ borderColor: activeStatus === status ? '#4f46e5' : getStatusColor(status) }}
+                        className="flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border"
+                        style={{ 
+                          backgroundColor: activeStatus === status ? getStatusLightColor(status) : '#f3f4f6',
+                          borderColor: activeStatus === status ? getStatusColor(status) : '#e5e7eb'
+                        }}
                         onPress={() => setActiveStatus(status)}
                       >
                         <View className="w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: getStatusColor(status) }} />
-                        <Text className={`text-sm font-medium ${activeStatus === status ? 'text-indigo-600' : 'text-gray-600'}`}>
+                        <Text 
+                          className="text-sm font-medium"
+                          style={{ color: activeStatus === status ? getStatusColor(status) : '#6b7280' }}
+                        >
                           {getStatusText(status)}
                         </Text>
                       </TouchableOpacity>
@@ -931,20 +960,26 @@ export default function FeatureRequestScreen() {
                   <Text className="text-sm font-semibold text-gray-700 mb-2">Category</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
                     <TouchableOpacity 
-                      className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeCategory === 'all' ? 'bg-purple-50 border-indigo-500' : 'bg-gray-100 border-gray-200'}`}
+                      className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeCategory === 'all' ? 'bg-gray-200 border-gray-400' : 'bg-gray-100 border-gray-200'}`}
                       onPress={() => setActiveCategory('all')}
                     >
-                      <Text className={`text-sm font-medium ${activeCategory === 'all' ? 'text-indigo-600' : 'text-gray-600'}`}>All</Text>
+                      <Text className={`text-sm font-medium ${activeCategory === 'all' ? 'text-gray-800' : 'text-gray-600'}`}>All</Text>
                     </TouchableOpacity>
                     {(['ui', 'content', 'functionality', 'language', 'other'] as const).map(category => (
                       <TouchableOpacity 
                         key={category}
-                        className={`flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border ${activeCategory === category ? 'bg-purple-50 border-indigo-500' : 'bg-gray-100 border-gray-200'}`}
-                        style={{ borderColor: activeCategory === category ? '#4f46e5' : getCategoryColor(category) }}
+                        className="flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border"
+                        style={{ 
+                          backgroundColor: activeCategory === category ? getCategoryLightColor(category) : '#f3f4f6',
+                          borderColor: activeCategory === category ? getCategoryColor(category) : '#e5e7eb'
+                        }}
                         onPress={() => setActiveCategory(category)}
                       >
                         <View className="w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: getCategoryColor(category) }} />
-                        <Text className={`text-sm font-medium ${activeCategory === category ? 'text-indigo-600' : 'text-gray-600'}`}>
+                        <Text 
+                          className="text-sm font-medium"
+                          style={{ color: activeCategory === category ? getCategoryColor(category) : '#6b7280' }}
+                        >
                           {category.charAt(0).toUpperCase() + category.slice(1)}
                         </Text>
                       </TouchableOpacity>
@@ -981,7 +1016,7 @@ export default function FeatureRequestScreen() {
 
         {/* Create Request Button for My Requests tab */}
         {activeTab === 'mine' && (
-          <View className="px-5 py-3 bg-white border-b border-gray-200">
+          <View className="px-5 py-3 bg-gray-50">
             <TouchableOpacity
               className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-3 self-start shadow-sm"
               onPress={() => setShowNewRequestModal(true)}

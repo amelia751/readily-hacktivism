@@ -16,31 +16,37 @@ const TOOLS = [
    title: 'Mini Stories',
    icon: require('../../assets/features/mini-stories.png'),
    color: '#F9CEDF',
+   beta: false,
  },
  {
    title: 'Smart Read',
    icon: require('../../assets/features/smart-read.png'),
    color: '#9EBDF6',
+   beta: false,
  },
  {
        title: 'Roleplay',
    icon: require('../../assets/features/roleplay.png'),
    color: '#FFF3B0',
+   beta: false,
  },
  {
   title: 'AI Tutor',
   icon: require('../../assets/features/tutor.png'),
   color: '#D6ECFF',
+  beta: true,
 },
  {
    title: 'Translate',
    icon: require('../../assets/features/translate.png'),
    color: '#D9CCFF',
+   beta: false,
  },
  {
     title: 'OCR Translator',
     icon: require('../../assets/features/scan.png'),
     color: '#CCF1F5',
+    beta: true,
   },
 ];
 
@@ -123,7 +129,7 @@ export default function HomeScreen() {
            let route = '';
            if (tool.title === 'Mini Stories') route = '/(features)/(miniStories)/miniStories';
            else if (tool.title === 'Smart Read') route = '/(read)/read';
-           else if (tool.title === 'AI Tutor') route = '/(features)/(aiTutor)/aiTutor';
+           else if (tool.title === 'AI Tutor') route = '/(features)/(aiTutor)/lesson1'; // Direct to lesson1 for beta
            else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
            else if (tool.title === 'OCR Translator') route = '/(features)/(ocr)/ocr';
@@ -134,6 +140,13 @@ export default function HomeScreen() {
                style={{ width: width * 0.42, height: 120 }}
                onPress={() => route && router.push(route as any)}
              >
+               {/* Beta Badge */}
+               {tool.beta && (
+                 <View className="absolute top-2 right-2 z-10 bg-indigo-600 px-2 py-1 rounded-lg">
+                   <Text className="text-xs font-semibold text-white">Beta</Text>
+                 </View>
+               )}
+               
                {/* Top Bar */}
                <View
                  className="absolute left-0 right-0 mt-3 mx-3 rounded-2xl"
