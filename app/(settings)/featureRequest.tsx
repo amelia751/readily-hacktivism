@@ -3,9 +3,9 @@ import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, Trash2, X } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, LayoutChangeEvent, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
@@ -38,11 +38,22 @@ export default function FeatureRequestScreen() {
     description: '',
     category: 'functionality' as const
   });
-  const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'recent' | 'my-votes' | 'my-requests'>('all');
+  const [activeTab, setActiveTab] = useState<'public' | 'mine'>('public');
   const [activeStatus, setActiveStatus] = useState<'all' | FeatureRequest['status']>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | FeatureRequest['category']>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'votes' | 'recent'>('votes');
   const [showFilters, setShowFilters] = useState(false);
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  const [newComment, setNewComment] = useState('');
+  const [commentingOn, setCommentingOn] = useState<string | null>(null);
+  
+  // Animation refs
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const [tabWidths, setTabWidths] = useState<{ [key: string]: number }>({});
+  const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
 
   useEffect(() => {
     loadFeatureRequests();
@@ -235,6 +246,146 @@ export default function FeatureRequestScreen() {
     router.back();
   };
 
+  const handleAddComment = async (requestId: string) => {
+    if (!newComment.trim()) return;
+
+    try {
+      const request = featureRequests.find(r => r.$id === requestId);
+      if (!request) return;
+
+      const updatedComments = [...request.comments, newComment.trim()];
+
+      // Update in database
+      await withRetry(async () => {
+        await databases.updateDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_FEATURE_REQUEST_COLLECTION_ID,
+          requestId,
+          {
+            comments: updatedComments
+          }
+        );
+      }, retryConfig.database);
+
+      // Update local state
+      setFeatureRequests(prev => prev.map(req => {
+        if (req.$id === requestId) {
+          return {
+            ...req,
+            comments: updatedComments
+          };
+        }
+        return req;
+      }));
+
+      setNewComment('');
+      setCommentingOn(null);
+    } catch (error) {
+      console.error('Failed to add comment:', error);
+      Alert.alert('Error', 'Failed to add comment. Please try again.');
+    }
+  };
+
+  const toggleComments = (requestId: string) => {
+    setExpandedComments(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(requestId)) {
+        newSet.delete(requestId);
+      } else {
+        newSet.add(requestId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleDeleteRequest = async (requestId: string) => {
+    Alert.alert(
+      'Delete Feature Request',
+      'Are you sure you want to delete this feature request? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Remove from local state immediately for better UX
+              setFeatureRequests(prev => prev.filter(req => req.$id !== requestId));
+
+              // Delete from database
+              await withRetry(async () => {
+                await databases.deleteDocument(
+                  APPWRITE_USER_DATABASE_ID,
+                  APPWRITE_FEATURE_REQUEST_COLLECTION_ID,
+                  requestId
+                );
+              }, retryConfig.database);
+
+              Alert.alert('Success', 'Feature request deleted successfully.');
+            } catch (error) {
+              console.error('Failed to delete request:', error);
+              // Restore the request in case of error
+              await loadFeatureRequests();
+              Alert.alert('Error', 'Failed to delete feature request. Please try again.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Measure tab layout
+  const onTabLayout = (event: LayoutChangeEvent, tab: 'public' | 'mine') => {
+    const { width, x } = event.nativeEvent.layout;
+    setTabWidths(prev => ({ ...prev, [tab]: width }));
+    setTabPositions(prev => ({ ...prev, [tab]: x }));
+  };
+
+  // Handle tab change with animation
+  const handleTabChange = (newTab: 'public' | 'mine') => {
+    // Animate the tab indicator
+    Animated.spring(tabIndicatorAnim, {
+      toValue: tabPositions[newTab] || 0,
+      tension: 50,
+      friction: 8,
+      useNativeDriver: true,
+    }).start();
+
+    // Start fade out
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: newTab === 'public' ? -20 : 20,
+        duration: 150,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveTab(newTab);
+      // Reset slide position for entrance animation
+      slideAnim.setValue(newTab === 'public' ? 20 : -20);
+      // Start fade in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
+
   const getStatusColor = (status: FeatureRequest['status']) => {
     switch (status) {
       case 'pending': return '#9ca3af';
@@ -297,25 +448,33 @@ export default function FeatureRequestScreen() {
       request.feature.toLowerCase().includes(searchQuery.toLowerCase()) ||
       request.description.toLowerCase().includes(searchQuery.toLowerCase());
     
-    // Status filter
-    const matchesStatus = activeStatus === 'all' || request.status === activeStatus;
+    // Status filter (only show specific statuses)
+    const allowedStatuses = ['pending', 'planned', 'in-progress', 'completed'];
+    const matchesStatus = activeStatus === 'all' || 
+      (allowedStatuses.includes(request.status) && request.status === activeStatus);
     
-    // Category filter based on activeFilter
-    let matchesFilter = true;
-    if (activeFilter === 'popular') {
-      matchesFilter = request.votes > 5; // Adjust threshold as needed
-    } else if (activeFilter === 'recent') {
-      const createdDate = new Date(request.$createdAt);
-      const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-      matchesFilter = createdDate > threeDaysAgo;
-    } else if (activeFilter === 'my-votes') {
-      matchesFilter = request.hasVoted || false;
-    } else if (activeFilter === 'my-requests') {
-      matchesFilter = request.isOwner || false;
+    // Category filter
+    const matchesCategory = activeCategory === 'all' || request.category === activeCategory;
+    
+    // Tab-based filtering
+    let matchesTab = true;
+    if (activeTab === 'mine') {
+      matchesTab = currentUserId ? request.userID === currentUserId : false;
+    }
+    // Public tab shows all requests (no additional filtering needed)
+    
+    return matchesSearch && matchesStatus && matchesCategory && matchesTab && 
+           allowedStatuses.includes(request.status);
+  }).sort((a, b) => {
+    // Sort completed items to the end
+    if (a.status === 'completed' && b.status !== 'completed') {
+      return 1;
+    }
+    if (b.status === 'completed' && a.status !== 'completed') {
+      return -1;
     }
     
-    return matchesSearch && matchesStatus && matchesFilter;
-  }).sort((a, b) => {
+    // Normal sorting for non-completed items
     if (sortOrder === 'votes') {
       return b.votes - a.votes;
     } else {
@@ -378,126 +537,176 @@ export default function FeatureRequestScreen() {
         </View>
       </SafeAreaView>
 
-      {/* Search and Filter */}
-      <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search feature requests..."
-          placeholderTextColor="#9ca3af"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
+      {/* Tab Navigation */}
+      <View style={styles.tabNavigation}>
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === 'public' && styles.activeTabButton]}
+          onPress={() => handleTabChange('public')}
+          onLayout={(e) => onTabLayout(e, 'public')}
+        >
+          <Text style={[styles.tabButtonText, activeTab === 'public' && styles.activeTabButtonText]}>
+            Public Requests
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabButton, activeTab === 'mine' && styles.activeTabButton]}
+          onPress={() => handleTabChange('mine')}
+          onLayout={(e) => onTabLayout(e, 'mine')}
+        >
+          <Text style={[styles.tabButtonText, activeTab === 'mine' && styles.activeTabButtonText]}>
+            My Requests
+          </Text>
+        </TouchableOpacity>
+
+        {/* Animated tab indicator */}
+        <Animated.View 
+          style={[styles.tabIndicator, {
+            transform: [{ translateX: tabIndicatorAnim }],
+            width: tabWidths[activeTab] || 0,
+          }]}
         />
-        <TouchableOpacity 
-          style={styles.filterButton}
-          onPress={() => setShowFilters(!showFilters)}
-        >
-          <Filter size={20} color="#6b7280" strokeWidth={2} />
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={() => setShowNewRequestModal(true)}
-        >
-          <Plus size={20} color="white" strokeWidth={2} />
-        </TouchableOpacity>
       </View>
 
-      {/* Filters */}
-      {showFilters && (
-        <View style={styles.filtersContainer}>
-          <View style={styles.filterSection}>
-            <Text style={styles.filterTitle}>Status</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterOptions}>
+      {/* Animated Content Container */}
+      <Animated.View 
+        style={[styles.contentContainer, {
+          opacity: fadeAnim,
+          transform: [{ translateX: slideAnim }]
+        }]}
+      >
+        {/* Tab-specific content */}
+        {activeTab === 'public' && (
+          <>
+            {/* Search and Filter for Public tab */}
+            <View style={styles.searchContainer}>
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search feature requests..."
+                placeholderTextColor="#9ca3af"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
               <TouchableOpacity 
-                style={[styles.filterChip, activeStatus === 'all' && styles.activeFilterChip]}
-                onPress={() => setActiveStatus('all')}
+                style={styles.filterButton}
+                onPress={() => setShowFilters(!showFilters)}
               >
-                <Text style={[styles.filterChipText, activeStatus === 'all' && styles.activeFilterChipText]}>All</Text>
-              </TouchableOpacity>
-              {(['pending', 'under-review', 'planned', 'in-progress', 'completed'] as const).map(status => (
-                <TouchableOpacity 
-                  key={status}
-                  style={[
-                    styles.filterChip, 
-                    activeStatus === status && styles.activeFilterChip,
-                    { borderColor: getStatusColor(status) }
-                  ]}
-                  onPress={() => setActiveStatus(status)}
-                >
-                  <View style={[styles.statusDot, { backgroundColor: getStatusColor(status) }]} />
-                  <Text style={[
-                    styles.filterChipText, 
-                    activeStatus === status && styles.activeFilterChipText
-                  ]}>
-                    {getStatusText(status)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          <View style={styles.filterSection}>
-            <Text style={styles.filterTitle}>View</Text>
-            <View style={styles.filterButtonGroup}>
-              <TouchableOpacity 
-                style={[styles.filterGroupButton, activeFilter === 'all' && styles.activeGroupButton]}
-                onPress={() => setActiveFilter('all')}
-              >
-                <Text style={[styles.filterGroupText, activeFilter === 'all' && styles.activeGroupText]}>All</Text>
+                <Filter size={20} color="#6b7280" strokeWidth={2} />
               </TouchableOpacity>
               <TouchableOpacity 
-                style={[styles.filterGroupButton, activeFilter === 'popular' && styles.activeGroupButton]}
-                onPress={() => setActiveFilter('popular')}
+                style={styles.addButton}
+                onPress={() => setShowNewRequestModal(true)}
               >
-                <Text style={[styles.filterGroupText, activeFilter === 'popular' && styles.activeGroupText]}>Popular</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.filterGroupButton, activeFilter === 'recent' && styles.activeGroupButton]}
-                onPress={() => setActiveFilter('recent')}
-              >
-                <Text style={[styles.filterGroupText, activeFilter === 'recent' && styles.activeGroupText]}>Recent</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.filterGroupButton, activeFilter === 'my-votes' && styles.activeGroupButton]}
-                onPress={() => setActiveFilter('my-votes')}
-              >
-                <Text style={[styles.filterGroupText, activeFilter === 'my-votes' && styles.activeGroupText]}>My Votes</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.filterGroupButton, activeFilter === 'my-requests' && styles.activeGroupButton]}
-                onPress={() => setActiveFilter('my-requests')}
-              >
-                <Text style={[styles.filterGroupText, activeFilter === 'my-requests' && styles.activeGroupText]}>My Requests</Text>
+                <Plus size={20} color="white" strokeWidth={2} />
               </TouchableOpacity>
             </View>
-          </View>
 
-          <View style={styles.filterSection}>
-            <Text style={styles.filterTitle}>Sort By</Text>
-            <View style={styles.sortButtons}>
-              <TouchableOpacity 
-                style={[styles.sortButton, sortOrder === 'votes' && styles.activeSortButton]}
-                onPress={() => setSortOrder('votes')}
-              >
-                <ThumbsUp size={16} color={sortOrder === 'votes' ? "#4f46e5" : "#6b7280"} strokeWidth={2} />
-                <Text style={[styles.sortButtonText, sortOrder === 'votes' && styles.activeSortButtonText]}>Most Votes</Text>
-                {sortOrder === 'votes' && <ChevronUp size={16} color="#4f46e5" strokeWidth={2} />}
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[styles.sortButton, sortOrder === 'recent' && styles.activeSortButton]}
-                onPress={() => setSortOrder('recent')}
-              >
-                <Clock size={16} color={sortOrder === 'recent' ? "#4f46e5" : "#6b7280"} strokeWidth={2} />
-                <Text style={[styles.sortButtonText, sortOrder === 'recent' && styles.activeSortButtonText]}>Most Recent</Text>
-                {sortOrder === 'recent' && <ChevronUp size={16} color="#4f46e5" strokeWidth={2} />}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      )}
+            {/* Filters for Public tab */}
+            {showFilters && (
+              <View style={styles.filtersContainer}>
+                <View style={styles.filterSection}>
+                  <Text style={styles.filterTitle}>Status</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterOptions}>
+                    <TouchableOpacity 
+                      style={[styles.filterChip, activeStatus === 'all' && styles.activeFilterChip]}
+                      onPress={() => setActiveStatus('all')}
+                    >
+                      <Text style={[styles.filterChipText, activeStatus === 'all' && styles.activeFilterChipText]}>All</Text>
+                    </TouchableOpacity>
+                    {(['pending', 'planned', 'in-progress', 'completed'] as const).map(status => (
+                      <TouchableOpacity 
+                        key={status}
+                        style={[
+                          styles.filterChip, 
+                          activeStatus === status && styles.activeFilterChip,
+                          { borderColor: getStatusColor(status) }
+                        ]}
+                        onPress={() => setActiveStatus(status)}
+                      >
+                        <View style={[styles.statusDot, { backgroundColor: getStatusColor(status) }]} />
+                        <Text style={[
+                          styles.filterChipText, 
+                          activeStatus === status && styles.activeFilterChipText
+                        ]}>
+                          {getStatusText(status)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
 
-      {/* Feature Requests List */}
-      <ScrollView style={styles.requestsContainer} showsVerticalScrollIndicator={false}>
+                <View style={styles.filterSection}>
+                  <Text style={styles.filterTitle}>Category</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterOptions}>
+                    <TouchableOpacity 
+                      style={[styles.filterChip, activeCategory === 'all' && styles.activeFilterChip]}
+                      onPress={() => setActiveCategory('all')}
+                    >
+                      <Text style={[styles.filterChipText, activeCategory === 'all' && styles.activeFilterChipText]}>All</Text>
+                    </TouchableOpacity>
+                    {(['ui', 'content', 'functionality', 'language', 'other'] as const).map(category => (
+                      <TouchableOpacity 
+                        key={category}
+                        style={[
+                          styles.filterChip, 
+                          activeCategory === category && styles.activeFilterChip,
+                          { borderColor: getCategoryColor(category) }
+                        ]}
+                        onPress={() => setActiveCategory(category)}
+                      >
+                        <View style={[styles.statusDot, { backgroundColor: getCategoryColor(category) }]} />
+                        <Text style={[
+                          styles.filterChipText, 
+                          activeCategory === category && styles.activeFilterChipText
+                        ]}>
+                          {category.charAt(0).toUpperCase() + category.slice(1)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                <View style={styles.filterSection}>
+                  <Text style={styles.filterTitle}>Sort By</Text>
+                  <View style={styles.sortButtons}>
+                    <TouchableOpacity 
+                      style={[styles.sortButton, sortOrder === 'votes' && styles.activeSortButton]}
+                      onPress={() => setSortOrder('votes')}
+                    >
+                      <ThumbsUp size={16} color={sortOrder === 'votes' ? "#4f46e5" : "#6b7280"} strokeWidth={2} />
+                      <Text style={[styles.sortButtonText, sortOrder === 'votes' && styles.activeSortButtonText]}>Most Votes</Text>
+                      {sortOrder === 'votes' && <ChevronUp size={16} color="#4f46e5" strokeWidth={2} />}
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity 
+                      style={[styles.sortButton, sortOrder === 'recent' && styles.activeSortButton]}
+                      onPress={() => setSortOrder('recent')}
+                    >
+                      <Clock size={16} color={sortOrder === 'recent' ? "#4f46e5" : "#6b7280"} strokeWidth={2} />
+                      <Text style={[styles.sortButtonText, sortOrder === 'recent' && styles.activeSortButtonText]}>Most Recent</Text>
+                      {sortOrder === 'recent' && <ChevronUp size={16} color="#4f46e5" strokeWidth={2} />}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            )}
+          </>
+        )}
+
+        {/* Create Request Button for My Requests tab */}
+        {activeTab === 'mine' && (
+          <View style={styles.createButtonContainer}>
+            <TouchableOpacity
+              style={styles.createRequestButton}
+              onPress={() => setShowNewRequestModal(true)}
+            >
+              <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
+              <Text style={styles.createRequestText}>Create Request</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Feature Requests List */}
+        <ScrollView style={styles.requestsContainer} showsVerticalScrollIndicator={false}>
         {filteredRequests.length > 0 ? (
           filteredRequests.map(request => (
             <View key={request.$id} style={styles.requestCard}>
@@ -506,11 +715,11 @@ export default function FeatureRequestScreen() {
                   <Text style={styles.statusText}>{getStatusText(request.status)}</Text>
                 </View>
                 <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(request.category) }]}>
-                  <Text style={styles.categoryText}>{request.category.toUpperCase()}</Text>
+                  <Text style={styles.categoryText}>{request.category.charAt(0).toUpperCase() + request.category.slice(1)}</Text>
                 </View>
                 {request.isOwner && (
                   <View style={styles.ownerBadge}>
-                    <Text style={styles.ownerText}>YOURS</Text>
+                    <Text style={styles.ownerText}>Yours</Text>
                   </View>
                 )}
               </View>
@@ -534,13 +743,91 @@ export default function FeatureRequestScreen() {
                 </TouchableOpacity>
                 
                 <View style={styles.requestMeta}>
-                  <View style={styles.commentCount}>
+                  <TouchableOpacity 
+                    style={styles.commentCount}
+                    onPress={() => toggleComments(request.$id)}
+                  >
                     <MessageSquare size={14} color="#6b7280" strokeWidth={2} />
                     <Text style={styles.metaText}>{request.comments.length}</Text>
-                  </View>
+                  </TouchableOpacity>
                   <Text style={styles.timestamp}>{getTimeAgo(request.$createdAt)}</Text>
+                  
+                  {/* Delete button for My Requests tab */}
+                  {activeTab === 'mine' && request.isOwner && (
+                    <TouchableOpacity 
+                      style={styles.deleteButton}
+                      onPress={() => handleDeleteRequest(request.$id)}
+                    >
+                      <Trash2 size={16} color="#ef4444" strokeWidth={2} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
+
+              {/* Comments Section */}
+              {expandedComments.has(request.$id) && (
+                <View style={styles.commentsSection}>
+                  {request.comments.length > 0 && (
+                    <View style={styles.commentsList}>
+                      {request.comments.map((comment, index) => (
+                        <View key={index} style={styles.commentItem}>
+                          <View style={styles.commentHeader}>
+                            <Text style={styles.commentAuthor}>Anonymous</Text>
+                          </View>
+                          <Text style={styles.commentText}>{comment}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  
+                  {/* Add Comment Input */}
+                  <View style={styles.addCommentContainer}>
+                    {commentingOn === request.$id ? (
+                      <View style={styles.commentInputContainer}>
+                        <TextInput
+                          style={styles.commentInput}
+                          placeholder="Add a comment..."
+                          placeholderTextColor="#9ca3af"
+                          value={newComment}
+                          onChangeText={setNewComment}
+                          multiline
+                          maxLength={200}
+                          autoFocus
+                        />
+                        <View style={styles.commentInputActions}>
+                          <TouchableOpacity 
+                            style={styles.cancelCommentButton}
+                            onPress={() => {
+                              setCommentingOn(null);
+                              setNewComment('');
+                            }}
+                          >
+                            <Text style={styles.cancelCommentText}>Cancel</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity 
+                            style={[styles.submitCommentButton, !newComment.trim() && styles.disabledButton]}
+                            onPress={() => handleAddComment(request.$id)}
+                            disabled={!newComment.trim()}
+                          >
+                            <Send size={14} color={newComment.trim() ? "white" : "#9ca3af"} strokeWidth={2} />
+                            <Text style={[styles.submitCommentText, !newComment.trim() && styles.disabledButtonText]}>
+                              Post
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ) : (
+                      <TouchableOpacity 
+                        style={styles.addCommentButton}
+                        onPress={() => setCommentingOn(request.$id)}
+                      >
+                        <MessageSquare size={16} color="#6b7280" strokeWidth={2} />
+                        <Text style={styles.addCommentText}>Add a comment...</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              )}
             </View>
           ))
         ) : (
@@ -557,7 +844,8 @@ export default function FeatureRequestScreen() {
             </Text>
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </Animated.View>
 
       {/* New Request Modal */}
       {showNewRequestModal && (
@@ -746,11 +1034,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -924,7 +1207,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   categoryText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: 'white',
     fontFamily: 'Inter-SemiBold',
@@ -936,7 +1219,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   ownerText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: 'white',
     fontFamily: 'Inter-SemiBold',
@@ -1000,5 +1283,171 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#9ca3af',
     fontFamily: 'Inter-Regular',
+  },
+  commentsSection: {
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f3f4f6',
+  },
+  commentsList: {
+    marginBottom: 12,
+  },
+  commentItem: {
+    backgroundColor: '#f9fafb',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+  },
+  commentHeader: {
+    marginBottom: 4,
+  },
+  commentAuthor: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+    fontFamily: 'Inter-SemiBold',
+  },
+  commentText: {
+    fontSize: 14,
+    color: '#374151',
+    lineHeight: 18,
+    fontFamily: 'Inter-Regular',
+  },
+  addCommentContainer: {
+    marginTop: 8,
+  },
+  addCommentButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#f3f4f6',
+    borderRadius: 8,
+    gap: 8,
+  },
+  addCommentText: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontFamily: 'Inter-Medium',
+  },
+  commentInputContainer: {
+    backgroundColor: '#f9fafb',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  commentInput: {
+    fontSize: 14,
+    color: '#374151',
+    minHeight: 60,
+    textAlignVertical: 'top',
+    fontFamily: 'Inter-Regular',
+    marginBottom: 12,
+  },
+  commentInputActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  cancelCommentButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  cancelCommentText: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontFamily: 'Inter-Medium',
+  },
+  submitCommentButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#4f46e5',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+    gap: 6,
+  },
+  submitCommentText: {
+    fontSize: 14,
+    color: 'white',
+    fontWeight: '600',
+    fontFamily: 'Inter-SemiBold',
+  },
+  disabledButton: {
+    backgroundColor: '#e5e7eb',
+  },
+  disabledButtonText: {
+    color: '#9ca3af',
+  },
+  tabNavigation: {
+    flexDirection: 'row',
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+    position: 'relative',
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  activeTabButton: {
+    borderBottomColor: 'transparent',
+  },
+  tabButtonText: {
+    fontSize: 16,
+    color: '#6b7280',
+    fontFamily: 'Inter-Medium',
+  },
+  activeTabButtonText: {
+    color: '#4f46e5',
+    fontWeight: '600',
+    fontFamily: 'Inter-SemiBold',
+  },
+  tabIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    height: 2,
+    backgroundColor: '#4f46e5',
+  },
+  contentContainer: {
+    flex: 1,
+  },
+  createButtonContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  createRequestButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#4f46e5',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    alignSelf: 'flex-start',
+    shadowColor: '#4f46e5',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  createRequestText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+    fontFamily: 'Inter-SemiBold',
+  },
+  deleteButton: {
+    marginLeft: 12,
+    padding: 4,
+    borderRadius: 4,
   },
 });
