@@ -1,16 +1,17 @@
+import { getEnvironmentConfig, validateEnvironmentSetup } from "@/utils/environmentConfig";
 import { getDiscountBadgeText, getLocalizedPricing, PricingTier } from "@/utils/geoLocation";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
 import Purchases, {
   CustomerInfo,
   PurchasesOffering,
   PurchasesPackage,
 } from "react-native-purchases";
 
-const APIKeys = {
-  apple: "appl_LKdjfUvJJeEYVDyUwTWnkvlGSXk",
-  google: "goog_YourGooglePlayAPIKeyHere",
-};
+// Remove hardcoded API keys - now handled by environment config
+// const APIKeys = {
+//   apple: "appl_LKdjfUvJJeEYVDyUwTWnkvlGSXk",
+//   google: "goog_YourGooglePlayAPIKeyHere",
+// };
 
 function useRevenueCat() {
   const [currentOffering, setCurrentOffering] =
@@ -121,13 +122,17 @@ function useRevenueCat() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        Purchases.setDebugLogsEnabled(true);
+        // Get environment configuration
+        const envConfig = getEnvironmentConfig();
+        
+        // Validate environment setup (especially important for production)
+        validateEnvironmentSetup();
+        
+        // Configure debug logs based on environment
+        Purchases.setDebugLogsEnabled(envConfig.payment.enableDebugLogs);
 
-        if (Platform.OS === "android") {
-          await Purchases.configure({ apiKey: APIKeys.google });
-        } else {
-          await Purchases.configure({ apiKey: APIKeys.apple });
-        }
+        // Configure RevenueCat with environment-appropriate API key
+        await Purchases.configure({ apiKey: envConfig.payment.revenueCatApiKey });
 
         const offerings = await Purchases.getOfferings();
         const customerInfo = await Purchases.getCustomerInfo();
@@ -137,6 +142,8 @@ function useRevenueCat() {
         setIsLoaded(true);
 
         console.log("RevenueCat initialized successfully");
+        console.log("Environment:", envConfig.environment);
+        console.log("Payment mode:", envConfig.payment.useSandbox ? "Sandbox" : "Production");
         console.log("Current offering:", offerings.current);
         console.log("Available packages:", offerings.current?.availablePackages);
         console.log("Customer info:", customerInfo);
@@ -253,10 +260,19 @@ function useRevenueCat() {
     }
   };
 
-  // Sandbox-specific function to simulate subscription cancellation
+  // Environment-aware function to simulate subscription cancellation
   const cancelSubscriptionSandbox = async () => {
     try {
+      const envConfig = getEnvironmentConfig();
+      
+      // Only allow this in sandbox/development environments
+      if (!envConfig.payment.useSandbox) {
+        console.warn("⚠️ cancelSubscriptionSandbox() called in production mode - operation blocked");
+        throw new Error("Sandbox subscription cancellation is only available in development/sandbox mode");
+      }
+      
       console.log("🛑 Cancelling sandbox subscription...");
+      console.log("🔧 Environment:", envConfig.environment, "- Sandbox mode:", envConfig.payment.useSandbox);
       
       // First invalidate cache
       await Purchases.invalidateCustomerInfoCache();

@@ -1,158 +1,233 @@
-import SecondaryHeader from '@/components/secondaryHeader';
-import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, X } from 'lucide-react-native';
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { account, databases, Query } from '@/lib/appwrite';
+import { retryConfig, withRetry } from '@/utils/retryUtils';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { Check, ChevronUp, Clock, Filter, MessageSquare, Plus, Send, ThumbsUp, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
+const APPWRITE_FEATURE_REQUEST_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FEATURE_REQUEST_COLLECTION_ID!;
 
 interface FeatureRequest {
-  id: string;
-  title: string;
+  $id: string;
+  userID: string;
+  feature: string;
   description: string;
   category: 'ui' | 'content' | 'functionality' | 'language' | 'other';
   status: 'pending' | 'under-review' | 'planned' | 'in-progress' | 'completed' | 'declined';
   votes: number;
-  comments: number;
-  timestamp: string;
+  comments: string[];
+  voters: string;
+  $createdAt: string;
   hasVoted?: boolean;
+  isOwner?: boolean;
 }
-
-// Hardcoded feature requests for demonstration
-const initialFeatureRequests: FeatureRequest[] = [
-  {
-    id: '1',
-    title: 'Add offline mode for lessons',
-    description: 'Allow users to download lessons for offline use when traveling or in areas with poor internet connection.',
-    category: 'functionality',
-    status: 'planned',
-    votes: 128,
-    comments: 24,
-    timestamp: '2 days ago',
-    hasVoted: false
-  },
-  {
-    id: '2',
-    title: 'More language options',
-    description: 'Please add more languages like Korean, Arabic, and Portuguese to the app.',
-    category: 'language',
-    status: 'in-progress',
-    votes: 95,
-    comments: 18,
-    timestamp: '1 week ago',
-    hasVoted: true
-  },
-  {
-    id: '3',
-    title: 'Dark mode support',
-    description: 'Add dark mode to reduce eye strain when studying at night.',
-    category: 'ui',
-    status: 'under-review',
-    votes: 76,
-    comments: 12,
-    timestamp: '3 days ago',
-    hasVoted: false
-  },
-  {
-    id: '4',
-    title: 'Customizable flashcard decks',
-    description: 'Allow users to create and customize their own flashcard decks for personalized study.',
-    category: 'functionality',
-    status: 'pending',
-    votes: 64,
-    comments: 8,
-    timestamp: '5 days ago',
-    hasVoted: false
-  },
-  {
-    id: '5',
-    title: 'Pronunciation comparison tool',
-    description: 'Add a feature that compares user pronunciation with native speaker recordings and provides detailed feedback.',
-    category: 'functionality',
-    status: 'planned',
-    votes: 112,
-    comments: 16,
-    timestamp: '1 week ago',
-    hasVoted: false
-  },
-  {
-    id: '6',
-    title: 'More cultural content',
-    description: 'Include more cultural context and traditions in lessons to better understand language usage.',
-    category: 'content',
-    status: 'in-progress',
-    votes: 87,
-    comments: 14,
-    timestamp: '2 weeks ago',
-    hasVoted: true
-  },
-  {
-    id: '7',
-    title: 'Grammar rule quick reference',
-    description: 'Add a searchable grammar reference section for quick lookups during practice.',
-    category: 'content',
-    status: 'completed',
-    votes: 92,
-    comments: 7,
-    timestamp: '3 weeks ago',
-    hasVoted: false
-  }
-];
 
 export default function FeatureRequestScreen() {
   const router = useRouter();
-  const [featureRequests, setFeatureRequests] = useState<FeatureRequest[]>(initialFeatureRequests);
+  const [featureRequests, setFeatureRequests] = useState<FeatureRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [newRequest, setNewRequest] = useState({
-    title: '',
+    feature: '',
     description: '',
     category: 'functionality' as const
   });
-  const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'recent' | 'my-votes'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'recent' | 'my-votes' | 'my-requests'>('all');
   const [activeStatus, setActiveStatus] = useState<'all' | FeatureRequest['status']>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'votes' | 'recent'>('votes');
   const [showFilters, setShowFilters] = useState(false);
 
-  const handleVote = (id: string) => {
-    setFeatureRequests(prev => prev.map(request => {
-      if (request.id === id) {
-        const hasVoted = request.hasVoted || false;
+  useEffect(() => {
+    loadFeatureRequests();
+  }, []);
+
+  const loadFeatureRequests = async () => {
+    try {
+      setLoading(true);
+      
+      // Get current user
+      const user = await account.get();
+      setCurrentUserId(user.$id);
+
+      // Load feature requests from database
+      const response = await withRetry(async () => {
+        return await databases.listDocuments(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_FEATURE_REQUEST_COLLECTION_ID,
+          [
+            Query.orderDesc('$createdAt'),
+            Query.limit(100)
+          ]
+        );
+      }, retryConfig.database);
+
+      // Process requests to add computed fields
+      const processedRequests = response.documents.map((doc: any): FeatureRequest => {
+        const votersArray = doc.voters ? doc.voters.split(',').filter(Boolean) : [];
         return {
-          ...request,
-          votes: hasVoted ? request.votes - 1 : request.votes + 1,
-          hasVoted: !hasVoted
+          $id: doc.$id,
+          userID: doc.userID,
+          feature: doc.feature,
+          description: doc.description,
+          category: doc.category,
+          status: doc.status,
+          votes: doc.votes,
+          comments: doc.comments || [],
+          voters: doc.voters || '',
+          $createdAt: doc.$createdAt,
+          hasVoted: votersArray.includes(user.$id),
+          isOwner: doc.userID === user.$id
         };
-      }
-      return request;
-    }));
+      });
+
+      setFeatureRequests(processedRequests);
+    } catch (error) {
+      console.error('Failed to load feature requests:', error);
+      Alert.alert('Error', 'Failed to load feature requests. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSubmitRequest = () => {
-    if (!newRequest.title.trim() || !newRequest.description.trim()) {
-      Alert.alert('Missing Information', 'Please provide both a title and description for your feature request.');
+  const handleVote = async (requestId: string) => {
+    if (!currentUserId) return;
+
+    try {
+      const request = featureRequests.find(r => r.$id === requestId);
+      if (!request) return;
+
+      const votersArray = request.voters ? request.voters.split(',').filter(Boolean) : [];
+      const hasVoted = votersArray.includes(currentUserId);
+      
+      let newVotersArray;
+      let newVoteCount;
+
+      if (hasVoted) {
+        // Remove vote
+        newVotersArray = votersArray.filter(id => id !== currentUserId);
+        newVoteCount = Math.max(0, request.votes - 1);
+      } else {
+        // Add vote  
+        newVotersArray = [...votersArray, currentUserId];
+        newVoteCount = request.votes + 1;
+      }
+
+      const newVotersString = newVotersArray.join(',');
+
+      // Update in database
+      await withRetry(async () => {
+        await databases.updateDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_FEATURE_REQUEST_COLLECTION_ID,
+          requestId,
+          {
+            votes: newVoteCount,
+            voters: newVotersString
+          }
+        );
+      }, retryConfig.database);
+
+      // Update local state
+      setFeatureRequests(prev => prev.map(req => {
+        if (req.$id === requestId) {
+          return {
+            ...req,
+            votes: newVoteCount,
+            voters: newVotersString,
+            hasVoted: !hasVoted
+          };
+        }
+        return req;
+      }));
+
+    } catch (error) {
+      console.error('Failed to vote:', error);
+      Alert.alert('Error', 'Failed to update vote. Please try again.');
+    }
+  };
+
+  const handleSubmitRequest = async () => {
+    if (!currentUserId) {
+      Alert.alert('Error', 'Please log in to submit a feature request.');
       return;
     }
 
-    const newFeatureRequest: FeatureRequest = {
-      id: (featureRequests.length + 1).toString(),
-      title: newRequest.title,
-      description: newRequest.description,
-      category: newRequest.category,
-      status: 'pending',
-      votes: 1,
-      comments: 0,
-      timestamp: 'Just now',
-      hasVoted: true
-    };
+    if (!newRequest.feature.trim() || !newRequest.description.trim()) {
+      Alert.alert('Missing Information', 'Please provide both a feature title and description.');
+      return;
+    }
 
-    setFeatureRequests([newFeatureRequest, ...featureRequests]);
-    setNewRequest({
-      title: '',
-      description: '',
-      category: 'functionality'
-    });
-    setShowNewRequestModal(false);
-    Alert.alert('Success', 'Your feature request has been submitted!');
+    if (newRequest.feature.length > 100) {
+      Alert.alert('Title Too Long', 'Feature title must be 100 characters or less.');
+      return;
+    }
+
+    if (newRequest.description.length > 250) {
+      Alert.alert('Description Too Long', 'Description must be 250 characters or less.');
+      return;
+    }
+
+    setSubmitting(true);
+    
+    try {
+      // Create new feature request in database
+      const newFeatureRequest = await withRetry(async () => {
+        return await databases.createDocument(
+          APPWRITE_USER_DATABASE_ID,
+          APPWRITE_FEATURE_REQUEST_COLLECTION_ID,
+          'unique()',
+          {
+            userID: currentUserId,
+            feature: newRequest.feature.trim(),
+            description: newRequest.description.trim(),
+            category: newRequest.category,
+            status: 'pending',
+            votes: 1, // User automatically votes for their own request
+            comments: [],
+            voters: currentUserId // User is automatically a voter
+          }
+        );
+      }, retryConfig.database);
+
+      // Add to local state
+      const processedRequest: FeatureRequest = {
+        $id: newFeatureRequest.$id,
+        userID: newFeatureRequest.userID,
+        feature: newFeatureRequest.feature,
+        description: newFeatureRequest.description,
+        category: newFeatureRequest.category,
+        status: newFeatureRequest.status,
+        votes: newFeatureRequest.votes,
+        comments: newFeatureRequest.comments || [],
+        voters: newFeatureRequest.voters || '',
+        $createdAt: newFeatureRequest.$createdAt,
+        hasVoted: true,
+        isOwner: true
+      };
+
+      setFeatureRequests([processedRequest, ...featureRequests]);
+      
+      // Reset form
+      setNewRequest({
+        feature: '',
+        description: '',
+        category: 'functionality'
+      });
+      setShowNewRequestModal(false);
+      
+      Alert.alert('Success', 'Your feature request has been submitted!');
+    } catch (error) {
+      console.error('Failed to submit request:', error);
+      Alert.alert('Error', 'Failed to submit feature request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleBackPress = () => {
@@ -194,10 +269,31 @@ export default function FeatureRequestScreen() {
     }
   };
 
+  const getTimeAgo = (createdAt: string) => {
+    const now = new Date();
+    const created = new Date(createdAt);
+    const diffInMinutes = Math.floor((now.getTime() - created.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) return `${diffInDays}d ago`;
+    
+    const diffInWeeks = Math.floor(diffInDays / 7);
+    if (diffInWeeks < 4) return `${diffInWeeks}w ago`;
+    
+    const diffInMonths = Math.floor(diffInDays / 30);
+    return `${diffInMonths}mo ago`;
+  };
+
   const filteredRequests = featureRequests.filter(request => {
     // Search filter
     const matchesSearch = 
-      request.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      request.feature.toLowerCase().includes(searchQuery.toLowerCase()) ||
       request.description.toLowerCase().includes(searchQuery.toLowerCase());
     
     // Status filter
@@ -206,11 +302,15 @@ export default function FeatureRequestScreen() {
     // Category filter based on activeFilter
     let matchesFilter = true;
     if (activeFilter === 'popular') {
-      matchesFilter = request.votes > 50;
+      matchesFilter = request.votes > 5; // Adjust threshold as needed
     } else if (activeFilter === 'recent') {
-      matchesFilter = request.timestamp.includes('day') || request.timestamp.includes('Just now');
+      const createdDate = new Date(request.$createdAt);
+      const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+      matchesFilter = createdDate > threeDaysAgo;
     } else if (activeFilter === 'my-votes') {
       matchesFilter = request.hasVoted || false;
+    } else if (activeFilter === 'my-requests') {
+      matchesFilter = request.isOwner || false;
     }
     
     return matchesSearch && matchesStatus && matchesFilter;
@@ -218,22 +318,64 @@ export default function FeatureRequestScreen() {
     if (sortOrder === 'votes') {
       return b.votes - a.votes;
     } else {
-      // Simple timestamp sorting (in a real app, use actual dates)
-      if (a.timestamp.includes('Just now')) return -1;
-      if (b.timestamp.includes('Just now')) return 1;
-      if (a.timestamp.includes('day') && b.timestamp.includes('week')) return -1;
-      if (a.timestamp.includes('week') && b.timestamp.includes('day')) return 1;
-      return b.votes - a.votes; // Fallback to votes
+      return new Date(b.$createdAt).getTime() - new Date(a.$createdAt).getTime();
     }
   });
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <SafeAreaView edges={["top"]} className="bg-white">
+          <View className="flex-row items-center justify-between px-4 pt-0 pb-2 bg-white">
+            <TouchableOpacity onPress={handleBackPress} style={{ backgroundColor: '#fff', borderRadius: 999, padding: 8, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="chevron-back" size={22} color="#111827" />
+            </TouchableOpacity>
+            <View className="flex-1 items-center">
+              <Text className="text-[18px] font-semibold text-[#393B3C]">Feature Requests</Text>
+            </View>
+            <View style={{ width: 38 }} />
+          </View>
+        </SafeAreaView>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#4f46e5" />
+          <Text className="text-gray-600 mt-4">Loading feature requests...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <SecondaryHeader
-        icon={require('../../assets/features/smart-read.png')}
-        label="Feature Requests"
-        onBackPress={handleBackPress}
-      />
+      {/* Custom Header */}
+      <SafeAreaView edges={["top"]} className="bg-white">
+        <View className="flex-row items-center justify-between px-4 pt-0 pb-2 bg-white">
+          {/* Back Button */}
+          <TouchableOpacity
+            onPress={handleBackPress}
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: 999,
+              padding: 8,
+              borderWidth: 1,
+              borderColor: '#e5e7eb',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="chevron-back" size={22} color="#111827" />
+          </TouchableOpacity>
+
+          {/* Center: Feature Name */}
+          <View className="flex-1 items-center">
+            <Text className="text-[18px] font-semibold text-[#393B3C]">
+              Feature Requests
+            </Text>
+          </View>
+
+          {/* Right: Empty space for symmetry */}
+          <View style={{ width: 38 }} />
+        </View>
+      </SafeAreaView>
 
       {/* Search and Filter */}
       <View style={styles.searchContainer}>
@@ -319,6 +461,12 @@ export default function FeatureRequestScreen() {
               >
                 <Text style={[styles.filterGroupText, activeFilter === 'my-votes' && styles.activeGroupText]}>My Votes</Text>
               </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.filterGroupButton, activeFilter === 'my-requests' && styles.activeGroupButton]}
+                onPress={() => setActiveFilter('my-requests')}
+              >
+                <Text style={[styles.filterGroupText, activeFilter === 'my-requests' && styles.activeGroupText]}>My Requests</Text>
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -351,7 +499,7 @@ export default function FeatureRequestScreen() {
       <ScrollView style={styles.requestsContainer} showsVerticalScrollIndicator={false}>
         {filteredRequests.length > 0 ? (
           filteredRequests.map(request => (
-            <View key={request.id} style={styles.requestCard}>
+            <View key={request.$id} style={styles.requestCard}>
               <View style={styles.requestHeader}>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(request.status) }]}>
                   <Text style={styles.statusText}>{getStatusText(request.status)}</Text>
@@ -359,15 +507,20 @@ export default function FeatureRequestScreen() {
                 <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(request.category) }]}>
                   <Text style={styles.categoryText}>{request.category.toUpperCase()}</Text>
                 </View>
+                {request.isOwner && (
+                  <View style={styles.ownerBadge}>
+                    <Text style={styles.ownerText}>YOURS</Text>
+                  </View>
+                )}
               </View>
               
-              <Text style={styles.requestTitle}>{request.title}</Text>
+              <Text style={styles.requestTitle}>{request.feature}</Text>
               <Text style={styles.requestDescription}>{request.description}</Text>
               
               <View style={styles.requestFooter}>
                 <TouchableOpacity 
                   style={[styles.voteButton, request.hasVoted && styles.votedButton]}
-                  onPress={() => handleVote(request.id)}
+                  onPress={() => handleVote(request.$id)}
                 >
                   <ThumbsUp 
                     size={16} 
@@ -382,9 +535,9 @@ export default function FeatureRequestScreen() {
                 <View style={styles.requestMeta}>
                   <View style={styles.commentCount}>
                     <MessageSquare size={14} color="#6b7280" strokeWidth={2} />
-                    <Text style={styles.metaText}>{request.comments}</Text>
+                    <Text style={styles.metaText}>{request.comments.length}</Text>
                   </View>
-                  <Text style={styles.timestamp}>{request.timestamp}</Text>
+                  <Text style={styles.timestamp}>{getTimeAgo(request.$createdAt)}</Text>
                 </View>
               </View>
             </View>
@@ -401,88 +554,174 @@ export default function FeatureRequestScreen() {
 
       {/* New Request Modal */}
       {showNewRequestModal && (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New Feature Request</Text>
-              <TouchableOpacity onPress={() => setShowNewRequestModal(false)}>
-                <X size={24} color="#6b7280" strokeWidth={2} />
-              </TouchableOpacity>
-            </View>
-            
-            <View style={styles.modalContent}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Title</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter a clear, concise title"
-                  placeholderTextColor="#9ca3af"
-                  value={newRequest.title}
-                  onChangeText={(text) => setNewRequest({...newRequest, title: text})}
-                />
+        <Modal
+          visible={showNewRequestModal}
+          animationType="slide"
+          presentationStyle="pageSheet"
+          onRequestClose={() => setShowNewRequestModal(false)}
+        >
+          <View className="flex-1 bg-white">
+            {/* Close Button */}
+            <TouchableOpacity className="absolute right-5 top-5 z-10" onPress={() => setShowNewRequestModal(false)}>
+              <View className="w-12 h-12 rounded-full bg-gray-100 items-center justify-center">
+                <X size={20} color="#374151" strokeWidth={2} />
               </View>
-              
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Description</Text>
-                <TextInput
-                  style={styles.textArea}
-                  placeholder="Describe the feature and why it would be useful"
-                  placeholderTextColor="#9ca3af"
-                  multiline
-                  numberOfLines={5}
-                  textAlignVertical="top"
-                  value={newRequest.description}
-                  onChangeText={(text) => setNewRequest({...newRequest, description: text})}
-                />
-              </View>
-              
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Category</Text>
-                <View style={styles.categoryOptions}>
-                  {(['ui', 'content', 'functionality', 'language', 'other'] as const).map(category => (
-                    <TouchableOpacity
-                      key={category}
-                      style={[
-                        styles.categoryOption,
-                        newRequest.category === category && styles.selectedCategoryOption,
-                        { borderColor: getCategoryColor(category) } as ViewStyle
-                      ]}
-                      onPress={() => setNewRequest({ ...newRequest, category: category as typeof newRequest.category })}
-                    >
-                      <View style={[styles.categoryDot, { backgroundColor: getCategoryColor(category) }]} />
-                      <Text style={[
-                        styles.categoryOptionText,
-                        newRequest.category === category && styles.selectedCategoryOptionText
-                      ]}>
-                        {category.charAt(0).toUpperCase() + category.slice(1)}
-                      </Text>
-                      {newRequest.category === category && (
-                        <Check size={16} color="#4f46e5" strokeWidth={2} />
-                      )}
-                    </TouchableOpacity>
-                  ))}
+            </TouchableOpacity>
+
+            <ScrollView 
+              className="flex-1"
+              contentContainerStyle={{ paddingBottom: 40 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* Header Card */}
+              <View className="mx-5 bg-white rounded-2xl mt-5">
+                <View className="flex-col items-center">
+                  <View className="rounded-xl items-center justify-center">
+                    <View className="w-20 h-20 bg-indigo-100 rounded-full items-center justify-center mb-4">
+                      <Plus size={32} color="#4f46e5" strokeWidth={2} />
+                    </View>
+                  </View>
+                  <View className="flex-1 items-center justify-center">
+                    <Text className="text-lg font-bold text-gray-900 mb-2">
+                      New Feature Request
+                    </Text>
+                    <Text className="text-gray-600 text-base leading-6 text-center">
+                      Share your ideas to help us improve the app
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
-            
-            <View style={styles.modalFooter}>
-              <TouchableOpacity 
-                style={styles.cancelButton}
-                onPress={() => setShowNewRequestModal(false)}
-              >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={styles.submitButton}
-                onPress={handleSubmitRequest}
-              >
-                <Send size={16} color="white" strokeWidth={2} />
-                <Text style={styles.submitButtonText}>Submit Request</Text>
-              </TouchableOpacity>
-            </View>
+
+              {/* Form Card */}
+              <View className="mx-5 mt-4 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                {/* Feature Title */}
+                <View className="mb-6">
+                  <View className="flex-row justify-between items-center mb-3">
+                    <Text className="text-sm font-semibold text-gray-700">
+                      Feature Title <Text className="text-red-500">*</Text>
+                    </Text>
+                    <Text className={`text-xs ${newRequest.feature.length > 100 ? 'text-red-500' : 'text-gray-500'}`}>
+                      {newRequest.feature.length}/100
+                    </Text>
+                  </View>
+                  <View className={`flex-row items-center rounded-xl px-3 bg-white border ${newRequest.feature.length > 100 ? 'border-red-400' : 'border-gray-400'}`} style={{ paddingVertical: Platform.OS === 'android' ? 6 : 14 }}>
+                    <TextInput
+                      className="flex-1 text-gray-900"
+                      placeholder="Enter a clear, concise title"
+                      placeholderTextColor="#9ca3af"
+                      value={newRequest.feature}
+                      onChangeText={(text) => setNewRequest({...newRequest, feature: text})}
+                      autoCapitalize="sentences"
+                      maxLength={120} // Allow slight overflow for better UX, but enforce on submit
+                      style={Platform.OS === 'android' ? {
+                        height: 30,
+                        paddingVertical: 0,
+                        textAlignVertical: 'center',
+                        includeFontPadding: false
+                      } : {}}
+                    />
+                  </View>
+                  {newRequest.feature.length > 100 && (
+                    <Text className="text-red-500 text-xs mt-1">Feature title is too long</Text>
+                  )}
+                </View>
+
+                {/* Description */}
+                <View className="mb-6">
+                  <View className="flex-row justify-between items-center mb-3">
+                    <Text className="text-sm font-semibold text-gray-700">
+                      Description <Text className="text-red-500">*</Text>
+                    </Text>
+                    <Text className={`text-xs ${newRequest.description.length > 250 ? 'text-red-500' : 'text-gray-500'}`}>
+                      {newRequest.description.length}/250
+                    </Text>
+                  </View>
+                  <View className={`rounded-xl px-3 py-3 bg-white border ${newRequest.description.length > 250 ? 'border-red-400' : 'border-gray-400'}`}>
+                    <TextInput
+                      className="text-gray-900 min-h-[80px]"
+                      placeholder="Describe the feature and why it would be useful"
+                      placeholderTextColor="#9ca3af"
+                      multiline
+                      numberOfLines={4}
+                      textAlignVertical="top"
+                      value={newRequest.description}
+                      onChangeText={(text) => setNewRequest({...newRequest, description: text})}
+                      maxLength={270} // Allow slight overflow for better UX, but enforce on submit
+                      style={Platform.OS === 'android' ? {
+                        paddingVertical: 0,
+                        textAlignVertical: 'top',
+                      } : {}}
+                    />
+                  </View>
+                  {newRequest.description.length > 250 && (
+                    <Text className="text-red-500 text-xs mt-1">Description is too long</Text>
+                  )}
+                </View>
+
+                {/* Category */}
+                <View className="mb-8">
+                  <Text className="text-sm font-semibold text-gray-700 mb-3">
+                    Category <Text className="text-red-500">*</Text>
+                  </Text>
+                  <View className="gap-2">
+                    {(['ui', 'content', 'functionality', 'language', 'other'] as const).map(category => (
+                      <TouchableOpacity
+                        key={category}
+                        className={`flex-row items-center rounded-xl px-3 py-3 bg-white border ${
+                          newRequest.category === category 
+                            ? 'border-indigo-500 bg-indigo-50' 
+                            : 'border-gray-400'
+                        }`}
+                        onPress={() => setNewRequest({ ...newRequest, category: category as typeof newRequest.category })}
+                      >
+                        <View 
+                          className="w-3 h-3 rounded-full mr-3"
+                          style={{ backgroundColor: getCategoryColor(category) }}
+                        />
+                        <Text className={`flex-1 text-sm ${
+                          newRequest.category === category 
+                            ? 'text-indigo-600 font-semibold' 
+                            : 'text-gray-700 font-medium'
+                        }`}>
+                          {category.charAt(0).toUpperCase() + category.slice(1)}
+                        </Text>
+                        {newRequest.category === category && (
+                          <Check size={16} color="#4f46e5" strokeWidth={2} />
+                        )}
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Submit Button */}
+                <TouchableOpacity
+                  className={`rounded-xl overflow-hidden shadow-lg shadow-indigo-600/25 ${
+                    submitting || !newRequest.feature.trim() || !newRequest.description.trim() || 
+                    newRequest.feature.length > 100 || newRequest.description.length > 250
+                      ? 'bg-gray-400' 
+                      : 'bg-indigo-600'
+                  }`}
+                  onPress={handleSubmitRequest}
+                  activeOpacity={0.8}
+                  disabled={submitting || !newRequest.feature.trim() || !newRequest.description.trim() || 
+                           newRequest.feature.length > 100 || newRequest.description.length > 250}
+                >
+                  <View className="flex-row items-center justify-center py-4 px-6">
+                    {submitting ? (
+                      <ActivityIndicator size={16} color="white" />
+                    ) : (
+                      <Send size={16} color="white" strokeWidth={2} />
+                    )}
+                    <Text className="text-white text-base font-semibold ml-3">
+                      {submitting ? 'Submitting...' : 'Submit Request'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </Modal>
       )}
     </SafeAreaView>
   );
@@ -603,7 +842,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   filterGroupText: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#6b7280',
     fontFamily: 'Inter-Medium',
   },
@@ -678,6 +917,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   categoryText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: 'white',
+    fontFamily: 'Inter-SemiBold',
+  },
+  ownerBadge: {
+    backgroundColor: '#10b981',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  ownerText: {
     fontSize: 10,
     fontWeight: '600',
     color: 'white',
@@ -760,149 +1011,5 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     textAlign: 'center',
     fontFamily: 'Inter-Regular',
-  },
-  modalOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 1000,
-  },
-  modalContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    width: '90%',
-    maxWidth: 500,
-    maxHeight: '80%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
-    fontFamily: 'Inter-Bold',
-  },
-  modalContent: {
-    padding: 20,
-    maxHeight: '70%',
-  },
-  inputGroup: {
-    marginBottom: 20,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 8,
-    fontFamily: 'Inter-SemiBold',
-  },
-  textInput: {
-    backgroundColor: '#f9fafb',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#111827',
-    fontFamily: 'Inter-Regular',
-  },
-  textArea: {
-    backgroundColor: '#f9fafb',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#111827',
-    minHeight: 120,
-    fontFamily: 'Inter-Regular',
-  },
-  categoryOptions: {
-    gap: 8,
-  },
-  categoryOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f9fafb',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  selectedCategoryOption: {
-    backgroundColor: '#f5f3ff',
-    borderColor: '#4f46e5',
-  },
-  categoryDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 8,
-  },
-  categoryOptionText: {
-    fontSize: 14,
-    color: '#4b5563',
-    fontFamily: 'Inter-Medium',
-    flex: 1,
-  },
-  selectedCategoryOptionText: {
-    color: '#4f46e5',
-    fontWeight: '600',
-    fontFamily: 'Inter-SemiBold',
-  },
-  modalFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    padding: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-    gap: 12,
-  },
-  cancelButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    color: '#6b7280',
-    fontFamily: 'Inter-Medium',
-  },
-  submitButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#4f46e5',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 8,
-  },
-  submitButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'white',
-    fontFamily: 'Inter-SemiBold',
   },
 });
