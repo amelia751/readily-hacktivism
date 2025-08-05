@@ -13,236 +13,56 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
 const APPWRITE_FEATURE_REQUEST_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FEATURE_REQUEST_COLLECTION_ID!;
 
-// RequestCard component with swipe-to-delete functionality
-const RequestCard = ({ 
-  request, 
-  activeTab, 
-  currentUserId,
-  onVote,
-  onDelete,
-  onToggleComments,
-  onAddComment,
-  expandedComments,
-  newComment,
-  setNewComment,
-  commentingOn,
-  setCommentingOn,
-  getStatusColor,
-  getCategoryColor,
-  getStatusText,
-  getTimeAgo
-}: { 
-  request: FeatureRequest;
-  activeTab: string;
-  currentUserId: string | null;
-  onVote: (requestId: string) => void;
-  onDelete: (requestId: string) => void;
-  onToggleComments: (requestId: string) => void;
-  onAddComment: (requestId: string) => void;
-  expandedComments: Set<string>;
-  newComment: string;
-  setNewComment: (comment: string) => void;
-  commentingOn: string | null;
-  setCommentingOn: (requestId: string | null) => void;
-  getStatusColor: (status: FeatureRequest['status']) => string;
-  getCategoryColor: (category: FeatureRequest['category']) => string;
-  getStatusText: (status: FeatureRequest['status']) => string;
-  getTimeAgo: (createdAt: string) => string;
-}) => {
-  const translateX = useRef(new Animated.Value(0)).current;
-  const [isRevealed, setIsRevealed] = useState(false);
-  const isUserOwner = request.userID === currentUserId;
-
-  const onGestureEvent = Animated.event(
-    [{ nativeEvent: { translationX: translateX } }],
-    { useNativeDriver: true }
-  );
-
-  const onHandlerStateChange = (event: any) => {
-    if (event.nativeEvent.state === State.END) {
-      const { translationX } = event.nativeEvent;
-      
-      const revealThreshold = -80;
-      const hideThreshold = 20;
-      
-      if (translationX < revealThreshold) {
-        // Swipe left to reveal delete button
-        setIsRevealed(true);
-        Animated.spring(translateX, {
-          toValue: revealThreshold,
-          useNativeDriver: true,
-        }).start();
-      } else if (translationX > hideThreshold && isRevealed) {
-        // Swipe right to hide delete button
-        setIsRevealed(false);
-        Animated.spring(translateX, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
-      } else {
-        // Snap back to current state
-        Animated.spring(translateX, {
-          toValue: isRevealed ? revealThreshold : 0,
-          useNativeDriver: true,
-        }).start();
-      }
-    }
-  };
-
-  const RequestContent = (
-    <View className="bg-white rounded-xl p-4 mb-4 border border-gray-100 shadow-sm">
-      <View className="flex-row mb-3 gap-2">
-        <View className="px-2 py-1 rounded-xl" style={{ backgroundColor: getStatusColor(request.status) }}>
-          <Text className="text-xs font-semibold text-white">{getStatusText(request.status)}</Text>
-        </View>
-        <View className="px-2 py-1 rounded-xl" style={{ backgroundColor: getCategoryColor(request.category) }}>
-          <Text className="text-xs font-semibold text-white">{request.category.charAt(0).toUpperCase() + request.category.slice(1)}</Text>
-        </View>
-        {request.isOwner && (
-          <View className="bg-green-500 px-2 py-1 rounded-xl">
-            <Text className="text-xs font-semibold text-white">Yours</Text>
-          </View>
-        )}
-      </View>
-      
-      <Text className="text-base font-semibold text-gray-800 mb-2">{request.feature}</Text>
-      <Text className="text-sm text-gray-600 mb-4 leading-5">{request.description}</Text>
-      
-      <View className="flex-row items-center justify-between">
-        <TouchableOpacity 
-          className={`flex-row items-center px-3 py-1.5 rounded-lg gap-1.5 ${request.hasVoted ? 'bg-indigo-600' : 'bg-gray-100'}`}
-          onPress={() => onVote(request.$id)}
-        >
-          <ThumbsUp 
-            size={16} 
-            color={request.hasVoted ? "white" : "#6b7280"} 
-            strokeWidth={2} 
-          />
-          <Text className={`text-sm font-semibold ${request.hasVoted ? 'text-white' : 'text-gray-600'}`}>
-            {request.votes}
-          </Text>
-        </TouchableOpacity>
-        
-        <View className="flex-row items-center gap-3">
-          <TouchableOpacity 
-            className="flex-row items-center gap-1"
-            onPress={() => onToggleComments(request.$id)}
-          >
-            <MessageSquare size={14} color="#6b7280" strokeWidth={2} />
-            <Text className="text-xs text-gray-500">{request.comments.length}</Text>
-          </TouchableOpacity>
-          <Text className="text-xs text-gray-400">{getTimeAgo(request.$createdAt)}</Text>
-        </View>
-      </View>
-
-      {/* Comments Section */}
-      {expandedComments.has(request.$id) && (
-        <View className="mt-4 pt-4 border-t border-gray-100">
-          {request.comments.length > 0 && (
-            <View className="mb-3">
-              {request.comments.map((comment, index) => (
-                <View key={index} className="bg-gray-50 rounded-lg p-3 mb-2">
-                  <Text className="text-sm text-gray-700 leading-4">{comment}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          
-          {/* Add Comment Input */}
-          <View className="mt-2">
-            {commentingOn === request.$id ? (
-              <View className="bg-gray-50 rounded-lg p-3 border border-gray-200">
-                <TextInput
-                  className="text-sm text-gray-700 min-h-[60px]"
-                  placeholder="Add a comment..."
-                  placeholderTextColor="#9ca3af"
-                  value={newComment}
-                  onChangeText={setNewComment}
-                  multiline
-                  maxLength={200}
-                  autoFocus
-                  textAlignVertical="top"
-                />
-                <View className="flex-row justify-end gap-2 mt-3">
-                  <TouchableOpacity 
-                    className="px-4 py-2 rounded-lg"
-                    onPress={() => {
-                      setCommentingOn(null);
-                      setNewComment('');
-                    }}
-                  >
-                    <Text className="text-sm text-gray-600 font-medium">Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    className={`flex-row items-center px-4 py-2 rounded-lg gap-1.5 ${!newComment.trim() ? 'bg-gray-200' : 'bg-indigo-600'}`}
-                    onPress={() => onAddComment(request.$id)}
-                    disabled={!newComment.trim()}
-                  >
-                    <Send size={14} color={newComment.trim() ? "white" : "#9ca3af"} strokeWidth={2} />
-                    <Text className={`text-sm font-semibold ${!newComment.trim() ? 'text-gray-400' : 'text-white'}`}>
-                      Post
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : (
-              <TouchableOpacity 
-                className="flex-row items-center py-2 px-3 bg-gray-100 rounded-lg gap-2"
-                onPress={() => setCommentingOn(request.$id)}
-              >
-                <MessageSquare size={16} color="#6b7280" strokeWidth={2} />
-                <Text className="text-sm text-gray-600 font-medium">Add a comment...</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      )}
-    </View>
-  );
-
-  // Only apply gesture handler for "My Requests" tab and if user owns the request
-  if (activeTab === 'mine' && isUserOwner) {
-    return (
-      <View className="relative mx-1 my-0">
-        {/* Delete button background */}
-        {isRevealed && (
-          <View className="absolute right-1 top-0 bottom-0 flex-row justify-center items-center z-10">
-            <View className="w-20 bg-red-500 rounded-xl justify-center items-center h-full">
-              <TouchableOpacity
-                onPress={() => onDelete(request.$id)}
-                className="w-full h-full justify-center items-center"
-              >
-                <Trash2 size={24} color="white" strokeWidth={2} />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Main content */}
-        <PanGestureHandler
-          onGestureEvent={onGestureEvent}
-          onHandlerStateChange={onHandlerStateChange}
-        >
-          <Animated.View 
-            style={{ 
-              transform: [{ translateX }], 
-              backgroundColor: 'transparent',
-              zIndex: 2,
-            }}
-          >
-            {RequestContent}
-          </Animated.View>
-        </PanGestureHandler>
-      </View>
-    );
+// Helper functions
+const getStatusColor = (status: string) => {
+  switch (status) {
+    case 'completed': return '#10b981';
+    case 'in_progress': return '#f59e0b';
+    case 'pending': return '#6b7280';
+    case 'rejected': return '#ef4444';
+    default: return '#6b7280';
   }
+};
 
-  // For public tab, return content without gesture handler
-  return (
-    <View className="mx-1">
-      {RequestContent}
-    </View>
-  );
+const getStatusText = (status: string) => {
+  switch (status) {
+    case 'completed': return 'Completed';
+    case 'in_progress': return 'In Progress';
+    case 'pending': return 'Pending';
+    case 'rejected': return 'Rejected';
+    default: return 'Pending';
+  }
+};
+
+const getCategoryColor = (category: string) => {
+  switch (category) {
+    case 'feature': return '#3b82f6';
+    case 'bug': return '#ef4444';
+    case 'improvement': return '#10b981';
+    case 'other': return '#6b7280';
+    default: return '#6b7280';
+  }
+};
+
+const getCategoryLightColor = (category: string) => {
+  switch (category) {
+    case 'feature': return '#dbeafe';
+    case 'bug': return '#fee2e2';
+    case 'improvement': return '#d1fae5';
+    case 'other': return '#f3f4f6';
+    default: return '#f3f4f6';
+  }
+};
+
+const getTimeAgo = (dateString: string) => {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  
+  if (diffInSeconds < 60) return 'just now';
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+  return `${Math.floor(diffInSeconds / 86400)}d ago`;
 };
 
 interface FeatureRequest {
@@ -250,14 +70,14 @@ interface FeatureRequest {
   userID: string;
   feature: string;
   description: string;
-  category: 'ui' | 'content' | 'functionality' | 'language' | 'other';
-  status: 'pending' | 'under-review' | 'planned' | 'in-progress' | 'completed' | 'declined';
+  category: string;
+  status: string;
   votes: number;
   comments: string[];
   voters: string;
   $createdAt: string;
-  hasVoted?: boolean;
-  isOwner?: boolean;
+  hasVoted: boolean;
+  isOwner: boolean;
 }
 
 export default function FeatureRequestScreen() {
@@ -691,85 +511,6 @@ export default function FeatureRequestScreen() {
     });
   };
 
-  const getStatusColor = (status: FeatureRequest['status']) => {
-    switch (status) {
-      case 'pending': return '#9ca3af';
-      case 'under-review': return '#f59e0b';
-      case 'planned': return '#3b82f6';
-      case 'in-progress': return '#8b5cf6';
-      case 'completed': return '#10b981';
-      case 'declined': return '#ef4444';
-      default: return '#6b7280';
-    }
-  };
-
-  const getStatusLightColor = (status: FeatureRequest['status']) => {
-    switch (status) {
-      case 'pending': return '#f3f4f6';
-      case 'under-review': return '#fef3c7';
-      case 'planned': return '#dbeafe';
-      case 'in-progress': return '#ede9fe';
-      case 'completed': return '#d1fae5';
-      case 'declined': return '#fee2e2';
-      default: return '#f3f4f6';
-    }
-  };
-
-  const getCategoryColor = (category: FeatureRequest['category']) => {
-    switch (category) {
-      case 'ui': return '#ec4899';
-      case 'content': return '#f59e0b';
-      case 'functionality': return '#3b82f6';
-      case 'language': return '#10b981';
-      case 'other': return '#6b7280';
-      default: return '#6b7280';
-    }
-  };
-
-  const getCategoryLightColor = (category: FeatureRequest['category']) => {
-    switch (category) {
-      case 'ui': return '#fce7f3';
-      case 'content': return '#fef3c7';
-      case 'functionality': return '#dbeafe';
-      case 'language': return '#d1fae5';
-      case 'other': return '#f3f4f6';
-      default: return '#f3f4f6';
-    }
-  };
-
-  const getStatusText = (status: FeatureRequest['status']) => {
-    switch (status) {
-      case 'pending': return 'Pending';
-      case 'under-review': return 'Under Review';
-      case 'planned': return 'Planned';
-      case 'in-progress': return 'In Progress';
-      case 'completed': return 'Completed';
-      case 'declined': return 'Declined';
-      default: return 'Unknown';
-    }
-  };
-
-  const getTimeAgo = (createdAt: string) => {
-    const now = new Date();
-    const created = new Date(createdAt);
-    const diffInMinutes = Math.floor((now.getTime() - created.getTime()) / (1000 * 60));
-    
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours}h ago`;
-    
-    const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return `${diffInDays}d ago`;
-    
-    const diffInWeeks = Math.floor(diffInDays / 7);
-    if (diffInWeeks < 4) return `${diffInWeeks}w ago`;
-    
-    const diffInMonths = Math.floor(diffInDays / 30);
-    return `${diffInMonths}mo ago`;
-  };
-
   const filteredRequests = featureRequests.filter(request => {
     // Search filter
     const matchesSearch = 
@@ -939,7 +680,7 @@ export default function FeatureRequestScreen() {
                         key={status}
                         className="flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border"
                         style={{ 
-                          backgroundColor: activeStatus === status ? getStatusLightColor(status) : '#f3f4f6',
+                          backgroundColor: activeStatus === status ? getCategoryLightColor(status) : '#f3f4f6',
                           borderColor: activeStatus === status ? getStatusColor(status) : '#e5e7eb'
                         }}
                         onPress={() => setActiveStatus(status)}
@@ -1018,7 +759,7 @@ export default function FeatureRequestScreen() {
         {activeTab === 'mine' && (
           <View className="px-5 py-3 bg-gray-50">
             <TouchableOpacity
-              className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-3 self-start shadow-sm"
+              className="flex-row items-center bg-indigo-600 rounded-2xl px-5 py-2 self-start shadow-sm"
               onPress={() => setShowNewRequestModal(true)}
             >
               <Ionicons name="add-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
@@ -1256,4 +997,237 @@ export default function FeatureRequestScreen() {
     </SafeAreaView>
   );
 }
+
+// RequestCard component with swipe-to-delete functionality
+const RequestCard = ({ 
+  request, 
+  activeTab, 
+  currentUserId,
+  onVote,
+  onDelete,
+  onToggleComments,
+  onAddComment,
+  expandedComments,
+  newComment,
+  setNewComment,
+  commentingOn,
+  setCommentingOn,
+  getStatusColor,
+  getCategoryColor,
+  getStatusText,
+  getTimeAgo
+}: { 
+  request: FeatureRequest;
+  activeTab: string;
+  currentUserId: string | null;
+  onVote: (requestId: string) => void;
+  onDelete: (requestId: string) => void;
+  onToggleComments: (requestId: string) => void;
+  onAddComment: (requestId: string) => void;
+  expandedComments: Set<string>;
+  newComment: string;
+  setNewComment: (comment: string) => void;
+  commentingOn: string | null;
+  setCommentingOn: (requestId: string | null) => void;
+  getStatusColor: (status: FeatureRequest['status']) => string;
+  getCategoryColor: (category: FeatureRequest['category']) => string;
+  getStatusText: (status: FeatureRequest['status']) => string;
+  getTimeAgo: (createdAt: string) => string;
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const [isRevealed, setIsRevealed] = useState(false);
+  const isUserOwner = request.userID === currentUserId;
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    { useNativeDriver: true }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationX } = event.nativeEvent;
+      
+      const revealThreshold = -80;
+      const hideThreshold = 20;
+      
+      if (translationX < revealThreshold) {
+        // Swipe left to reveal delete button
+        setIsRevealed(true);
+        Animated.spring(translateX, {
+          toValue: revealThreshold,
+          useNativeDriver: true,
+        }).start();
+      } else if (translationX > hideThreshold && isRevealed) {
+        // Swipe right to hide delete button
+        setIsRevealed(false);
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+        }).start();
+      } else {
+        // Snap back to current state
+        Animated.spring(translateX, {
+          toValue: isRevealed ? revealThreshold : 0,
+          useNativeDriver: true,
+        }).start();
+      }
+    }
+  };
+
+  const RequestContent = (
+    <View className="bg-white rounded-xl p-4 mb-4 border border-gray-100 shadow-sm">
+      <View className="flex-row mb-3 gap-2">
+        <View className="px-2 py-1 rounded-xl" style={{ backgroundColor: getStatusColor(request.status) }}>
+          <Text className="text-xs font-semibold text-white">{getStatusText(request.status)}</Text>
+        </View>
+        <View className="px-2 py-1 rounded-xl" style={{ backgroundColor: getCategoryColor(request.category) }}>
+          <Text className="text-xs font-semibold text-white">{request.category.charAt(0).toUpperCase() + request.category.slice(1)}</Text>
+        </View>
+        {request.isOwner && (
+          <View className="bg-green-500 px-2 py-1 rounded-xl">
+            <Text className="text-xs font-semibold text-white">Yours</Text>
+          </View>
+        )}
+      </View>
+      
+      <Text className="text-base font-semibold text-gray-800 mb-2">{request.feature}</Text>
+      <Text className="text-sm text-gray-600 mb-4 leading-5">{request.description}</Text>
+      
+      <View className="flex-row items-center justify-between">
+        <TouchableOpacity 
+          className={`flex-row items-center px-3 py-1.5 rounded-lg gap-1.5 ${request.hasVoted ? 'bg-indigo-600' : 'bg-gray-100'}`}
+          onPress={() => onVote(request.$id)}
+        >
+          <ThumbsUp 
+            size={16} 
+            color={request.hasVoted ? "white" : "#6b7280"} 
+            strokeWidth={2} 
+          />
+          <Text className={`text-sm font-semibold ${request.hasVoted ? 'text-white' : 'text-gray-600'}`}>
+            {request.votes}
+          </Text>
+        </TouchableOpacity>
+        
+        <View className="flex-row items-center gap-3">
+          <TouchableOpacity 
+            className="flex-row items-center gap-1"
+            onPress={() => onToggleComments(request.$id)}
+          >
+            <MessageSquare size={14} color="#6b7280" strokeWidth={2} />
+            <Text className="text-xs text-gray-500">{request.comments.length}</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-400">{getTimeAgo(request.$createdAt)}</Text>
+        </View>
+      </View>
+
+      {/* Comments Section */}
+      {expandedComments.has(request.$id) && (
+        <View className="mt-4 pt-4 border-t border-gray-100">
+          {request.comments.length > 0 && (
+            <View className="mb-3">
+              {request.comments.map((comment, index) => (
+                <View key={index} className="bg-gray-50 rounded-lg p-3 mb-2">
+                  <Text className="text-sm text-gray-700 leading-4">{comment}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          
+          {/* Add Comment Input */}
+          <View className="mt-2">
+            {commentingOn === request.$id ? (
+              <View className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                <TextInput
+                  className="text-sm text-gray-700 min-h-[60px]"
+                  placeholder="Add a comment..."
+                  placeholderTextColor="#9ca3af"
+                  value={newComment}
+                  onChangeText={setNewComment}
+                  multiline
+                  maxLength={200}
+                  autoFocus
+                  textAlignVertical="top"
+                />
+                <View className="flex-row justify-end gap-2 mt-3">
+                  <TouchableOpacity 
+                    className="px-4 py-2 rounded-lg"
+                    onPress={() => {
+                      setCommentingOn(null);
+                      setNewComment('');
+                    }}
+                  >
+                    <Text className="text-sm text-gray-600 font-medium">Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity 
+                    className={`flex-row items-center px-4 py-2 rounded-lg gap-1.5 ${!newComment.trim() ? 'bg-gray-200' : 'bg-indigo-600'}`}
+                    onPress={() => onAddComment(request.$id)}
+                    disabled={!newComment.trim()}
+                  >
+                    <Send size={14} color={newComment.trim() ? "white" : "#9ca3af"} strokeWidth={2} />
+                    <Text className={`text-sm font-semibold ${!newComment.trim() ? 'text-gray-400' : 'text-white'}`}>
+                      Post
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <TouchableOpacity 
+                className="flex-row items-center py-2 px-3 bg-gray-100 rounded-lg gap-2"
+                onPress={() => setCommentingOn(request.$id)}
+              >
+                <MessageSquare size={16} color="#6b7280" strokeWidth={2} />
+                <Text className="text-sm text-gray-600 font-medium">Add a comment...</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+
+  // Only apply gesture handler for "My Requests" tab and if user owns the request
+  if (activeTab === 'mine' && isUserOwner) {
+    return (
+      <View className="relative mx-1 my-0">
+        {/* Delete button background */}
+        {isRevealed && (
+          <View className="absolute right-1 top-0 flex-row justify-center items-center z-10" style={{ bottom: 16 }}>
+            <View className="w-20 bg-red-500 rounded-xl justify-center items-center" style={{ height: '100%' }}>
+              <TouchableOpacity
+                onPress={() => onDelete(request.$id)}
+                className="w-full justify-center items-center"
+                style={{ height: '100%' }}
+              >
+                <Trash2 size={24} color="white" strokeWidth={2} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Main content */}
+        <PanGestureHandler
+          onGestureEvent={onGestureEvent}
+          onHandlerStateChange={onHandlerStateChange}
+        >
+          <Animated.View 
+            style={{ 
+              transform: [{ translateX }], 
+              backgroundColor: 'transparent',
+              zIndex: 2,
+            }}
+          >
+            {RequestContent}
+          </Animated.View>
+        </PanGestureHandler>
+      </View>
+    );
+  }
+
+  // For public tab, return content without gesture handler
+  return (
+    <View className="mx-1">
+      {RequestContent}
+    </View>
+  );
+};
 

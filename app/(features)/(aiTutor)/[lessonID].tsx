@@ -1,4 +1,5 @@
 import { LEVELS } from '@/constants/levels';
+import { getAITutorMessage } from '@/constants/aiTutorMessages';
 import { fetchWithJwt } from '@/lib/appwrite';
 import { useCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
@@ -23,6 +24,27 @@ function stripCodeFences(str: string) {
     .replace(/\r\n/g, '\n') // Normalize line endings
     .replace(/\r/g, '\n') // Normalize line endings
     .trim();
+}
+
+// Helper functions for localized interface messages
+function getWelcomeMessage(instructLanguage: string, lessonTitle: string): string {
+  return getAITutorMessage('welcome', instructLanguage, lessonTitle);
+}
+
+function getOutlineMessage(instructLanguage: string): string {
+  return getAITutorMessage('outline', instructLanguage);
+}
+
+function getExerciseIntroMessage(instructLanguage: string): string {
+  return getAITutorMessage('exerciseIntro', instructLanguage);
+}
+
+function getButtonText(key: string, instructLanguage: string): string {
+  return getAITutorMessage(key, instructLanguage);
+}
+
+function getErrorMessage(instructLanguage: string): string {
+  return getAITutorMessage('errorFallback', instructLanguage);
 }
 
 // AI lesson generation function
@@ -268,11 +290,12 @@ export default function AITutorScreen() {
         setCurrentLesson(lesson);
         setCurrentExercises(exercises);
         
-        // Create welcome message with proper language rendering
-        const levelText = current_learn === 'zh-CN' ? `${levelDescription.split(':')[0]} 级别` : `${levelDescription.split(':')[0]} level`;
+        // Generate localized welcome message
+        const welcomeText = getWelcomeMessage(current_instruct, lesson.title);
+        
         const welcomeMessage: Message = {
           id: Date.now().toString(),
-          text: `Hello! I'm your AI language tutor. Today we'll be learning about **${lesson.title}**.`,
+          text: welcomeText,
           sender: 'ai',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           type: 'welcome'
@@ -281,31 +304,34 @@ export default function AITutorScreen() {
         setMessages([welcomeMessage]);
         setIsTyping(true);
         
-        // Simulate AI typing the outline message
+        // Generate localized outline message and simulate AI typing
         setTimeout(() => {
           setIsTyping(false);
+          
+          const outlineText = getOutlineMessage(current_instruct);
+          
           const outlineMessage: Message = {
             id: (Date.now() + 1).toString(),
-            text: `Here's what we'll cover in today's lesson:`,
+            text: outlineText,
             sender: 'ai',
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             type: 'outline',
             quickReplies: [
               {
                 id: 'start_lesson',
-                text: 'Start Lesson',
+                text: getButtonText('startLesson', current_instruct),
                 action: 'start_lesson',
                 style: 'primary'
               },
               {
                 id: 'modify_plan',
-                text: 'Modify Plan',
+                text: getButtonText('modifyPlan', current_instruct),
                 action: 'modify_plan',
                 style: 'secondary'
               },
               {
                 id: 'ask_question',
-                text: 'Ask Question',
+                text: getButtonText('askQuestion', current_instruct),
                 action: 'ask_question',
                 style: 'outline'
               }
@@ -327,17 +353,20 @@ export default function AITutorScreen() {
           levelDescription: levelDescription
         });
         
-        // Fallback to a generic welcome message with more helpful info
+        // Generate fallback welcome message in user's language
+        const fallbackWelcome = getWelcomeMessage(current_instruct, 'Basic Language Learning');
+        const errorText = getErrorMessage(current_instruct);
+        
         const fallbackMessage: Message = {
           id: Date.now().toString(),
-          text: `Hello! I'm your AI language tutor. I'm having trouble generating your personalized lesson right now. This might be due to a temporary issue with our AI service. Please try refreshing the page or come back in a few minutes.\n\nError: ${errorMessage}`,
+          text: `${fallbackWelcome}\n\n${errorText}`,
           sender: 'ai',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           type: 'welcome',
           quickReplies: [
             {
               id: 'retry',
-              text: 'Try Again',
+              text: getButtonText('tryAgain', current_instruct),
               action: 'retry',
               style: 'primary'
             }
@@ -690,9 +719,12 @@ Your response:`;
   };
 
   const startExercises = () => {
+    // Generate localized exercise intro message
+    const exerciseIntroText = getExerciseIntroMessage(current_instruct);
+    
     const exerciseIntro: Message = {
       id: Date.now().toString(),
-      text: "Now let's practice what we've learned with some exercises! I'll present you with questions, and you can either type your answer or select from the options provided.",
+      text: exerciseIntroText,
       sender: 'ai',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };

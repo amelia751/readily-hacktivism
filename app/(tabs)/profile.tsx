@@ -458,12 +458,12 @@ export default function ProfileScreen() {
             onPress={() => {
               const subject = 'Bug Report - Readily App';
               const body = `Please describe the bug you encountered:\n\n1. What happened?\n2. What did you expect to happen?\n3. Steps to reproduce:\n\nDevice Info:\n- App Version: ${require('../../package.json').version || 'Unknown'}\n- Platform: ${Platform.OS}\n\nThank you for helping us improve Readily!`;
-              const mailtoUrl = `mailto:support@readily.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              const mailtoUrl = `mailto:learnreadily@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
               
               Linking.openURL(mailtoUrl).catch(() => {
                 setAlertConfig({
                   title: 'Report a Bug',
-                  text: 'Please email us at support@readily.app with details about the bug you encountered.',
+                  text: 'Please email us at learnreadily@gmail.com with details about the bug you encountered.',
                   type: 'info'
                 });
                 setShowAlert(true);
@@ -493,12 +493,12 @@ export default function ProfileScreen() {
             onPress={() => {
               const subject = 'Help & Support - Readily App';
               const body = `Hi Readily team,\n\nI need help with:\n\n(Please describe your question or issue)\n\nThank you!`;
-              const mailtoUrl = `mailto:contact@learnreadily.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              const mailtoUrl = `mailto:learnreadily@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
               
               Linking.openURL(mailtoUrl).catch(() => {
                 setAlertConfig({
                   title: 'Help & Support',
-                  text: 'Please email us at contact@learnreadily.com for assistance.',
+                  text: 'Please email us at learnreadily@gmail.com for assistance.',
                   type: 'info'
                 });
                 setShowAlert(true);

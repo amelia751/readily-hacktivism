@@ -5,7 +5,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { TriangleAlert as AlertTriangle, Check, ChevronLeft, MessageCircle, MoveVertical as MoreVertical, Search, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Image, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, Image, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
@@ -62,6 +62,13 @@ interface FriendError extends Error {
   message: string;
 }
 
+interface SearchResult {
+  id: string;
+  username: string;
+  name: string;
+  avatar: string;
+}
+
 export default function FriendsScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'friends' | 'pending' | 'requests'>('friends');
@@ -73,6 +80,11 @@ export default function FriendsScreen() {
   const [showUnfriendModal, setShowUnfriendModal] = useState(false);
   const [showAddFriendModal, setShowAddFriendModal] = useState(false);
   const [addFriendInput, setAddFriendInput] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<SearchResult | null>(null);
+  const [showUserConfirmModal, setShowUserConfirmModal] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [currentUserDoc, setCurrentUserDoc] = useState<FriendDocument | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,6 +102,7 @@ export default function FriendsScreen() {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
+  const searchTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     initializeFriendsSystem();
@@ -108,6 +121,15 @@ export default function FriendsScreen() {
         useNativeDriver: true,
       }),
     ]).start();
+  }, []);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
   }, []);
 
   const initializeFriendsSystem = async () => {
@@ -261,6 +283,80 @@ export default function FriendsScreen() {
     } catch (error) {
       console.error('Error finding user by username:', error);
       return null;
+    }
+  };
+
+  const searchUsers = async (searchTerm: string): Promise<SearchResult[]> => {
+    if (!searchTerm.trim() || searchTerm.length < 2) {
+      return [];
+    }
+
+    try {
+      setIsSearching(true);
+      const cleanSearchTerm = searchTerm.trim().toLowerCase();
+      
+      // Get all users and filter client-side since Appwrite's search capabilities are limited
+      const response = await databases.listDocuments(
+        APPWRITE_USER_DATABASE_ID!,
+        APPWRITE_FRIEND_COLLECTION_ID!,
+        [
+          Query.limit(100) // Limit to avoid too much data
+        ]
+      );
+
+      const currentUserId = currentUser?.$id;
+      const results: SearchResult[] = [];
+
+      for (const doc of response.documents) {
+        const friendDoc = doc as unknown as FriendDocument;
+        
+        // Skip current user
+        if (friendDoc.$id === currentUserId) continue;
+        
+        // Skip if already friends
+        if (currentUserDoc?.friends?.includes(friendDoc.$id)) continue;
+        
+        // Skip if request already sent
+        if (currentUserDoc?.request?.includes(friendDoc.$id)) continue;
+        
+        // Skip if request already pending
+        if (currentUserDoc?.pending?.includes(friendDoc.$id)) continue;
+
+        // Check if username or name matches search term
+        const usernameMatch = friendDoc.username.toLowerCase().includes(cleanSearchTerm);
+        const nameMatch = friendDoc.name.toLowerCase().includes(cleanSearchTerm);
+        
+        if (usernameMatch || nameMatch) {
+          results.push({
+            id: friendDoc.$id,
+            username: friendDoc.username,
+            name: friendDoc.name,
+            avatar: friendDoc.avatar
+          });
+        }
+      }
+
+      // Sort results by relevance (exact matches first, then partial matches)
+      results.sort((a, b) => {
+        const aUsernameExact = a.username.toLowerCase() === cleanSearchTerm;
+        const bUsernameExact = b.username.toLowerCase() === cleanSearchTerm;
+        const aNameExact = a.name.toLowerCase() === cleanSearchTerm;
+        const bNameExact = b.name.toLowerCase() === cleanSearchTerm;
+        
+        if (aUsernameExact && !bUsernameExact) return -1;
+        if (bUsernameExact && !aUsernameExact) return 1;
+        if (aNameExact && !bNameExact) return -1;
+        if (bNameExact && !aNameExact) return 1;
+        
+        return a.username.localeCompare(b.username);
+      });
+
+      return results.slice(0, 3); // Return top 3 results
+    } catch (error) {
+      console.error('Error searching users:', error);
+      return [];
+    } finally {
+      setIsSearching(false);
     }
   };
 
@@ -714,6 +810,61 @@ export default function FriendsScreen() {
     setShowAddFriendModal(false);
   };
 
+  const handleSearchInput = async (text: string) => {
+    setAddFriendInput(text);
+    setSelectedUser(null);
+    
+    // Clear existing timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    if (text.length >= 2) {
+      // Debounce search by 300ms
+      searchTimeoutRef.current = setTimeout(async () => {
+        const results = await searchUsers(text);
+        setSearchResults(results);
+        setShowSearchDropdown(results.length > 0);
+      }, 300);
+    } else {
+      setSearchResults([]);
+      setShowSearchDropdown(false);
+    }
+  };
+
+  const handleSelectUser = (user: SearchResult) => {
+    setSelectedUser(user);
+    setSearchResults([]);
+    setShowSearchDropdown(false);
+    setShowAddFriendModal(false); // Hide main modal
+    setShowUserConfirmModal(true); // Show confirmation modal
+  };
+
+  const handleConfirmSendRequest = async () => {
+    if (selectedUser) {
+      await sendFriendRequest(selectedUser.username);
+      setSelectedUser(null);
+      setAddFriendInput('');
+      setShowUserConfirmModal(false);
+      setShowAddFriendModal(false);
+    }
+  };
+
+  const handleCancelConfirmation = () => {
+    setShowUserConfirmModal(false);
+    setShowAddFriendModal(true); // Restore main modal
+    setAddFriendInput(selectedUser?.username || ''); // Restore the search term
+  };
+
+  const resetAddFriendModal = () => {
+    setAddFriendInput('');
+    setSearchResults([]);
+    setShowSearchDropdown(false);
+    setSelectedUser(null);
+    setShowUserConfirmModal(false);
+    setShowAddFriendModal(false);
+  };
+
   const handleUnfriend = () => {
     if (selectedFriend) {
       removeFriend(selectedFriend.id);
@@ -752,6 +903,23 @@ export default function FriendsScreen() {
       }
     }
     return <View className="w-12 h-12 rounded-full bg-slate-200" />;
+  };
+
+  const renderSmallAvatarImage = (avatar: string) => {
+    if (avatar) {
+      if (avatarMap[avatar]) {
+        // Use Expo Image for preloaded assets
+        return <ExpoImage source={avatarMap[avatar]} style={{ width: 40, height: 40, borderRadius: 20 }} />;
+      } else if (avatar.includes('.') || isUserUploadedAvatar(avatar)) {
+        // Use React Native Image for fetched/uploaded images
+        const imageUrl = `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_USER_AVATAR_BUCKET_ID}/files/${avatar}/view?project=${APPWRITE_PROJECT_ID}`;
+        return <Image source={{ uri: imageUrl }} className="w-10 h-10 rounded-full" />;
+      } else {
+        // Fallback for any other avatar format
+        return <Image source={{ uri: avatar }} className="w-10 h-10 rounded-full" />;
+      }
+    }
+    return <View className="w-10 h-10 rounded-full bg-slate-200" />;
   };
 
   const renderFriendCard = (friend: Friend) => (
@@ -867,12 +1035,88 @@ export default function FriendsScreen() {
     </Modal>
   );
 
+  const renderSearchDropdown = () => (
+    showSearchDropdown && searchResults.length > 0 && (
+      <View className="absolute top-full left-0 right-0 bg-white border border-slate-200 rounded-xl mt-1 shadow-lg z-50 max-h-48">
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {searchResults.map((user, index) => (
+            <TouchableOpacity
+              key={user.id}
+              className={`flex-row items-center p-3 ${index !== searchResults.length - 1 ? 'border-b border-slate-100' : ''}`}
+              onPress={() => handleSelectUser(user)}
+            >
+              <View className="mr-3">
+                {renderSmallAvatarImage(user.avatar)}
+              </View>
+              <View className="flex-1">
+                <Text className="text-base font-semibold text-slate-800">{user.name}</Text>
+                <Text className="text-sm text-slate-500">@{user.username}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+          {isSearching && (
+            <View className="p-3 items-center">
+              <Text className="text-sm text-slate-500">Searching...</Text>
+            </View>
+          )}
+        </ScrollView>
+      </View>
+    )
+  );
+
+  const renderUserConfirmModal = () => (
+    <Modal
+      visible={showUserConfirmModal}
+      transparent
+      animationType="fade"
+      onRequestClose={handleCancelConfirmation}
+    >
+      <View className="flex-1 bg-black/50 justify-center items-center px-5">
+        <View className="bg-white rounded-2xl p-6 w-full max-w-[400px]">
+          <View className="flex-row items-center mb-4 gap-3">
+            <Image source={require('@/assets/icons/add-friend.png')} style={{ width: 24, height: 24, tintColor: '#4f46e5' }} />
+            <Text className="text-xl font-bold text-slate-800">Send Friend Request</Text>
+          </View>
+          
+          {selectedUser && (
+            <View className="items-center mb-6">
+              <View className="mb-4">
+                {renderAvatarImage(selectedUser.avatar)}
+              </View>
+              <Text className="text-lg font-semibold text-slate-800 mb-1">{selectedUser.name}</Text>
+              <Text className="text-base text-slate-500">@{selectedUser.username}</Text>
+            </View>
+          )}
+          
+          <Text className="text-base text-slate-700 leading-6 mb-6 text-center">
+            Do you want to send a friend request to this user?
+          </Text>
+          
+          <View className="flex-row gap-3">
+            <TouchableOpacity
+              className="flex-1 bg-slate-50 py-3 rounded-xl items-center border border-slate-200"
+              onPress={handleCancelConfirmation}
+            >
+              <Text className="text-slate-500 text-base font-medium">Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-1 bg-indigo-600 py-3 rounded-xl items-center"
+              onPress={handleConfirmSendRequest}
+            >
+              <Text className="text-white text-base font-semibold">Send Request</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
   const renderAddFriendModal = () => (
     <Modal
       visible={showAddFriendModal}
       transparent
       animationType="slide"
-      onRequestClose={() => setShowAddFriendModal(false)}
+      onRequestClose={resetAddFriendModal}
     >
       <View className="flex-1 bg-black/50 justify-center items-center px-5">
         <View className="bg-white rounded-2xl p-6 w-full max-w-[400px]">
@@ -881,23 +1125,35 @@ export default function FriendsScreen() {
             <Text className="text-xl font-bold text-slate-800">Add Friend</Text>
           </View>
           <Text className="text-base text-slate-700 leading-6 mb-3">
-            Enter your friend's username to send them a friend request.
+            Search for friends by username or name. Select a user to send them a friend request.
           </Text>
           <View className="relative mb-6">
-            <TextInput
-              className="ml-1 bg-white rounded-xl px-4 py-4 pl-8 text-base text-slate-800 border border-slate-200"
-              placeholder="Enter username"
-              placeholderTextColor="#9ca3af"
-              value={addFriendInput}
-              onChangeText={setAddFriendInput}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <Text className="absolute left-4 top-1/2  text-base text-slate-800 z-10" style={{ transform: [{ translateY: -8 }] }}>@</Text>
+            <View className={`flex-row items-center rounded-xl px-4 bg-white border border-slate-200`} 
+                  style={{ paddingVertical: Platform.OS === 'android' ? 8 : 16 }}>
+              <Text className="text-base text-slate-800 mr-1">@</Text>
+              <TextInput
+                className="flex-1 text-base text-slate-800"
+                placeholder="Search users..."
+                placeholderTextColor="#9ca3af"
+                value={addFriendInput}
+                onChangeText={handleSearchInput}
+                autoCapitalize="none"
+                autoCorrect={false}
+                blurOnSubmit={false}
+                style={Platform.OS === 'android' ? {
+                  height: 32,
+                  paddingVertical: 0,
+                  textAlignVertical: 'center',
+                  includeFontPadding: false
+                } : {}}
+              />
+            </View>
+            {renderSearchDropdown()}
           </View>
           <View className="flex-row gap-3">
-            <TouchableOpacity className="flex-1 bg-slate-50 py-3 rounded-xl items-center border border-slate-200"
-              onPress={() => setShowAddFriendModal(false)}
+            <TouchableOpacity
+              className="flex-1 bg-slate-50 py-3 rounded-xl items-center border border-slate-200"
+              onPress={resetAddFriendModal}
             >
               <Text className="text-slate-500 text-base font-medium">Cancel</Text>
             </TouchableOpacity>
@@ -1083,6 +1339,7 @@ export default function FriendsScreen() {
 
       {renderUnfriendModal()}
       {renderAddFriendModal()}
+      {renderUserConfirmModal()}
 
       <CustomAlert
         visible={showAlert}
