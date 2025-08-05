@@ -280,6 +280,7 @@ const CreateStory = () => {
             story: parsed.story,
             sentences: parsed.sentences,
             level: level,
+            premium: true, // Set premium = true for newly created stories
           };
           
           // Set audioID based on level and audio generation result

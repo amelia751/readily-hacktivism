@@ -2,6 +2,7 @@ import ContinueOrStartOverSheet from '@/components/ContinueOrStartOverSheet';
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
+import PremiumUpgradeModal from '@/components/ui/PremiumUpgradeModal';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, addSceneToUserCollection, APPWRITE_RESOURCE_DATABASE_ID, archiveUserScenario, databases, fetchWithJwt, getUserClickedScenes, removeScenarioFromUserCollection, storage, updateScenarioPrivacy } from '@/lib/appwrite';
@@ -47,6 +48,7 @@ const getAuthenticatedScenarioImageUrl = (imageID: string) => {
   
   return storage.getFileView(APPWRITE_SCENARIO_IMAGE_BUCKET_ID, imageID).toString();
 };
+
 
 // Separate component for saved phrase items to handle state properly
 const SavedPhraseItem = ({ item, onDelete, onAudioPress, audioStatus, audioLoading, playingAudioId }: { 
@@ -209,7 +211,8 @@ const ScenarioItem = ({
   current_learn,
   showLearn,
   getTranslation,
-  getScenarioFontSizes
+  getScenarioFontSizes,
+  isUserPremium
 }: { 
   item: any; 
   onPress: (scenario: any) => void; 
@@ -222,10 +225,14 @@ const ScenarioItem = ({
   showLearn: boolean;
   getTranslation: (translations: any, language: string) => string | null;
   getScenarioFontSizes: (language: string) => any;
+  isUserPremium: boolean;
 }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const [isRevealed, setIsRevealed] = useState(false);
   const isUserCreator = item.creator === userId;
+  
+  // Get image URL directly
+  const imageUri = item.scenario_image ? getAuthenticatedScenarioImageUrl(item.scenario_image) : null;
 
   const onGestureEvent = Animated.event(
     [{ nativeEvent: { translationX: translateX } }],
@@ -280,79 +287,95 @@ const ScenarioItem = ({
   const botRole = getTranslation(item.bot_role_translate, currentLangCode) || item.bot_role;
 
   const ScenarioContent = (
-    <TouchableOpacity
-      onPress={() => onPress(item)}
-      activeOpacity={0.8}
-      className="flex-row items-center border-b border-gray-100"
-      style={{ minHeight: 100 }}
-    >
-      <Image
-        source={(() => {
-          // Check if scenario has an image ID
-          if (item.scenario_image && APPWRITE_SCENARIO_IMAGE_BUCKET_ID) {
-            const authenticatedUrl = getAuthenticatedScenarioImageUrl(item.scenario_image);
-            if (authenticatedUrl) {
-              return { 
-                uri: authenticatedUrl,
-                cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-              };
+    <View style={{ position: 'relative' }}>
+      <TouchableOpacity
+        onPress={() => onPress(item)}
+        activeOpacity={0.8}
+        className="flex-row items-center border-b border-gray-100"
+        style={{ minHeight: 100 }}
+        disabled={item.premium && !isUserPremium} // Disable touch for premium scenarios if user is not premium
+      >
+        <Image
+          source={imageUri ? { uri: imageUri } : require('@/assets/images/interactive-chat.png')}
+          style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
+          resizeMode="cover"
+          defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
+          fadeDuration={Platform.OS === 'android' ? 300 : 0}
+          onError={(error) => {
+            console.log('Scenario image loading error:', error.nativeEvent.error);
+          }}
+          onLoadStart={() => {
+            if (Platform.OS === 'android') {
+              // Optional: Add loading state handling for Android
             }
-          }
-          // Fallback to default image
-          return require('@/assets/images/interactive-chat.png');
-        })()}
-        style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
-        resizeMode="cover"
-        defaultSource={Platform.OS === 'android' ? require('@/assets/images/interactive-chat.png') : undefined}
-        fadeDuration={Platform.OS === 'android' ? 300 : 0}
-        onError={(error) => {
-          console.log('Scenario image loading error:', error.nativeEvent.error);
-        }}
-        onLoadStart={() => {
-          if (Platform.OS === 'android') {
-            // Optional: Add loading state handling for Android
-          }
-        }}
-      />
-      <View className="flex-1 py-3 pr-2">
-        <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
-          {scenarioName}
-        </Text>
-        <View className="flex-row items-center mt-0.5">
-          <Ionicons name="person" size={16} color="#666" style={{ marginRight: 4 }} />
-          <Text className="text-gray-600 text-sm">
-            {yourRole}
+          }}
+        />
+        <View className="flex-1 py-3 pr-2">
+          <Text className={`font-bold text-gray-800 mb-1 ${getScenarioFontSizes(currentLangCode).nameClass}`}>
+            {scenarioName}
           </Text>
-        </View>
-        <View className="flex-row items-center mt-1">
-          <Bot size={16} color="#666" strokeWidth={2} style={{ marginRight: 4 }} />
-          <Text className="text-gray-600 text-sm">
-            {botRole}
-          </Text>
-        </View>
-        <View className="flex-row items-center mt-2">
-          {(() => {
-            // Helper function to get all translated tags for a specific language
-            const getTranslatedTags = (tagsTranslateArray: string[], languageCode: string): string[] => {
-              if (!tagsTranslateArray || !Array.isArray(tagsTranslateArray)) return [];
-              return tagsTranslateArray
-                .filter(tagStr => tagStr.startsWith(`${languageCode}:`))
-                .map(tagStr => tagStr.substring(languageCode.length + 1));
-            };
+          <View className="flex-row items-center mt-0.5">
+            <Ionicons name="person" size={16} color="#666" style={{ marginRight: 4 }} />
+            <Text className="text-gray-600 text-sm">
+              {yourRole}
+            </Text>
+          </View>
+          <View className="flex-row items-center mt-1">
+            <Bot size={16} color="#666" strokeWidth={2} style={{ marginRight: 4 }} />
+            <Text className="text-gray-600 text-sm">
+              {botRole}
+            </Text>
+          </View>
+          <View className="flex-row items-center mt-2">
+            {(() => {
+              // Helper function to get all translated tags for a specific language
+              const getTranslatedTags = (tagsTranslateArray: string[], languageCode: string): string[] => {
+                if (!tagsTranslateArray || !Array.isArray(tagsTranslateArray)) return [];
+                return tagsTranslateArray
+                  .filter(tagStr => tagStr.startsWith(`${languageCode}:`))
+                  .map(tagStr => tagStr.substring(languageCode.length + 1));
+              };
 
-            // Get translated tags or fall back to original tags
-            const translatedTags = getTranslatedTags(item.tags_translate, currentLangCode);
-            const tagsToShow = translatedTags.length > 0 ? translatedTags : (item.tags || []);
-            
-            return tagsToShow.slice(0, 3).map((tag: string, index: number) => (
-              <View key={index} className="bg-gray-100 rounded px-2 py-1 mr-2">
-                <Text className="text-gray-600 text-xs">{tag}</Text>
-              </View>
-            ));
-          })()}
+              // Get translated tags or fall back to original tags
+              const translatedTags = getTranslatedTags(item.tags_translate, currentLangCode);
+              const tagsToShow = translatedTags.length > 0 ? translatedTags : (item.tags || []);
+              
+              return tagsToShow.slice(0, 3).map((tag: string, index: number) => (
+                <View key={index} className="bg-gray-100 rounded px-2 py-1 mr-2">
+                  <Text className="text-gray-600 text-xs">{tag}</Text>
+                </View>
+              ));
+            })()}
+          </View>
         </View>
-      </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+      
+      {/* Premium overlay for non-premium users */}
+      {item.premium && !isUserPremium && (
+        <View 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.1)', // Even lighter gray overlay
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1,
+            borderRadius: 12, // Add rounded corners to match the image
+          }}
+        >
+          <TouchableOpacity 
+            className="bg-white rounded-lg px-4 py-2 flex-row items-center"
+            onPress={() => onPress(item)} // This will trigger the premium modal
+          >
+            <Ionicons name="lock-closed" size={16} color="#f59e0b" style={{ marginRight: 6 }} />
+            <Text className="text-gray-800 font-semibold text-sm">Premium</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
   );
 
   // Only apply gesture handler for "Your Scenes" tab
@@ -450,6 +473,7 @@ const Roleplay = () => {
   const [tabPositions, setTabPositions] = useState<{ [key: string]: number }>({});
   const [continueSheetVisible, setContinueSheetVisible] = useState(false);
   const [pendingScenario, setPendingScenario] = useState<any>(null);
+  const [premiumModalVisible, setPremiumModalVisible] = useState(false);
   
   // Monitor audio status to reset playing state when audio finishes
   useEffect(() => {
@@ -488,6 +512,10 @@ const Roleplay = () => {
   const instructLang = NATIVE_LANGUAGES.find(l => l.code === current_instruct);
   const learnLang = LEARN_LANGUAGES.find(l => l.code === current_learn);
   const [showLearn, setShowLearn] = useState(true);
+
+  // Check if user is premium
+  const isUserPremium = course?.role === 'premium' || course?.role === 'paid';
+
 
   // Helper function to determine font size based on language
   const getScenarioFontSizes = (language: string) => {
@@ -543,6 +571,7 @@ const Roleplay = () => {
         try {
           const queries = [
             Query.equal('private', false), // Only public scenarios
+            Query.orderAsc('premium'), // Sort by premium: false first, then true
             Query.orderDesc('$createdAt'),
             Query.offset(explorePage * 10),
             Query.limit(10),
@@ -1036,6 +1065,12 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
   };
 
   const handleScenarioClick = async (scenario: any) => {
+    // Check if scenario is premium and user is not premium
+    if (scenario.premium && !isUserPremium) {
+      setPremiumModalVisible(true);
+      return;
+    }
+    
     setPendingScenario(scenario);
     setContinueSheetVisible(true);
   };
@@ -1433,6 +1468,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
                     showLearn={showLearn}
                     getTranslation={getTranslation}
                     getScenarioFontSizes={getScenarioFontSizes}
+                    isUserPremium={isUserPremium}
                   />
                 );
               }}
@@ -1506,6 +1542,12 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
         onClose={() => { setContinueSheetVisible(false); setPendingScenario(null); }}
         userID={userId}
         scenarioID={pendingScenario ? pendingScenario.$id : ''}
+      />
+      
+      <PremiumUpgradeModal
+        visible={premiumModalVisible}
+        onClose={() => setPremiumModalVisible(false)}
+        featureType="roleplay_scenarios"
       />
     </View>
   );

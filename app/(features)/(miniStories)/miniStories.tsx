@@ -1,6 +1,7 @@
 import Drawer from '@/components/drawer';
 import SecondaryHeader from '@/components/secondaryHeader';
 import CustomAlert from '@/components/ui/CustomAlert';
+import PremiumUpgradeModal from '@/components/ui/PremiumUpgradeModal';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
@@ -37,6 +38,7 @@ const getAuthenticatedImageUrl = (imageID: string) => {
     return null;
   }
 };
+
 
 const AnimatedText = ({ text, style, className }: { text: string, style?: any, className?: string }) => {
   const opacity = React.useRef(new Animated.Value(1)).current;
@@ -85,7 +87,8 @@ const StoryItem = ({
   getAuthenticatedImageUrl,
   APPWRITE_STORY_IMAGE_BUCKET_ID,
   APPWRITE_PROJECT_ID,
-  LEVELS
+  LEVELS,
+  isUserPremium
 }: { 
   item: any; 
   onPress: (story: any) => void; 
@@ -103,10 +106,14 @@ const StoryItem = ({
   APPWRITE_STORY_IMAGE_BUCKET_ID: string | undefined;
   APPWRITE_PROJECT_ID: string | undefined;
   LEVELS: any;
+  isUserPremium: boolean;
 }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const [isRevealed, setIsRevealed] = useState(false);
   const isUserCreator = item.creator === userId;
+  
+  // Get image URL directly
+  const imageUri = item.imageID ? getAuthenticatedImageUrl(item.imageID) : null;
 
   const onGestureEvent = Animated.event(
     [{ nativeEvent: { translationX: translateX } }],
@@ -146,25 +153,16 @@ const StoryItem = ({
   };
 
   const StoryContent = (
-    <TouchableOpacity
-      onPress={() => onPress(item)}
-      activeOpacity={0.8}
-      className="flex-row items-center border-b border-gray-100"
-      style={{ minHeight: 100 }}
-    >
+    <View style={{ position: 'relative' }}>
+      <TouchableOpacity
+        onPress={() => onPress(item)}
+        activeOpacity={0.8}
+        className="flex-row items-center border-b border-gray-100"
+        style={{ minHeight: 100 }}
+        disabled={item.premium && !isUserPremium} // Disable touch for premium stories if user is not premium
+      >
       <Image
-        source={(() => {
-          if (item.imageID && APPWRITE_STORY_IMAGE_BUCKET_ID && APPWRITE_PROJECT_ID) {
-            const authenticatedUrl = getAuthenticatedImageUrl(item.imageID);
-            if (authenticatedUrl) {
-              return { 
-                uri: authenticatedUrl,
-                cache: Platform.OS === 'android' ? 'force-cache' : 'default'
-              };
-            }
-          }
-          return require('@/assets/images/creative-writing.png');
-        })()}
+        source={imageUri ? { uri: imageUri } : require('@/assets/images/creative-writing.png')}
         style={{ width: 90, height: 90, borderRadius: 12, margin: 12 }}
         resizeMode="cover"
         defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
@@ -211,7 +209,34 @@ const StoryItem = ({
           </View>
         </View>
       </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+      
+      {/* Premium overlay for non-premium users */}
+      {item.premium && !isUserPremium && (
+        <View 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.1)', // Light gray overlay
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1,
+            borderRadius: 12, // Add rounded corners to match the image
+          }}
+        >
+          <TouchableOpacity 
+            className="bg-white rounded-lg px-4 py-2 flex-row items-center"
+            onPress={() => onPress(item)} // This will trigger the premium modal
+          >
+            <Ionicons name="lock-closed" size={16} color="#f59e0b" style={{ marginRight: 6 }} />
+            <Text className="text-gray-800 font-semibold text-sm">Premium</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
   );
 
   // Only apply gesture handler for "Your Stories" tab
@@ -327,6 +352,10 @@ const MiniStories = () => {
   const [showLearn, setShowLearn] = useState(false); // Start with learn language (Chinese)
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
   
+  // Check if user is premium
+  const isUserPremium = course?.role === 'premium' || course?.role === 'paid';
+  const [premiumModalVisible, setPremiumModalVisible] = useState(false);
+  
   // Translation states
   const [translatedStories, setTranslatedStories] = useState<{[key: string]: {name?: string, description?: string}}>({});
   const [translationCache, setTranslationCache] = useState<Map<string, any>>(new Map());
@@ -387,6 +416,12 @@ const MiniStories = () => {
   // Handle story click - track if from explore tab
   const handleStoryClick = async (story: any) => {
     try {
+      // Check if story is premium and user is not premium
+      if (story.premium && !isUserPremium) {
+        setPremiumModalVisible(true);
+        return;
+      }
+      
       // If user is clicking on a story from explore tab, add it to their collection
       if (activeTab === 'explore' && userId && current_learn) {
         await addStoryToUserCollection({
@@ -725,6 +760,7 @@ const MiniStories = () => {
           const queries = [
             Query.equal('private', false),
             Query.equal('language', current_learn),
+            Query.orderAsc('premium'), // Sort by premium: false first, then true
             Query.orderDesc('$createdAt'),
             Query.limit(10),
             Query.offset(explorePage * 10),
@@ -1166,6 +1202,7 @@ const MiniStories = () => {
                     APPWRITE_STORY_IMAGE_BUCKET_ID={APPWRITE_STORY_IMAGE_BUCKET_ID}
                     APPWRITE_PROJECT_ID={APPWRITE_PROJECT_ID}
                     LEVELS={LEVELS}
+                    isUserPremium={isUserPremium}
                   />
                 );
               }}
@@ -1247,6 +1284,12 @@ const MiniStories = () => {
         onConfirm={alertConfig.onConfirm}
         onCancel={() => setShowAlert(false)}
         onClose={() => setShowAlert(false)}
+      />
+      
+      <PremiumUpgradeModal
+        visible={premiumModalVisible}
+        onClose={() => setPremiumModalVisible(false)}
+        featureType="mini_stories"
       />
     </View>
   );

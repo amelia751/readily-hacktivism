@@ -2,9 +2,12 @@ import useRevenueCat from '@/hooks/useRevenueCat';
 import { useRouter } from 'expo-router';
 import { Image, Modal, Text, TouchableOpacity, View } from 'react-native';
 
+type PremiumFeatureType = 'multiple_languages' | 'roleplay_scenarios' | 'mini_stories' | 'custom';
+
 interface PremiumUpgradeModalProps {
   visible: boolean;
   onClose: () => void;
+  featureType?: PremiumFeatureType;
   title?: string;
   message?: string;
 }
@@ -12,11 +15,47 @@ interface PremiumUpgradeModalProps {
 export default function PremiumUpgradeModal({ 
   visible, 
   onClose, 
-  title = "Upgrade to Premium",
-  message = "You need to upgrade to premium to access multiple languages." 
+  featureType = 'multiple_languages',
+  title,
+  message
 }: PremiumUpgradeModalProps) {
   const router = useRouter();
   const { hasUsedFreeTrial } = useRevenueCat();
+
+  // Dynamic content based on feature type
+  const getContent = () => {
+    const defaultTitle = "Upgrade to Premium";
+    
+    if (title && message) {
+      return { title, message };
+    }
+
+    switch (featureType) {
+      case 'multiple_languages':
+        return {
+          title: defaultTitle,
+          message: "You need to upgrade to premium to access multiple languages."
+        };
+      case 'roleplay_scenarios':
+        return {
+          title: defaultTitle,
+          message: "Unlock advanced roleplay scenarios and create unlimited custom scenarios."
+        };
+      case 'mini_stories':
+        return {
+          title: defaultTitle,
+          message: "Access premium stories and create unlimited custom stories for your learning journey."
+        };
+      case 'custom':
+      default:
+        return {
+          title: title || defaultTitle,
+          message: message || "You need to upgrade to premium to access this feature."
+        };
+    }
+  };
+
+  const content = getContent();
 
   const handleUpgrade = () => {
     onClose();
@@ -47,12 +86,12 @@ export default function PremiumUpgradeModal({
           
           {/* Title */}
           <Text className="text-xl font-bold text-center mb-2 text-gray-900">
-            {title}
+            {content.title}
           </Text>
           
           {/* Message */}
           <Text className="text-base text-center text-gray-600 mb-6 leading-6">
-            {message}
+            {content.message}
           </Text>
           
           {/* Buttons */}

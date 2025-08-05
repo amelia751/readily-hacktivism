@@ -527,6 +527,7 @@ Important:
           tags_translate: tagsTranslateArray, // Array of "lang:tag" strings
           private: privacy,
           creator: userId,
+          premium: true, // Set premium = true for newly created scenarios
         };
 
         addDebugInfo('Step 5: Saving to Database', {
