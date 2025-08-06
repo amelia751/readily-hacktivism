@@ -4,7 +4,7 @@
     "slug": "readily",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/target-icon.png",
+    "icon": "./assets/images/logo.png",
     "scheme": "readily",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -50,7 +50,7 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/target-icon.png"
+      "favicon": "./assets/images/logo.png"
     },
     "plugins": [
       [
@@ -63,7 +63,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/goal-targeting.png",
+          "image": "./assets/lottie/goal-targeting.json",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
