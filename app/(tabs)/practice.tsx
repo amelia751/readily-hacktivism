@@ -147,8 +147,8 @@ export default function PracticeScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* Mistakes Collection */}
-            <TouchableOpacity 
+            {/* Mistakes Collection - Commented out (not prod ready) */}
+            {/* <TouchableOpacity 
               className="bg-white rounded-2xl border border-gray-200 px-5 shadow-sm"
               onPress={() => router.push('/(practice)/(mistakes)/mistakes')}
             >
@@ -164,7 +164,7 @@ export default function PracticeScreen() {
                   />
                 </View>
               </View>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
         </View>
       </View>

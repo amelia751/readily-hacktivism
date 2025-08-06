@@ -246,8 +246,8 @@ const StoryItem = ({
         {/* Action buttons background */}
         {isRevealed && (
           <View className="absolute right-1 top-0 bottom-0 flex-row justify-center items-center z-10 ml-0.5">
-            {/* Privacy toggle button (only for user's own stories) */}
-            {isUserCreator && (
+            {/* Privacy toggle button (only for user's own stories) - Commented out temporarily */}
+            {false && isUserCreator && (
               <View className="w-20 bg-yellow-500 rounded-xl justify-center items-center mr-1" style={{ height: '100%' }}>
                 <TouchableOpacity
                   onPress={() => onPrivacyToggle(item)}
@@ -538,8 +538,8 @@ const MiniStories = () => {
     setShowAlert(true);
   };
 
-  // Handle privacy toggle with confirmation
-  const handlePrivacyToggle = (story: any) => {
+  // Handle privacy toggle with confirmation - Commented out temporarily
+  /* const handlePrivacyToggle = (story: any) => {
     const currentPrivacy = story.private;
     const newPrivacy = !currentPrivacy;
     
@@ -586,7 +586,7 @@ const MiniStories = () => {
     });
     
     setShowAlert(true);
-  };
+  }; */
 
   // Fetch current user ID on mount
   useEffect(() => {
@@ -1189,7 +1189,7 @@ const MiniStories = () => {
                     item={item}
                     onPress={handleStoryClick}
                     onDelete={handleDeleteStory}
-                    onPrivacyToggle={handlePrivacyToggle}
+                    onPrivacyToggle={() => {}} // handlePrivacyToggle commented out
                     showLearn={showLearn}
                     translatedStories={translatedStories}
                     current_instruct={current_instruct}

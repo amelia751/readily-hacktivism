@@ -86,7 +86,7 @@ export async function getUserCountryCode(): Promise<string> {
     }
 
     // Method 2: Parse from full locale string
-    const locale = Localization.getLocales()[0]?.languageTag || Localization.locale;
+    const locale = Localization.getLocales()[0]?.languageTag;
     console.log('🗣️ Locale string:', locale);
     
     if (locale) {
@@ -102,7 +102,7 @@ export async function getUserCountryCode(): Promise<string> {
     }
 
     // Additional debugging - check timezone
-    const timezone = Localization.timezone;
+    const timezone = Localization.getCalendars()[0]?.timeZone;
     console.log('🕐 Device timezone:', timezone);
 
     // Fallback to US if no detection method works

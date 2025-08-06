@@ -94,17 +94,17 @@ export default function PremiumUpgradeModal({
             {content.message}
           </Text>
           
-          {/* Buttons */}
+          {/* Buttons - Commented out temporarily (unlock features not rewritten yet) */}
           <View className="w-full space-y-3">
             {/* Upgrade Button */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               className="bg-indigo-600 rounded-full py-3 w-full"
               onPress={handleUpgrade}
             >
               <Text className="text-white text-center text-lg font-semibold">
                 {hasUsedFreeTrial() ? 'Get Premium' : 'Start Free Trial'}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             
             {/* Cancel Button */}
             <TouchableOpacity
@@ -112,7 +112,7 @@ export default function PremiumUpgradeModal({
               onPress={onClose}
             >
               <Text className="text-gray-500 text-center text-base font-medium">
-                Maybe Later
+                Close
               </Text>
             </TouchableOpacity>
           </View>

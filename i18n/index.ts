@@ -136,13 +136,13 @@ const loadSavedLanguage = async () => {
       try {
         const { getCurrentUser } = await import("@/lib/appwrite");
         const user = await getCurrentUser();
-        if (user?.id) {
-          const { getUserProfile } = await import("@/lib/queries");
-          const profile = await getUserProfile(user.id);
+        if (user?.$id) {
+          const { getUserProfile } = await import("@/lib/appwrite");
+          const profile = await getUserProfile(user.$id);
           if (profile?.current_instruct && supportedLocales.includes(profile.current_instruct)) {
             savedLanguage = profile.current_instruct;
             // Sync to AsyncStorage for future use
-            await AsyncStorage.setItem("language", savedLanguage);
+            await AsyncStorage.setItem("language", savedLanguage!);
           }
         }
       } catch (profileError) {

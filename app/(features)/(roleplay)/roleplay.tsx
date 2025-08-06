@@ -385,8 +385,8 @@ const ScenarioItem = ({
         {/* Action buttons background */}
         {isRevealed && (
           <View className="absolute right-1 top-0 bottom-0 flex-row justify-center items-center z-10 ml-0.5">
-            {/* Privacy toggle button (only for user's own scenarios) */}
-            {isUserCreator && (
+            {/* Privacy toggle button (only for user's own scenarios) - Commented out temporarily */}
+            {false && isUserCreator && (
               <View className="w-20 bg-yellow-500 rounded-xl justify-center items-center mr-1" style={{ height: '100%' }}>
                 <TouchableOpacity
                   onPress={() => onPrivacyToggle(item)}
@@ -1176,8 +1176,8 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     });
   };
 
-  // Handle scenario privacy toggle
-  const handlePrivacyToggle = async (scenario: any) => {
+  // Handle scenario privacy toggle - Commented out temporarily
+  /* const handlePrivacyToggle = async (scenario: any) => {
     const isUserCreator = scenario.creator === userId;
     
     if (!isUserCreator) {
@@ -1236,7 +1236,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       confirmText: 'OK',
       cancelText: 'Cancel',
     });
-  };
+  }; */
 
   return (
     <View className="flex-1 bg-white">
@@ -1460,7 +1460,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
                     item={item}
                     onPress={handleScenarioClick}
                     onDelete={handleDeleteScenario}
-                    onPrivacyToggle={handlePrivacyToggle}
+                    onPrivacyToggle={() => {}} // handlePrivacyToggle commented out
                     activeTab={activeTab}
                     userId={userId}
                     current_instruct={current_instruct}

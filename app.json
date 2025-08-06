@@ -63,7 +63,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/lottie/goal-targeting.json",
+          "image": "./assets/images/goal-targeting.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
