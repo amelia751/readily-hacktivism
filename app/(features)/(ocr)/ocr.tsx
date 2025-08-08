@@ -90,7 +90,6 @@ async function convertImageToBase64(imageUri: string): Promise<string> {
     });
     return base64;
   } catch (error) {
-    console.error('Error converting image to base64:', error);
     throw new Error('Failed to convert image to base64');
   }
 }
@@ -197,7 +196,6 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
     const data = await response.json();
     return data.reply || data.answer || data.choices?.[0]?.message?.content || 'Translation unavailable';
   } catch (error) {
-    console.error('Translation error:', error);
     throw new Error('Failed to translate text');
   }
 }
@@ -310,7 +308,6 @@ export default function OCRScreen() {
         Alert.alert('No Text Detected', 'No text was found in the image. Please try with a clearer image.');
       }
     } catch (error) {
-      console.error('OCR Error:', error);
       Alert.alert('OCR Error', 'Failed to detect text from image. Please try again.');
     } finally {
       setIsProcessing(false);
@@ -327,7 +324,6 @@ export default function OCRScreen() {
       const translation = await translateText(text, targetLanguage);
       setTranslatedText(translation);
     } catch (error) {
-      console.error('Translation error:', error);
       Alert.alert('Translation Error', 'Failed to translate the text. Please try again.');
     } finally {
       setIsTranslating(false);
@@ -345,7 +341,6 @@ export default function OCRScreen() {
       });
       setShowAlert(true);
     } catch (error) {
-      console.error('Copy error:', error);
       setAlertConfig({
         title: 'Error',
         text: 'Failed to copy text',
@@ -410,7 +405,6 @@ export default function OCRScreen() {
           // Start OCR processing
           await detectTextFromImage(photo.uri);
         } catch (error) {
-          console.error('Error taking picture:', error);
           Alert.alert('Error', 'Failed to capture image');
         }
       }
@@ -441,7 +435,6 @@ export default function OCRScreen() {
         await detectTextFromImage(result.assets[0].uri);
       }
     } catch (error) {
-      console.error('Error selecting image:', error);
       Alert.alert('Error', 'Failed to select image from gallery');
     }
   };

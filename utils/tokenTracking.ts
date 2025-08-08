@@ -125,7 +125,7 @@ class TokenCacheMonitor {
                       (this.hits > 20 && currentRate % 10 === 0 && currentRate !== this.lastLoggedRate);
      
      if (shouldLog) {
-       console.log(`📊 [TOKEN HIT] Source: ${source} | Hit Rate: ${currentRate}% (${this.hits}/${this.hits + this.misses})`);
+       // console.log(`📊 [TOKEN HIT] Source: ${source} | Hit Rate: ${currentRate}% (${this.hits}/${this.hits + this.misses})`);
        this.lastLoggedRate = currentRate;
      }
    }
@@ -139,7 +139,7 @@ class TokenCacheMonitor {
 
  recordError(error: any) {
    this.errors++;
-   console.error('🚨 [TOKEN ERROR]', error);
+   // console.error('🚨 [TOKEN ERROR]', error);
  }
 
 
@@ -408,13 +408,13 @@ class OfflineSyncManager {
      this.isOnline = navigator.onLine;
     
      window.addEventListener('online', () => {
-       console.log('📶 [OFFLINE SYNC] Back online, starting sync...');
+       // console.log('📶 [OFFLINE SYNC] Back online, starting sync...');
        this.isOnline = true;
        this.processPendingOperations();
      });
     
      window.addEventListener('offline', () => {
-       console.log('📴 [OFFLINE SYNC] Gone offline, queuing operations...');
+       // console.log('📴 [OFFLINE SYNC] Gone offline, queuing operations...');
        this.isOnline = false;
      });
    }
@@ -431,7 +431,7 @@ class OfflineSyncManager {
    };
   
    this.operationQueue.push(queuedOperation);
-   console.log(`📥 [OFFLINE SYNC] Queued operation: ${operation.type} (${this.operationQueue.length} pending)`);
+   // console.log(`📥 [OFFLINE SYNC] Queued operation: ${operation.type} (${this.operationQueue.length} pending)`);
   
    // Try to sync immediately if online
    if (this.isOnline) {
@@ -444,7 +444,7 @@ class OfflineSyncManager {
    if (this.syncInProgress || this.operationQueue.length === 0) return;
   
    this.syncInProgress = true;
-   console.log(`🔄 [OFFLINE SYNC] Processing ${this.operationQueue.length} pending operations...`);
+   // console.log(`🔄 [OFFLINE SYNC] Processing ${this.operationQueue.length} pending operations...`);
   
    const operations = [...this.operationQueue];
    let successCount = 0;
@@ -461,13 +461,13 @@ class OfflineSyncManager {
        }
       
        successCount++;
-       console.log(`✅ [OFFLINE SYNC] Completed: ${operation.type}`);
+       // console.log(`✅ [OFFLINE SYNC] Completed: ${operation.type}`);
       
  } catch (error) {
        operation.retryCount++;
       
        if (operation.retryCount >= this.maxRetries) {
-         console.error(`❌ [OFFLINE SYNC] Max retries exceeded for ${operation.type}:`, error);
+         // console.error(`❌ [OFFLINE SYNC] Max retries exceeded for ${operation.type}:`, error);
          // Remove failed operation after max retries
          const index = this.operationQueue.findIndex(op => op.id === operation.id);
          if (index >= 0) {
@@ -475,13 +475,13 @@ class OfflineSyncManager {
          }
          failureCount++;
        } else {
-         console.warn(`⚠️ [OFFLINE SYNC] Retry ${operation.retryCount}/${this.maxRetries} for ${operation.type}:`, error);
+         // console.warn(`⚠️ [OFFLINE SYNC] Retry ${operation.retryCount}/${this.maxRetries} for ${operation.type}:`, error);
        }
      }
    }
   
    this.syncInProgress = false;
-   console.log(`🏁 [OFFLINE SYNC] Sync complete: ${successCount} success, ${failureCount} failed`);
+   // console.log(`🏁 [OFFLINE SYNC] Sync complete: ${successCount} success, ${failureCount} failed`);
  }
 
 
@@ -836,7 +836,7 @@ class UnifiedTokenManager {
    });
 
    if (uncachedTokens.length === 0) {
-     console.log(`🚀 [BATCH] All ${tokenTexts.length} tokens found in memory cache`);
+     // console.log(`🚀 [BATCH] All ${tokenTexts.length} tokens found in memory cache`);
      return results;
    }
 
@@ -860,7 +860,7 @@ class UnifiedTokenManager {
    }
 
    if (stillUncached.length === 0) {
-     console.log(`🚀 [BATCH] All remaining tokens found in query cache`);
+     // console.log(`🚀 [BATCH] All remaining tokens found in query cache`);
      return results;
    }
 
@@ -881,7 +881,7 @@ class UnifiedTokenManager {
    });
 
    if (notInRedis.length === 0) {
-     console.log(`🚀 [BATCH] All remaining tokens found in Redis cache`);
+     // console.log(`🚀 [BATCH] All remaining tokens found in Redis cache`);
      return results;
    }
 
@@ -924,7 +924,7 @@ class UnifiedTokenManager {
        await tokenCache.batchSet(userId, languageCode, tokensToCache);
      }
 
-     console.log(`🚀 [BATCH] Retrieved ${results.size} tokens, ${tokensToCache.size} from database`);
+     // console.log(`🚀 [BATCH] Retrieved ${results.size} tokens, ${tokensToCache.size} from database`);
    } catch (error) {
      this.monitor.recordError(error);
      // Set remaining tokens as null on error
@@ -952,7 +952,7 @@ class UnifiedTokenManager {
            targetSet.delete(targetToken); // Remove found token
            break; // Move to next tokenString
          } catch (error) {
-           console.error(`Error parsing token data for "${targetToken}":`, error);
+           // console.error(`Error parsing token data for "${targetToken}":`, error);
          }
        }
      }
@@ -961,7 +961,7 @@ class UnifiedTokenManager {
      if (targetSet.size === 0) break;
    }
 
-   console.log(`📊 [BATCH DB] Found ${results.size}/${targetTokens.length} tokens in document`);
+   // console.log(`📊 [BATCH DB] Found ${results.size}/${targetTokens.length} tokens in document`);
    return results;
  }
 
@@ -982,7 +982,7 @@ class UnifiedTokenManager {
        .slice(0, 20); // Increased batch size
 
      if (uncachedTokens.length > 0) {
-       console.log(`🔮 [PREFETCH BATCH] Loading ${uncachedTokens.length} tokens in background`);
+       // console.log(`🔮 [PREFETCH BATCH] Loading ${uncachedTokens.length} tokens in background`);
        
        // Use batch operation instead of sequential loading
        const batchResults = await this.batchGetTokenData(userId, languageCode, uncachedTokens);
@@ -995,11 +995,11 @@ class UnifiedTokenManager {
          }
        });
        
-       console.log(`✅ [PREFETCH BATCH] Successfully prefetched ${prefetchedCount}/${uncachedTokens.length} tokens`);
+       // console.log(`✅ [PREFETCH BATCH] Successfully prefetched ${prefetchedCount}/${uncachedTokens.length} tokens`);
      }
    } catch (error) {
      this.monitor.recordError(error);
-     console.error('🚨 [PREFETCH BATCH] Error during batch prefetch:', error);
+     // console.error('🚨 [PREFETCH BATCH] Error during batch prefetch:', error);
    }
  }
 
@@ -1016,20 +1016,20 @@ class UnifiedTokenManager {
      });
 
      if (uncachedTokens.length === 0) {
-       console.log(`🎯 [STORY PREFETCH] All ${storyTokens.length} story tokens already cached`);
+       // console.log(`🎯 [STORY PREFETCH] All ${storyTokens.length} story tokens already cached`);
        return;
      }
 
-     console.log(`🎯 [STORY PREFETCH] Batch loading ${uncachedTokens.length}/${storyTokens.length} story tokens`);
+     // console.log(`🎯 [STORY PREFETCH] Batch loading ${uncachedTokens.length}/${storyTokens.length} story tokens`);
      
      const startTime = Date.now();
      await this.batchGetTokenData(userId, languageCode, uncachedTokens);
      const duration = Date.now() - startTime;
      
-     console.log(`✅ [STORY PREFETCH] Completed in ${duration}ms`);
+     // console.log(`✅ [STORY PREFETCH] Completed in ${duration}ms`);
    } catch (error) {
      this.monitor.recordError(error);
-     console.error('🚨 [STORY PREFETCH] Error during story token prefetch:', error);
+     // console.error('🚨 [STORY PREFETCH] Error during story token prefetch:', error);
    }
  }
 
@@ -1130,7 +1130,7 @@ class UnifiedTokenManager {
      // Background database update (fire and forget)
      this.updateTokenInDatabase(userId, languageCode, tokenText, updatedData).catch(error => {
        this.monitor.recordError(error);
-       console.error('Background token update failed:', error);
+       // console.error('Background token update failed:', error);
      });
 
 
@@ -1183,7 +1183,7 @@ class UnifiedTokenManager {
          ...rawData
        });
      } catch (parseError) {
-       console.error('🚨 [TOKEN PARSING] Failed to parse token:', tokenString, parseError);
+       // console.error('🚨 [TOKEN PARSING] Failed to parse token:', tokenString, parseError);
        const tokenText = tokenString.split(':')[0] || tokenString;
        return this.calculateTokenStats({
          text: tokenText,
@@ -1237,7 +1237,7 @@ class UnifiedTokenManager {
      );
 
 
-     console.log(`✅ [TOKEN] "${tokenText}" deleted from all caches and database`);
+     // console.log(`✅ [TOKEN] "${tokenText}" deleted from all caches and database`);
    } catch (error) {
      this.monitor.recordError(error);
      throw error;
@@ -1375,7 +1375,7 @@ class UnifiedTokenManager {
    try {
      return JSON.parse(found.substring(targetToken.length + 1));
    } catch (error) {
-     console.error('Failed to parse token data:', error);
+     // console.error('Failed to parse token data:', error);
      return null;
    }
  }
@@ -1498,7 +1498,7 @@ class UnifiedTokenManager {
    this.lruCache.clear();
    this.documentCache.clear();
    this.recentTokens = [];
-   console.log('🧹 [TOKEN] All caches cleared');
+   // console.log('🧹 [TOKEN] All caches cleared');
  }
 
 

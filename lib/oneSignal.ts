@@ -12,13 +12,13 @@ export const initializeOneSignal = () => {
 
   // Handle notification clicks
   OneSignal.Notifications.addEventListener('click', (event) => {
-    console.log('OneSignal: notification clicked:', event);
+    // console.log('OneSignal: notification clicked:', event);
     // Handle notification click here (navigate to specific screen, etc.)
   });
 
   // Handle notification received while app is in foreground
   OneSignal.Notifications.addEventListener('foregroundWillDisplay', (event) => {
-    console.log('OneSignal: notification will show in foreground:', event);
+    // console.log('OneSignal: notification will show in foreground:', event);
     
     // You can prevent the notification from showing:
     // event.preventDefault();

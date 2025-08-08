@@ -27,7 +27,7 @@ const useTokenErrorHandler = () => {
 
 
  const handleError = useCallback((error: any, type: TokenError['type'], retryFn?: () => void) => {
-   console.error(`🚨 [SMART_TOKEN_ERROR] ${type}:`, error);
+   // console.error(`🚨 [SMART_TOKEN_ERROR] ${type}:`, error);
    setError({
      type,
      message: error.message || 'An unexpected error occurred',
@@ -93,7 +93,7 @@ export const useSmartToken = (
          setTokenData(cachedData);
          // Only log if it's a learning word to reduce noise
          if (cachedData.status === 'learning') {
-           console.log(`⚡ [SMART_TOKEN] Cache hit for learning word "${token}":`, cachedData.status);
+           // console.log(`⚡ [SMART_TOKEN] Cache hit for learning word "${token}":`, cachedData.status);
          }
          return;
        }
@@ -104,7 +104,7 @@ export const useSmartToken = (
        
        // Only log individual loads for learning words to reduce noise
        if (data && data.status === 'learning') {
-         console.log(`📦 [SMART_TOKEN] Individual load for "${token}":`, data.status);
+         // console.log(`📦 [SMART_TOKEN] Individual load for "${token}":`, data.status);
        }
      } catch (error) {
        handleError(error, 'loading', () => loadTokenData());
@@ -118,7 +118,7 @@ export const useSmartToken = (
 
  // Handle token deletion from SmartDictionary
  const handleTokenDeleted = useCallback(() => {
-   console.log(`Token "${token}" was deleted from tracking database`);
+   // console.log(`Token "${token}" was deleted from tracking database`);
    setTokenData(null); // Reset to untracked state
    clearError();
  }, [token, clearError]);
@@ -128,14 +128,14 @@ export const useSmartToken = (
  const handleTokenPress = useCallback(async () => {
    if (isTrackingLoading || !isValidWord || !userId || !languageCode) return;
   
-   console.log(`📦 [SMART_TOKEN] Token pressed: "${token}"`);
+   // console.log(`📦 [SMART_TOKEN] Token pressed: "${token}"`);
    setIsTrackingLoading(true);
    clearError();
   
    try {
      // Use the unified system for optimistic updates
      const updatedData = await handleTokenClick(userId, languageCode, token);
-     console.log(`⚡ [SMART_TOKEN] Updated token data for "${token}":`, updatedData);
+     // console.log(`⚡ [SMART_TOKEN] Updated token data for "${token}":`, updatedData);
      setTokenData(updatedData);
      onTokenClick?.(updatedData);
     

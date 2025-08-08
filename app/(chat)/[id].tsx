@@ -197,7 +197,7 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       staticTokens: Array.isArray(parsed.staticTokens) ? parsed.staticTokens : []
     };
   }, retryConfig.translation).catch(error => {
-    console.error('Translation failed after retries:', error);
+    // console.error('Translation failed after retries:', error);
     return {
       translation: 'Translation unavailable',
       allTokens: [],
@@ -299,7 +299,7 @@ export default function ChatScreen() {
   // Watch for language changes and reload messages
   useEffect(() => {
     if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
-      console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
+      // console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
       setCurrentLearnLanguage(courseLearnLanguage);
       
       // Check for failed translations before reloading
@@ -331,7 +331,7 @@ export default function ChatScreen() {
       const failedMessageIds = detectFailedTranslations(allMessagesResponse.documents, language);
       
       if (failedMessageIds.length > 0) {
-        console.log(`🔄 [CHAT RETRY] Found ${failedMessageIds.length} failed translations for ${language}`);
+        // console.log(`🔄 [CHAT RETRY] Found ${failedMessageIds.length} failed translations for ${language}`);
         
         const retryResults = await retryFailedTranslations(
           failedMessageIds,
@@ -342,7 +342,7 @@ export default function ChatScreen() {
         );
 
         if (retryResults.length > 0) {
-          console.log(`✅ [CHAT RETRY] Successfully retried ${retryResults.length} translations`);
+          // console.log(`✅ [CHAT RETRY] Successfully retried ${retryResults.length} translations`);
           
           // Update local state with successful retries
           setMessages(prev => prev.map(msg => {
@@ -361,7 +361,7 @@ export default function ChatScreen() {
         }
       }
     } catch (error) {
-      console.error('❌ [CHAT RETRY] Failed to retry failed translations:', error);
+      // console.error('❌ [CHAT RETRY] Failed to retry failed translations:', error);
     }
   };
 
@@ -395,10 +395,10 @@ export default function ChatScreen() {
         await Promise.all(updatePromises);
         
         if (unreadResponse.documents.length > 0) {
-          console.log(`Marked ${unreadResponse.documents.length} messages as read`);
+          // console.log(`Marked ${unreadResponse.documents.length} messages as read`);
         }
       } catch (error) {
-        console.error('Failed to mark messages as read:', error);
+        // console.error('Failed to mark messages as read:', error);
       }
     };
 
@@ -439,7 +439,7 @@ export default function ChatScreen() {
               return;
             }
             
-            console.log('✅ [REALTIME] Message event:', response.events);
+            // console.log('✅ [REALTIME] Message event:', response.events);
             
             if (response.events.includes('databases.*.collections.*.documents.*.create')) {
               // New message created
@@ -489,7 +489,7 @@ export default function ChatScreen() {
               return;
             }
             
-            console.log('✅ [REALTIME] Room event:', response.events);
+            // console.log('✅ [REALTIME] Room event:', response.events);
             
             if (response.events.includes('databases.*.collections.*.documents.*.update')) {
               const updatedRoom = response.payload;
@@ -528,7 +528,7 @@ export default function ChatScreen() {
                   return;
                 }
                 
-                console.log('✅ [REALTIME] Friend status event:', response.events);
+                // console.log('✅ [REALTIME] Friend status event:', response.events);
                 
                 if (response.events.includes('databases.*.collections.*.documents.*.update')) {
                   const updatedFriend = response.payload;
@@ -575,7 +575,7 @@ export default function ChatScreen() {
   };
 
   const handleNewRealtimeMessage = async (newMessage: any) => {
-    console.log('Handling new real-time message:', newMessage);
+    // console.log('Handling new real-time message:', newMessage);
     
     // Mark connection as healthy when receiving messages
     setConnectionState('connected');
@@ -618,7 +618,7 @@ export default function ChatScreen() {
         clickableTokens = JSON.parse(existingClickableTokensStr);
         staticTokens = JSON.parse(existingStaticTokensStr);
       } catch (error) {
-        console.error('Failed to parse existing tokens:', error);
+        // console.error('Failed to parse existing tokens:', error);
       }
 
       chatMessage = {
@@ -661,7 +661,7 @@ export default function ChatScreen() {
       // Check if message already exists in current state
       const existingIndex = prev.findIndex(msg => msg.id === newMessage.$id);
       if (existingIndex !== -1) {
-        console.log('Message already exists in state, skipping duplicate');
+        // console.log('Message already exists in state, skipping duplicate');
         return prev;
       }
 
@@ -685,7 +685,7 @@ export default function ChatScreen() {
   };
 
   const handleUpdatedRealtimeMessage = (updatedMessage: any) => {
-    console.log('Handling updated real-time message:', updatedMessage);
+    // console.log('Handling updated real-time message:', updatedMessage);
     
     setMessages(prev => prev.map(msg => {
       if (msg.id === updatedMessage.$id) {
@@ -715,7 +715,7 @@ export default function ChatScreen() {
             clickableTokens = JSON.parse(newClickableTokensStr);
             staticTokens = JSON.parse(newStaticTokensStr);
           } catch (error) {
-            console.error('Failed to parse updated tokens:', error);
+            // console.error('Failed to parse updated tokens:', error);
           }
 
           return {
@@ -741,7 +741,7 @@ export default function ChatScreen() {
   };
 
   const handleRoomUpdate = (updatedRoom: any) => {
-    console.log('Handling room update:', updatedRoom);
+    // console.log('Handling room update:', updatedRoom);
     
     // Update local room state
     setChatRoom(updatedRoom);
@@ -751,7 +751,7 @@ export default function ChatScreen() {
       const typingUsers = updatedRoom.typing_users || [];
       const friendTypingNow = typingUsers.some((userId: string) => userId !== currentUserId);
       setFriendTyping(friendTypingNow);
-      console.log(`👁️ Friend typing status: ${friendTypingNow}`);
+      // console.log(`👁️ Friend typing status: ${friendTypingNow}`);
     }
   };
 
@@ -764,7 +764,7 @@ export default function ChatScreen() {
         { have_read: true }
       );
     } catch (error) {
-      console.error('Failed to mark message as read:', error);
+      // console.error('Failed to mark message as read:', error);
     }
   };
 
@@ -795,9 +795,9 @@ export default function ChatScreen() {
         }
       );
 
-      console.log(`Background translation completed for ${language}:`, result.translation);
+      // console.log(`Background translation completed for ${language}:`, result.translation);
     } catch (error) {
-      console.error('Failed to translate message in background:', error);
+      // console.error('Failed to translate message in background:', error);
     }
   };
 
@@ -831,11 +831,11 @@ export default function ChatScreen() {
         );
 
         setIsTyping(typing);
-        console.log(`✅ Typing indicator updated: ${typing ? 'started' : 'stopped'} typing`);
+        // console.log(`✅ Typing indicator updated: ${typing ? 'started' : 'stopped'} typing`);
       } catch (updateError: any) {
         // Check if it's a schema/attribute error
         if (updateError.message?.includes('typing_users') || updateError.message?.includes('Unknown attribute')) {
-          console.log('⚠️ typing_users attribute not found in database schema. Skipping typing indicator.');
+          // console.log('⚠️ typing_users attribute not found in database schema. Skipping typing indicator.');
           // Still update local state for UI feedback
           setIsTyping(typing);
           return;
@@ -843,7 +843,7 @@ export default function ChatScreen() {
         throw updateError; // Re-throw if it's a different error
       }
     } catch (error: any) {
-      console.error('Failed to update typing indicator:', error);
+      // console.error('Failed to update typing indicator:', error);
       // Don't show this error to users since typing indicators are not critical
     }
   };

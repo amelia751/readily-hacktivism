@@ -10,9 +10,9 @@ export async function testSupabaseConnection() {
   // Query the 'users' table
   const { data, error } = await supabase.from('users').select('*').limit(1);
   if (error) {
-    console.error('Supabase connection error:', error.message);
+    // console.error('Supabase connection error:', error.message);
     return false;
   }
-  console.log('Supabase connected!');
+  // console.log('Supabase connected!');
   return true;
 }

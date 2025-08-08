@@ -105,13 +105,13 @@ export async function testAppwriteCourseCollection() {
       APPWRITE_COURSE_COLLECTION_ID,
       []
     );
-    console.log('Appwrite collection connected! Documents:', result.documents);
+    // console.log('Appwrite collection connected! Documents:', result.documents);
     return true;
   } catch (error) {
     if (error instanceof Error) {
-      console.error('Appwrite connection error:', error.message);
+      // console.error('Appwrite connection error:', error.message);
     } else {
-      console.error('Appwrite connection error:', error);
+      // console.error('Appwrite connection error:', error);
     }
     return false;
   }
@@ -499,11 +499,11 @@ export async function updateUserName(name: string) {
             name,
             userProfile.avatar || ''
           );
-          console.log('Successfully updated friends collection with new display name');
+          // console.log('Successfully updated friends collection with new display name');
         }
       }
     } catch (error) {
-      console.error('Failed to update friends collection after name update:', error);
+      // console.error('Failed to update friends collection after name update:', error);
     }
     
     return nameUpdate;
@@ -548,7 +548,7 @@ export async function getUserCourses(uid: string) {
     );
     return result.documents;
   } catch (error) {
-    console.error('Failed to fetch user courses:', error);
+    // console.error('Failed to fetch user courses:', error);
     return [];
   }
 } 
@@ -638,7 +638,7 @@ export async function getDictionaryEntries({ language, term }: { language: strin
   try {
     // Validate inputs to prevent Appwrite query errors
     if (!language || !term || term.trim() === '') {
-      console.warn('getDictionaryEntries: Invalid language or term provided', { language, term });
+      // console.warn('getDictionaryEntries: Invalid language or term provided', { language, term });
       return [];
     }
 
@@ -655,7 +655,7 @@ export async function getDictionaryEntries({ language, term }: { language: strin
     );
     return result.documents || [];
   } catch (error) {
-    console.error('Failed to fetch dictionary entries:', error);
+    // console.error('Failed to fetch dictionary entries:', error);
     return [];
   }
 }
@@ -723,7 +723,7 @@ export async function getSentenceEntry({ language, sentence }: { language: strin
     if (!result.documents.length) return null;
     return result.documents[0];
   } catch (error) {
-    console.error('Failed to fetch sentence entry:', error);
+    // console.error('Failed to fetch sentence entry:', error);
     return null;
   }
 }
@@ -759,7 +759,7 @@ export async function createUserFriendDocument(userId: string, username: string,
         );
         
         // If document exists, update it instead
-        console.log('Friend document already exists, updating instead...');
+        // console.log('Friend document already exists, updating instead...');
         return await databases.updateDocument(
           APPWRITE_USER_DATABASE_ID,
           friendCollectionId,
@@ -777,7 +777,7 @@ export async function createUserFriendDocument(userId: string, username: string,
       } catch (getError: any) {
         if (getError.code === 404) {
           // Document doesn't exist, create it
-          console.log('Creating new friend document...');
+          // console.log('Creating new friend document...');
           return await databases.createDocument(
             APPWRITE_USER_DATABASE_ID,
             friendCollectionId,
@@ -798,7 +798,7 @@ export async function createUserFriendDocument(userId: string, username: string,
       }
     }
   } catch (error) {
-    console.error('Failed to create/update friend document:', error);
+    // console.error('Failed to create/update friend document:', error);
     throw error;
   }
 }
@@ -815,7 +815,7 @@ export async function updateUserProfile(id: string, updates: Partial<{ username:
       throw new Error(`User ID mismatch: session ${currentUser.$id} vs requested ${id}`);
     }
     
-    console.log('Updating user profile for:', currentUser.$id, 'with updates:', updates);
+    // console.log('Updating user profile for:', currentUser.$id, 'with updates:', updates);
     
     // Update the profile collection
     const profileUpdate = await databases.updateDocument(
@@ -843,11 +843,11 @@ export async function updateUserProfile(id: string, updates: Partial<{ username:
               id,
               friendUpdates
             );
-            console.log('Successfully updated friends collection with new profile data');
+            // console.log('Successfully updated friends collection with new profile data');
           } catch (updateError: any) {
             if (updateError.code === 404) {
               // Document doesn't exist, create it with profile data
-              console.log('Friend document not found, creating new one...');
+              // console.log('Friend document not found, creating new one...');
               const userProfile = await getUserProfile(id);
               await createUserFriendDocument(
                 id,
@@ -855,22 +855,22 @@ export async function updateUserProfile(id: string, updates: Partial<{ username:
                 userProfile?.name || '',
                 updates.avatar || userProfile?.avatar || ''
               );
-              console.log('Successfully created friends collection document');
+              // console.log('Successfully created friends collection document');
             } else {
               // Log other errors but don't fail the entire operation
-              console.error('Failed to update friends collection:', updateError);
+              // console.error('Failed to update friends collection:', updateError);
             }
           }
         }
       } catch (error) {
         // Log error but don't fail the entire operation
-        console.error('Failed to update/create friends collection:', error);
+        // console.error('Failed to update/create friends collection:', error);
       }
     }
 
     return profileUpdate;
   } catch (error) {
-    console.error('Failed to update user profile:', error);
+    // console.error('Failed to update user profile:', error);
     throw error;
   }
 }
@@ -892,15 +892,15 @@ let jwtExpiry: number | null = null;
 /** Get a new JWT from Appwrite, cache and return it */
 export async function refreshJwt() {
   try {
-    console.log("🔄 Creating fresh JWT token...");
+    // console.log("🔄 Creating fresh JWT token...");
     const { jwt } = await account.createJWT();
-    console.log("✅ JWT created successfully, length:", jwt ? jwt.length : 'null');
+    // console.log("✅ JWT created successfully, length:", jwt ? jwt.length : 'null');
     jwtToken = jwt;
     jwtExpiry = Date.now() + 55 * 60 * 1000; // 55 minutes from now
-    console.log("💾 JWT cached until:", new Date(jwtExpiry).toISOString());
+    // console.log("💾 JWT cached until:", new Date(jwtExpiry).toISOString());
     return jwtToken;
   } catch (error) {
-    console.error("❌ JWT creation failed:", error);
+    // console.error("❌ JWT creation failed:", error);
     throw error;
   }
 }
@@ -985,7 +985,7 @@ export async function getUsageEntry({ language, sentence }: { language: string; 
     if (!result.documents.length) return null;
     return result.documents[0];
   } catch (error) {
-    console.error('Failed to fetch usage entry:', error);
+    // console.error('Failed to fetch usage entry:', error);
     return null;
   }
 }
@@ -1089,7 +1089,7 @@ export async function getStorySentenceEntry({ language, sentence }: { language: 
     if (!result.documents.length) return null;
     return result.documents[0];
   } catch (error) {
-    console.error('Failed to fetch story sentence entry:', error);
+    // console.error('Failed to fetch story sentence entry:', error);
     return null;
   }
 }
@@ -1098,10 +1098,10 @@ export async function refreshUserSession() {
   try {
     // Get current session and refresh it
     const currentUser = await account.get();
-    console.log('Current user session is valid:', currentUser.$id);
+    // console.log('Current user session is valid:', currentUser.$id);
     return currentUser;
   } catch (error) {
-    console.error('Session refresh failed:', error);
+    // console.error('Session refresh failed:', error);
     throw new Error('User session is invalid. Please log in again.');
   }
 }
@@ -1269,10 +1269,10 @@ export async function generateTranslateTTSAudio(
       } as any
     );
 
-    console.log('Audio uploaded successfully to bucket:', APPWRITE_TRANSLATE_AUDIO_BUCKET_ID);
+    // console.log('Audio uploaded successfully to bucket:', APPWRITE_TRANSLATE_AUDIO_BUCKET_ID);
     return audioID;
   } catch (error) {
-    console.error('Failed to generate TTS audio:', error);
+    // console.error('Failed to generate TTS audio:', error);
     throw error;
   }
 }
@@ -1369,7 +1369,7 @@ export async function getUserCourseDocument(userId: string, language: string) {
     
     return newDoc;
   } catch (error) {
-    console.error('Failed to get/create user course document:', error);
+    // console.error('Failed to get/create user course document:', error);
     throw error;
   }
 }
@@ -1391,7 +1391,7 @@ export async function addStoryToUserCollection({
   try {
     // Don't add if user is the creator
     if (userId === storyCreator) {
-      console.log('Story creator clicked their own story - not adding to collection');
+      // console.log('Story creator clicked their own story - not adding to collection');
       return;
     }
     
@@ -1400,7 +1400,7 @@ export async function addStoryToUserCollection({
     
     // Check if story is already in the collection
     if (existingStories.includes(storyId)) {
-      console.log('Story already in user collection');
+      // console.log('Story already in user collection');
       return;
     }
     
@@ -1416,9 +1416,9 @@ export async function addStoryToUserCollection({
       }
     );
     
-    console.log(`✅ Added story ${storyId} to user's collection`);
+    // console.log(`✅ Added story ${storyId} to user's collection`);
   } catch (error) {
-    console.error('Failed to add story to user collection:', error);
+    // console.error('Failed to add story to user collection:', error);
     throw error;
   }
 }
@@ -1438,28 +1438,28 @@ export async function addSceneToUserCollection({
   try {
     // Don't add if user is the creator
     if (userId === sceneCreator) {
-      console.log('Scene creator clicked their own scene - not adding to collection');
+      // console.log('Scene creator clicked their own scene - not adding to collection');
       return;
     }
     
-    console.log('🔍 [CENTRAL COLLECTION] Attempting to add scene to user collection:', { userId, sceneId });
+    // console.log('🔍 [CENTRAL COLLECTION] Attempting to add scene to user collection:', { userId, sceneId });
     
     // Try to get existing central document for user
     let centralDoc;
     try {
-      console.log('🔍 [CENTRAL COLLECTION] Checking if document exists for user:', userId);
+      // console.log('🔍 [CENTRAL COLLECTION] Checking if document exists for user:', userId);
       centralDoc = await databases.getDocument(
         APPWRITE_USER_DATABASE_ID,
         APPWRITE_CENTRAL_COLLECTION_ID,
         userId
       );
-      console.log('✅ [CENTRAL COLLECTION] Found existing document:', centralDoc);
+      // console.log('✅ [CENTRAL COLLECTION] Found existing document:', centralDoc);
     } catch (error: any) {
-      console.log('📝 [CENTRAL COLLECTION] Document not found, creating new one. Error:', error?.message);
+      // console.log('📝 [CENTRAL COLLECTION] Document not found, creating new one. Error:', error?.message);
       
       if (error?.code === 404 || error?.message?.includes('not found')) {
         // Document doesn't exist, create it
-        console.log('🆕 [CENTRAL COLLECTION] Creating new document for user:', userId);
+        // console.log('🆕 [CENTRAL COLLECTION] Creating new document for user:', userId);
         
         try {
           centralDoc = await databases.createDocument(
@@ -1471,19 +1471,19 @@ export async function addSceneToUserCollection({
               roleplay: []
             }
           );
-          console.log('✅ [CENTRAL COLLECTION] Successfully created document:', centralDoc);
+          // console.log('✅ [CENTRAL COLLECTION] Successfully created document:', centralDoc);
         } catch (createError: any) {
-          console.error('❌ [CENTRAL COLLECTION] Failed to create document:', createError);
+          // console.error('❌ [CENTRAL COLLECTION] Failed to create document:', createError);
           
           // If creation failed due to document already existing, try to get it again
           if (createError?.message?.includes('already exists') || createError?.code === 409) {
-            console.log('🔄 [CENTRAL COLLECTION] Document already exists, fetching it...');
+            // console.log('🔄 [CENTRAL COLLECTION] Document already exists, fetching it...');
             centralDoc = await databases.getDocument(
               APPWRITE_USER_DATABASE_ID,
               APPWRITE_CENTRAL_COLLECTION_ID,
               userId
             );
-            console.log('✅ [CENTRAL COLLECTION] Retrieved existing document:', centralDoc);
+            // console.log('✅ [CENTRAL COLLECTION] Retrieved existing document:', centralDoc);
           } else {
             throw createError;
           }
@@ -1494,17 +1494,17 @@ export async function addSceneToUserCollection({
     }
     
     const existingScenes = centralDoc.roleplay || [];
-    console.log('📋 [CENTRAL COLLECTION] Current scenes in collection:', existingScenes);
+    // console.log('📋 [CENTRAL COLLECTION] Current scenes in collection:', existingScenes);
     
     // Check if scene is already in the collection
     if (existingScenes.includes(sceneId)) {
-      console.log('⚠️ [CENTRAL COLLECTION] Scene already in user collection');
+      // console.log('⚠️ [CENTRAL COLLECTION] Scene already in user collection');
       return;
     }
     
     // Add scene ID to the array
     const updatedScenes = [...existingScenes, sceneId];
-    console.log('📝 [CENTRAL COLLECTION] Updating with new scenes:', updatedScenes);
+    // console.log('📝 [CENTRAL COLLECTION] Updating with new scenes:', updatedScenes);
     
     try {
       await databases.updateDocument(
@@ -1516,19 +1516,19 @@ export async function addSceneToUserCollection({
         }
       );
       
-      console.log(`✅ [CENTRAL COLLECTION] Added scene ${sceneId} to user's central collection`);
+      // console.log(`✅ [CENTRAL COLLECTION] Added scene ${sceneId} to user's central collection`);
     } catch (updateError: any) {
-      console.error('❌ [CENTRAL COLLECTION] Failed to update document:', updateError);
-      console.error('Update details:', {
-        userId,
-        collectionId: APPWRITE_CENTRAL_COLLECTION_ID,
-        databaseId: APPWRITE_USER_DATABASE_ID,
-        updateData: { roleplay: updatedScenes }
-      });
+      // console.error('Failed to update document:', updateError);
+      // console.error('Update details:', {
+      //   userId,
+      //   collectionId: APPWRITE_CENTRAL_COLLECTION_ID,
+      //   databaseId: APPWRITE_USER_DATABASE_ID,
+      //   updateData: { roleplay: updatedScenes }
+      // });
       throw updateError;
     }
   } catch (error) {
-    console.error('❌ [CENTRAL COLLECTION] Failed to add scene to user collection:', error);
+    // console.error('❌ [CENTRAL COLLECTION] Failed to add scene to user collection:', error);
     throw error;
   }
 }
@@ -1541,7 +1541,7 @@ export async function getUserClickedStories(userId: string, language: string): P
     const courseDoc = await getUserCourseDocument(userId, language);
     return courseDoc.mini_stories || [];
   } catch (error) {
-    console.error('Failed to get user clicked stories:', error);
+    // console.error('Failed to get user clicked stories:', error);
     return [];
   }
 }
@@ -1562,7 +1562,7 @@ export async function getUserClickedScenes(userId: string): Promise<string[]> {
       // Document doesn't exist yet, return empty array
       return [];
     }
-    console.error('Failed to get user clicked scenes:', error);
+    // console.error('Failed to get user clicked scenes:', error);
     return [];
   }
 }
@@ -1595,9 +1595,9 @@ export async function removeStoryFromUserCollection({
       }
     );
     
-    console.log(`✅ Removed story ${storyId} from user's collection`);
+    // console.log(`✅ Removed story ${storyId} from user's collection`);
   } catch (error) {
-    console.error('Failed to remove story from user collection:', error);
+    // console.error('Failed to remove story from user collection:', error);
     throw error;
   }
 }
@@ -1634,9 +1634,9 @@ export async function archiveUserStory({
       }
     );
     
-    console.log(`✅ Archived story ${storyId} with timestamp ${timestamp}`);
+    // console.log(`✅ Archived story ${storyId} with timestamp ${timestamp}`);
   } catch (error) {
-    console.error('Failed to archive user story:', error);
+    // console.error('Failed to archive user story:', error);
     throw error;
   }
 }
@@ -1661,9 +1661,9 @@ export async function updateStoryPrivacy({
       }
     );
     
-    console.log(`✅ Updated story ${storyId} privacy to ${isPrivate ? 'private' : 'public'}`);
+    // console.log(`✅ Updated story ${storyId} privacy to ${isPrivate ? 'private' : 'public'}`);
   } catch (error) {
-    console.error('Failed to update story privacy:', error);
+    // console.error('Failed to update story privacy:', error);
     throw error;
   }
 }
@@ -1688,9 +1688,9 @@ export async function updateScenarioPrivacy({
       }
     );
     
-    console.log(`✅ Updated scenario ${scenarioId} privacy to ${isPrivate ? 'private' : 'public'}`);
+    // console.log(`✅ Updated scenario ${scenarioId} privacy to ${isPrivate ? 'private' : 'public'}`);
   } catch (error) {
-    console.error('Failed to update scenario privacy:', error);
+    // console.error('Failed to update scenario privacy:', error);
     throw error;
   }
 }
@@ -1750,9 +1750,9 @@ export async function archiveUserScenario({
       }
     );
     
-    console.log(`✅ Archived scenario ${scenarioId} with timestamp ${timestamp}`);
+    // console.log(`✅ Archived scenario ${scenarioId} with timestamp ${timestamp}`);
   } catch (error) {
-    console.error('Failed to archive user scenario:', error);
+    // console.error('Failed to archive user scenario:', error);
     throw error;
   }
 }
@@ -1776,7 +1776,7 @@ export async function getUserArchivedScenarios(userId: string): Promise<string[]
       // Document doesn't exist yet, return empty array
       return [];
     }
-    console.error('Failed to get user archived scenarios:', error);
+    // console.error('Failed to get user archived scenarios:', error);
     return [];
   }
 }
@@ -1803,7 +1803,7 @@ export async function removeScenarioFromUserCollection({
     } catch (error: any) {
       if (error?.code === 404 || error?.message?.includes('not found')) {
         // Document doesn't exist, nothing to remove
-        console.log('No central document found for user, nothing to remove');
+        // console.log('No central document found for user, nothing to remove');
         return;
       } else {
         throw error;
@@ -1824,9 +1824,9 @@ export async function removeScenarioFromUserCollection({
       }
     );
     
-    console.log(`✅ Removed scenario ${scenarioId} from user collection`);
+    // console.log(`✅ Removed scenario ${scenarioId} from user collection`);
   } catch (error) {
-    console.error('Failed to remove scenario from user collection:', error);
+    // console.error('Failed to remove scenario from user collection:', error);
     throw error;
   }
 }

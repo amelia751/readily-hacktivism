@@ -11,8 +11,8 @@ async function requestMicrophonePermission() {
     await navigator.mediaDevices.getUserMedia({ audio: true });
     return true;
   } catch (error) {
-    console.log(error);
-    console.error('Microphone permission denied');
+    // console.log(error);
+    // console.error('Microphone permission denied');
     return false;
   }
 }
@@ -24,12 +24,12 @@ export default function ConvAiDOMComponent({
   platform: string;
 }) {
   const conversation = useConversation({
-    onConnect: () => console.log('Connected'),
-    onDisconnect: () => console.log('Disconnected'),
+    onConnect: () => {}, // console.log('Connected'),
+    onDisconnect: () => {}, // console.log('Disconnected'),
     onMessage: (message) => {
-      console.log(message);
+      // console.log(message);
     },
-    onError: (error) => console.error('Error:', error),
+    onError: (error) => {}, // console.error('Error:', error),
   });
   const startConversation = useCallback(async () => {
     try {
@@ -50,7 +50,7 @@ export default function ConvAiDOMComponent({
         },
       });
     } catch (error) {
-      console.error('Failed to start conversation:', error);
+      // console.error('Failed to start conversation:', error);
     }
   }, [conversation]);
 

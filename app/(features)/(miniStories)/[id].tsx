@@ -34,7 +34,6 @@ const getAuthenticatedImageUrl = (imageID: string) => {
     // Use Appwrite's storage.getFileView() method for authenticated access
     return storage.getFileView(APPWRITE_STORY_IMAGE_BUCKET_ID, imageID).toString();
   } catch (error) {
-    console.error('Error getting authenticated image URL:', error);
     return null;
   }
 };
@@ -233,7 +232,6 @@ const ReadStory = () => {
         const id = await getCurrentUserId();
         setUserId(id);
       } catch (error) {
-        console.error('Failed to get user ID:', error);
       }
     };
 
@@ -243,7 +241,6 @@ const ReadStory = () => {
   // Handle token click callback for learning progress
   const handleTokenClickCallback = (tokenData: CalculatedTokenData) => {
     setRecentTokenClicks(prev => [tokenData, ...prev.slice(0, 9)]); // Keep last 10 clicks
-    console.log('Token learning progress:', tokenData);
   };
 
   // Handle story audio playback when URI is set
@@ -254,7 +251,6 @@ const ReadStory = () => {
           await storyPlayer.play();
           setShouldPlayStoryAudio(false);
         } catch (error) {
-          console.error('Error playing story audio:', error);
           setStoryAudioError('Failed to play audio');
           setShouldPlayStoryAudio(false);
         }
@@ -357,7 +353,6 @@ const ReadStory = () => {
         setStoryAudioError('Failed to retrieve audio');
       }
     } catch (error: any) {
-      console.error('Error retrieving story audio:', error);
       setStoryAudioError(error?.message || 'Failed to load audio');
     } finally {
       setStoryAudioLoading(false);
@@ -396,7 +391,6 @@ const ReadStory = () => {
           sentence: story.name,
           language: story.language,
         }).catch(error => {
-          console.error('Error retrieving name translation:', error);
           return null;
         }) : Promise.resolve(null),
         
@@ -405,7 +399,6 @@ const ReadStory = () => {
           sentence: story.description,
           language: story.language,
         }).catch(error => {
-          console.error('Error retrieving description translation:', error);
           return null;
         }) : Promise.resolve(null)
       ]);
@@ -430,7 +423,6 @@ const ReadStory = () => {
         }
       }
     } catch (error) {
-      console.error('Error translating story header:', error);
     }
   };
 
@@ -459,7 +451,6 @@ const ReadStory = () => {
         // Try complete story cache first
         const completeStory = await storyCache.getStoryWithSentences(id as string);
         if (completeStory && completeStory.processedSentences && !cancelled) {
-          console.log('🚀 [REDIS] Complete story found in cache, loading immediately');
           
           setStory(completeStory);
           setSentences(completeStory.processedSentences);
@@ -477,7 +468,6 @@ const ReadStory = () => {
               setAudioLabel(completeStory.voice);
               setAudioName(completeStory.voice);
             } catch (err) {
-              console.error('Failed to retrieve cached audio:', err);
             }
           }
 
@@ -485,9 +475,7 @@ const ReadStory = () => {
           if (userId && current_learn && completeStory.processedSentences) {
             const storyTokens = extractStoryTokens(completeStory.processedSentences);
             if (storyTokens.length > 0) {
-              console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens`);
               prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
-                console.error('Story token prefetch failed:', error);
               });
             }
           }
@@ -508,7 +496,6 @@ const ReadStory = () => {
         await loadFromDatabase();
         setLoading(false);
       } catch (error) {
-        console.error('Error loading story:', error);
         if (!cancelled) {
           setError('Failed to load story. Please try again.');
           setLoading(false);
@@ -528,7 +515,6 @@ const ReadStory = () => {
         }
 
         // Process sentences in background (not cached)
-        console.log('⚙️ [PROCESSING] Processing sentences from metadata cache...');
         
         const allSentences = metadata.sentences || [];
         const processedSentences = await Promise.all(
@@ -552,9 +538,7 @@ const ReadStory = () => {
         if (userId && current_learn && processedSentences) {
           const storyTokens = extractStoryTokens(processedSentences);
           if (storyTokens.length > 0) {
-            console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens from metadata`);
             prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
-              console.error('Story token prefetch failed:', error);
             });
           }
         }
@@ -567,7 +551,6 @@ const ReadStory = () => {
             setAudioLabel(metadata.voice);
             setAudioName(metadata.voice);
           } catch (err) {
-            console.error('Failed to retrieve audio for cached metadata:', err);
           }
         }
 
@@ -579,12 +562,9 @@ const ReadStory = () => {
         
         // Cache complete story in background
         storyCache.setStoryWithSentences(id as string, completeStoryData).catch(error => {
-          console.error('Failed to cache complete story after metadata load:', error);
         });
         
-        console.log('✅ [REDIS] Story loaded from metadata cache and sentences processed');
       } catch (error) {
-        console.error('Error loading from metadata cache:', error);
         throw error;
       }
     };
@@ -622,7 +602,6 @@ const ReadStory = () => {
         
         // Cache metadata in background (don't wait)
         storyCache.setStoryMetadata(id as string, metadataToCache).catch(error => {
-          console.error('Failed to cache story metadata:', error);
         });
         
         // Process sentences/tokens
@@ -631,7 +610,6 @@ const ReadStory = () => {
         
         if (!processedSentences.length || processedSentences.some((s: any) => !s.tokens)) {
           needsSentenceProcessing = true;
-          console.log('⚙️ [PROCESSING] Processing sentences for tokens...');
           
           processedSentences = await Promise.all(
             allSentences.map(async (sentence: string, i: number) => {
@@ -656,9 +634,7 @@ const ReadStory = () => {
         if (userId && current_learn && processedSentences) {
           const storyTokens = extractStoryTokens(processedSentences);
           if (storyTokens.length > 0) {
-            console.log(`🎯 [PREFETCH] Starting batch prefetch for ${storyTokens.length} story tokens from database`);
             prefetchStoryTokens(userId, current_learn, storyTokens).catch(error => {
-              console.error('Story token prefetch failed:', error);
             });
           }
         }
@@ -684,7 +660,6 @@ const ReadStory = () => {
             audioLabelVal = storyDoc.voice;
             audioNameVal = storyDoc.voice;
           } catch (err) {
-            console.error('Failed to retrieve existing audio:', err);
           }
         } else if (!isAudioUnavailable && !isB2OrHigher && storyDoc.story && storyDoc.language) {
           // Only generate audio for A1, A2, B1 levels (0, 1, 2) and when not explicitly unavailable
@@ -696,7 +671,6 @@ const ReadStory = () => {
             updatedFields.audioID = audio.audioID;
             updatedFields.voice = audio.voiceLabel;
           } catch (err) {
-            console.error('Failed to generate story audio:', err);
             // Set audioID to unavailable if generation fails
             updatedFields.audioID = "unavailable";
           }
@@ -733,12 +707,9 @@ const ReadStory = () => {
           }),
           storyCache.setStoryWithSentences(id as string, completeStoryDataToCache)
         ]).catch(error => {
-          console.error('Failed to cache story data to Redis:', error);
         });
         
-        console.log('✅ [DB] Story loaded from database and cached to Redis');
       } catch (error) {
-        console.error('Error loading from database:', error);
         throw error;
       }
     };
@@ -820,19 +791,6 @@ const ReadStory = () => {
       sentenceGroups.push(currentGroup);
     }
     
-    // Debug logging for pagination
-    console.log(`📖 [PAGINATION] Screen-aware pagination:
-- Screen height: ${screenHeight}px
-- Line height: ${lineHeight}px
-- Total sentences: ${sentences.filter(s => s.type === 'sentence').length}
-- Total pages: ${sentenceGroups.length}
-- Pages breakdown:`, sentenceGroups.map((group, i) => {
-      const sentenceCount = group.filter(s => s.type === 'sentence').length;
-      const tokenCount = group
-        .filter(s => s.type === 'sentence')
-        .reduce((sum, s) => sum + (s.tokens?.length || 0), 0);
-      return `Page ${i + 1}: ${sentenceCount} sentences, ${tokenCount} tokens`;
-    }).join('\n  '));
     
     return sentenceGroups;
   };
@@ -1115,7 +1073,6 @@ const ReadStory = () => {
             defaultSource={Platform.OS === 'android' ? require('@/assets/images/creative-writing.png') : undefined}
             fadeDuration={Platform.OS === 'android' ? 300 : 0}
             onError={(error) => {
-              console.log('Story image loading error:', error.nativeEvent.error);
               // Set imageUrl to null on error to show fallback
               setImageUrl(null);
             }}

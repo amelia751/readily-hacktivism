@@ -19,7 +19,7 @@ export default function EnableReminders() {
       // Redirect to home on success
       router.replace('/(tabs)/');
     } catch (error) {
-      console.error('Failed to enable notifications:', error);
+      // console.error('Failed to enable notifications:', error);
       // Still redirect even if there's an error
       router.replace('/(tabs)/');
     } finally {

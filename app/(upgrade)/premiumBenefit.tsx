@@ -63,7 +63,7 @@ export default function PremiumBenefit() {
   // Pricing options
   const annualPrice = getDisplayPrice(179.99, true);
   const monthlyPrice = getDisplayPrice(29.99);
-  const monthlyFromAnnual = annualPrice / 12;
+  const monthlyFromAnnual = 14.99;
   const savings = Math.round((1 - (annualPrice / (monthlyPrice * 12))) * 100);
 
   const handleContinue = () => {
@@ -166,11 +166,13 @@ export default function PremiumBenefit() {
         </View>
 
         {/* Unlock all features */}
+        {/*
         <Text className="text-2xl font-bold text-center mb-6">
           Unlock all features
         </Text>
 
         {/* Features List */}
+        {/*
         <View className="mb-8">
           {UNLOCK_FEATURES.map((feature, idx) => (
             <View key={idx} className="flex-row items-start py-3 border-b border-gray-200">
@@ -189,20 +191,8 @@ export default function PremiumBenefit() {
             </View>
           ))}
         </View>
+        */}
 
-        {/* Small team message */}
-        <View className="bg-white rounded-2xl p-6 border border-gray-200">
-          <View className="flex-row items-start gap-2 mb-2">
-            <Text className="text-lg">💝</Text>
-            <View className="flex-1">
-              <Text className="font-semibold">Support Our Small Team</Text>
-              <Text className="text-gray-600 text-sm leading-relaxed">
-                We're a small team with limited resources. Premium helps us maintain our servers, 
-                improve AI features, and develop new learning tools. Thank you for supporting us!
-              </Text>
-            </View>
-          </View>
-        </View>
       </ScrollView>
 
       {/* Fixed Bottom Action */}

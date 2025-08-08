@@ -53,7 +53,6 @@ const Pinyin = () => {
 
   const handlePlayAudio = (sound: string) => {
     // TODO: Implement audio playback
-    console.log('Playing audio for:', sound);
   };
 
   const renderTabButtons = () => (
@@ -84,7 +83,6 @@ const Pinyin = () => {
         className="bg-indigo-600 rounded-2xl py-4 px-6 items-center"
         onPress={() => {
           // TODO: Navigate to learn pinyin lesson
-          console.log('Learn Pinyin pressed');
         }}
       >
         <Text className="text-white text-lg font-bold">LEARN PINYIN</Text>

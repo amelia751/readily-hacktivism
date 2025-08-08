@@ -88,7 +88,7 @@ export default function VoiceInput({ onTranscript, language, disabled = false, s
       setIsRecording(true);
       setRecordingDuration(0);
     } catch (error) {
-      console.error('Failed to start recording:', error);
+      // console.error('Failed to start recording:', error);
     }
   };
 
@@ -110,7 +110,7 @@ export default function VoiceInput({ onTranscript, language, disabled = false, s
         onTranscript(transcript.trim());
       }
     } catch (error) {
-      console.error('Failed to process recording:', error);
+      // console.error('Failed to process recording:', error);
     } finally {
       setIsProcessing(false);
       setRecordingDuration(0);
@@ -146,7 +146,7 @@ export default function VoiceInput({ onTranscript, language, disabled = false, s
       const data = await response.json();
       return data.transcript || null;
     } catch (error) {
-      console.error('STT processing error:', error);
+      // console.error('STT processing error:', error);
       return null;
     }
   };

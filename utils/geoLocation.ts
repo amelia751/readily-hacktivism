@@ -64,52 +64,52 @@ const FORCE_TEST_COUNTRY = null; // __DEV__ ? 'BR' : null; // Set to 'BR' for Br
 export async function getUserCountryCode(): Promise<string> {
   // TESTING OVERRIDE - Remove this in production
   if (FORCE_TEST_COUNTRY) {
-    console.log('🧪 TESTING: Forced country code:', FORCE_TEST_COUNTRY);
+    // console.log('🧪 TESTING: Forced country code:', FORCE_TEST_COUNTRY);
     return FORCE_TEST_COUNTRY;
   }
 
   try {
-    console.log('🔍 Starting geo-location detection...');
+    // console.log('🔍 Starting geo-location detection...');
     
     // Method 1: Use expo-localization to get region
     const locales = Localization.getLocales();
-    console.log('📍 All locales:', locales);
+    // console.log('📍 All locales:', locales);
     
     if (locales && locales.length > 0) {
       const primaryLocale = locales[0];
-      console.log('🎯 Primary locale:', primaryLocale);
+      // console.log('🎯 Primary locale:', primaryLocale);
       
       if (primaryLocale.regionCode) {
-        console.log('🌍 Country detected from locale regionCode:', primaryLocale.regionCode);
+        // console.log('🌍 Country detected from locale regionCode:', primaryLocale.regionCode);
         return primaryLocale.regionCode;
       }
     }
 
     // Method 2: Parse from full locale string
     const locale = Localization.getLocales()[0]?.languageTag;
-    console.log('🗣️ Locale string:', locale);
+    // console.log('🗣️ Locale string:', locale);
     
     if (locale) {
       // Extract country code from locale like "en-US", "zh-CN", etc.
       const parts = locale.split(/[-_]/);
-      console.log('📝 Locale parts:', parts);
+      // console.log('📝 Locale parts:', parts);
       
       if (parts.length >= 2) {
         const countryCode = parts[1].toUpperCase();
-        console.log('🌍 Country detected from locale string:', countryCode);
+        // console.log('🌍 Country detected from locale string:', countryCode);
         return countryCode;
       }
     }
 
     // Additional debugging - check timezone
     const timezone = Localization.getCalendars()[0]?.timeZone;
-    console.log('🕐 Device timezone:', timezone);
+    // console.log('🕐 Device timezone:', timezone);
 
     // Fallback to US if no detection method works
-    console.log('🌍 Country detection failed, defaulting to US');
+    // console.log('🌍 Country detection failed, defaulting to US');
     return 'US';
   } catch (error) {
-    console.error('❌ Error detecting country:', error);
+    // console.error('❌ Error detecting country:', error);
     return 'US'; // Default fallback
   }
 }
@@ -138,12 +138,12 @@ export async function getLocalizedPricing(): Promise<{
   const tier = getPricingTierForCountry(countryCode);
   const isDiscounted = tier.tier !== 'premium';
   
-  console.log('💰 Localized pricing:', {
-    country: countryCode,
-    tier: tier.tier,
-    monthlyDiscount: Math.round((1 - tier.monthlyMultiplier) * 100) + '%',
-    annualDiscount: Math.round((1 - tier.annualMultiplier) * 100) + '%'
-  });
+  // console.log('💰 Localized pricing:', {
+  //   country: countryCode,
+  //   tier: tier.tier,
+  //   monthlyDiscount: Math.round((1 - tier.monthlyMultiplier) * 100) + '%',
+  //   annualDiscount: Math.round((1 - tier.annualMultiplier) * 100) + '%'
+  // });
   
   return {
     tier,

@@ -152,7 +152,7 @@ export default function PrimaryHeader() {
       
       <View className="flex-row items-center justify-center ml-4">
         <Image source={FIRE_ICON} className="w-8 h-8 mr-1" />
-        <Text className="text-[14px] font-semibold text-[#FD7B06]">{streak}</Text>
+        {/* <Text className="text-[14px] font-semibold text-[#FD7B06]">{streak}</Text> */}
       </View>
      
       {/* Gem + Gems */}

@@ -74,7 +74,6 @@ Respond with ONLY a JSON object in this exact format:
       return false;
     }
   } catch (error) {
-    console.error('Content moderation check failed:', error);
     // If moderation service fails, allow content to proceed
     return true;
   }
@@ -180,7 +179,6 @@ async function translateToAllLanguages(text: string, type: 'scenario' | 'role' |
         translations[lang.code] = result;
       }
     } catch (error) {
-      console.error(`Failed to translate to ${lang.code}:`, error);
       // Fallback to original text to ensure we have something for every language
       if (type === 'tags') {
         translations[lang.code] = Array.isArray(text) ? text : [text];
@@ -196,7 +194,6 @@ async function translateToAllLanguages(text: string, type: 'scenario' | 'role' |
   // Ensure we have translations for all languages (quality check)
   const missingLanguages = NATIVE_LANGUAGES.filter(lang => !translations[lang.code]);
   if (missingLanguages.length > 0) {
-    console.warn(`Missing translations for languages: ${missingLanguages.map(l => l.code).join(', ')}`);
     // Fill in missing translations with English fallback
     missingLanguages.forEach(lang => {
       if (type === 'tags') {
@@ -319,7 +316,6 @@ const CreateScene = () => {
           data,
           timestamp: new Date().toLocaleTimeString()
         };
-        console.log(`[DEBUG ${debugEntry.timestamp}] ${step}:`, data);
         setDebugInfo(prev => [...prev, debugEntry]);
       };
 
@@ -419,7 +415,6 @@ Important:
       // Step 2: Generate ALL translations concurrently (English → All ${NATIVE_LANGUAGES.length} languages)
       // This takes longer upfront but saves time for all future users accessing this scenario
       addDebugInfo('Step 2: Starting translations', `Translating to ${NATIVE_LANGUAGES.length} languages...`);
-      console.log(`Translating to ${NATIVE_LANGUAGES.length} languages...`);
       
       const translationStartTime = Date.now();
       const [scenarioTranslations, yourRoleTranslations, botRoleTranslations, tagsTranslations] = await Promise.all([
@@ -552,8 +547,6 @@ Important:
           docId,
           message: `Successfully created scenario with translations for ${NATIVE_LANGUAGES.length} languages`
         });
-
-        console.log(`Successfully created scenario with translations for ${NATIVE_LANGUAGES.length} languages`);
         
         // Wait a moment to show final debug info before navigating
         setTimeout(() => {
@@ -568,7 +561,6 @@ Important:
         throw new Error('Missing database configuration');
       }
     } catch (err: any) {
-      console.error('Scenario generation error:', err);
       setDebugInfo(prev => [...prev, {
         step: 'ERROR',
         data: {

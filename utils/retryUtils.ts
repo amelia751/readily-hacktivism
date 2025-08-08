@@ -37,10 +37,10 @@ export async function withRetry<T>(
       }
 
       if (userMessage && attempt === 1) {
-        console.log(`🔄 [RETRY] ${userMessage} (attempt ${attempt}/${maxAttempts})`);
+        // console.log(`🔄 [RETRY] ${userMessage} (attempt ${attempt}/${maxAttempts})`);
       }
       
-      console.log(`🔄 [RETRY] Attempt ${attempt}/${maxAttempts} failed, retrying in ${currentDelay}ms:`, error);
+      // console.log(`🔄 [RETRY] Attempt ${attempt}/${maxAttempts} failed, retrying in ${currentDelay}ms:`, error);
       
       await new Promise(resolve => setTimeout(resolve, currentDelay));
     }
@@ -56,7 +56,7 @@ export const retryConfig = {
     backoff: true,
     userMessage: 'Translating message...',
     onRetry: (attempt: number, error: any) => {
-      console.log(`🌍 [TRANSLATION RETRY] Attempt ${attempt} failed:`, error);
+      // console.log(`🌍 [TRANSLATION RETRY] Attempt ${attempt} failed:`, error);
     }
   },
   tts: {
@@ -65,7 +65,7 @@ export const retryConfig = {
     backoff: true,
     userMessage: 'Generating audio...',
     onRetry: (attempt: number, error: any) => {
-      console.log(`🎵 [TTS RETRY] Attempt ${attempt} failed:`, error);
+      // console.log(`🎵 [TTS RETRY] Attempt ${attempt} failed:`, error);
     }
   },
   ai: {
@@ -74,7 +74,7 @@ export const retryConfig = {
     backoff: true,
     userMessage: 'Generating AI response...',
     onRetry: (attempt: number, error: any) => {
-      console.log(`🤖 [AI RETRY] Attempt ${attempt} failed:`, error);
+      // console.log(`🤖 [AI RETRY] Attempt ${attempt} failed:`, error);
     }
   },
   database: {
@@ -83,7 +83,7 @@ export const retryConfig = {
     backoff: true,
     userMessage: 'Saving message...',
     onRetry: (attempt: number, error: any) => {
-      console.log(`💾 [DATABASE RETRY] Attempt ${attempt} failed:`, error);
+      // console.log(`💾 [DATABASE RETRY] Attempt ${attempt} failed:`, error);
     }
   }
 };
@@ -135,7 +135,7 @@ export async function withSmartRetry<T>(
       
       // Don't retry if it's not a retryable error
       if (!isRetryableError(error)) {
-        console.log('❌ [RETRY] Error is not retryable, failing immediately:', error);
+        // console.log('❌ [RETRY] Error is not retryable, failing immediately:', error);
         throw error;
       }
       
@@ -150,10 +150,10 @@ export async function withSmartRetry<T>(
       }
 
       if (userMessage && attempt === 1) {
-        console.log(`🔄 [SMART RETRY] ${userMessage} (attempt ${attempt}/${maxAttempts})`);
+        // console.log(`🔄 [SMART RETRY] ${userMessage} (attempt ${attempt}/${maxAttempts})`);
       }
       
-      console.log(`🔄 [SMART RETRY] Attempt ${attempt}/${maxAttempts} failed, retrying in ${currentDelay}ms:`, error);
+      // console.log(`🔄 [SMART RETRY] Attempt ${attempt}/${maxAttempts} failed, retrying in ${currentDelay}ms:`, error);
       
       await new Promise(resolve => setTimeout(resolve, currentDelay));
     }

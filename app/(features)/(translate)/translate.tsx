@@ -132,7 +132,6 @@ Target language: ${targetLanguage}`;
       staticTokens: Array.isArray(parsed.staticTokens) ? parsed.staticTokens : []
     };
   }, retryConfig.translation).catch(error => {
-    console.error('Translation failed after retries:', error);
     return {
       translation: 'Translation unavailable',
       allTokens: [],
@@ -364,7 +363,6 @@ export default function TranslateScreen() {
         const user = await account.get();
         setUserId(user.$id);
       } catch (error) {
-        console.error('Failed to load user ID:', error);
         setUserId('');
       }
     };
@@ -504,7 +502,6 @@ export default function TranslateScreen() {
           if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
           if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
         } catch (parseError) {
-          console.error('Failed to parse tokens:', parseError);
         }
 
         // Check if translation exists for current target language
@@ -540,13 +537,11 @@ export default function TranslateScreen() {
 
       // Process missing translations in background
       if (translationsToProcess.length > 0) {
-        console.log(`Found ${translationsToProcess.length} translations to process for ${targetLanguage}`);
         for (const doc of translationsToProcess) {
           translateTranslationInBackground(doc, doc.actualTargetLanguage);
         }
       }
     } catch (error) {
-      console.error('Failed to load recent translations:', error);
     }
   };
 
@@ -555,7 +550,6 @@ export default function TranslateScreen() {
     try {
       // Use the actual source text if provided, otherwise fall back to original_message
       const sourceTextToTranslate = doc.actualSourceText || doc.original_message;
-      console.log(`Generating translation for ${newTargetLanguage} from source: ${sourceTextToTranslate}`);
       
       const result = await translateAndTokenize(sourceTextToTranslate, newTargetLanguage);
       
@@ -566,9 +560,7 @@ export default function TranslateScreen() {
       let audioID = '';
       try {
         audioID = await generateTranslateTTSAudio(result.translation, newTargetLanguage, randomVoice);
-        console.log('Generated TTS audio for background translation:', audioID);
       } catch (audioError) {
-        console.error('TTS generation failed for background translation:', audioError);
       }
 
       // Update the document with new language translation
@@ -608,12 +600,10 @@ export default function TranslateScreen() {
         }
       );
 
-      console.log(`Background translation completed for ${newTargetLanguage}:`, result.translation);
       
       // Refresh the translations list to show the new translation
       loadRecentTranslations();
     } catch (error) {
-      console.error('Failed to translate in background:', error);
     }
   };
 
@@ -649,9 +639,7 @@ export default function TranslateScreen() {
         )
       );
 
-      console.log(`Translation ${newSavedState ? 'bookmarked' : 'unbookmarked'}`);
     } catch (error) {
-      console.error('Failed to update bookmark status:', error);
       setAlertConfig({
         title: 'Bookmark Failed',
         text: 'Failed to update bookmark status',
@@ -668,7 +656,6 @@ export default function TranslateScreen() {
       // For source text (no audioID), generate TTS on-the-fly
       if (!audioID) {
         if (language !== current_learn) {
-          console.log('TTS only available for learning language');
           return;
         }
         
@@ -676,14 +663,12 @@ export default function TranslateScreen() {
         try {
           const randomVoice = pickRandomVoiceLabel(language);
           const generatedAudioID = await generateTranslateTTSAudio(text, language, randomVoice);
-          console.log('Generated on-the-fly TTS audio:', generatedAudioID);
           
           // Now play the generated audio
           if (generatedAudioID) {
             await handlePlayAudio(text, language, generatedAudioID);
           }
         } catch (ttsError) {
-          console.error('Failed to generate TTS audio:', ttsError);
         } finally {
           setAudioLoading(false);
         }
@@ -691,7 +676,6 @@ export default function TranslateScreen() {
       }
       
       if (!APPWRITE_TRANSLATE_AUDIO_BUCKET_ID) {
-        console.log('Audio bucket not configured');
         return;
       }
 
@@ -727,11 +711,9 @@ export default function TranslateScreen() {
             delay: 1000,
             backoff: true,
             onRetry: (attempt: number, error: any) => {
-              console.log(`🔄 [AUDIO RETRY] Download attempt ${attempt} failed:`, error);
             }
           });
         } catch (downloadError) {
-          console.error('Failed to download audio after retries:', downloadError);
           setPlayingAudioId(null);
           setAudioLoading(false);
           return;
@@ -743,7 +725,6 @@ export default function TranslateScreen() {
       await player.play();
 
     } catch (error) {
-      console.error('Failed to play audio:', error);
       setPlayingAudioId(null);
     } finally {
       setAudioLoading(false);
@@ -800,9 +781,7 @@ export default function TranslateScreen() {
         audioLanguage = targetLanguage;
         try {
           audioID = await generateTranslateTTSAudio(translation, targetLanguage, randomVoice);
-          console.log('Generated TTS audio for target (learning language):', audioID);
         } catch (audioError) {
-          console.error('TTS generation failed for target:', audioError);
         }
       } else if (sourceLanguage === current_learn) {
         // Translating FROM learning language - generate audio for source text
@@ -810,9 +789,7 @@ export default function TranslateScreen() {
         audioLanguage = sourceLanguage;
         try {
           audioID = await generateTranslateTTSAudio(sourceText, sourceLanguage, randomVoice);
-          console.log('Generated TTS audio for source (learning language):', audioID);
         } catch (audioError) {
-          console.error('TTS generation failed for source:', audioError);
         }
       }
 
@@ -834,7 +811,6 @@ export default function TranslateScreen() {
           saved: false
         });
 
-        console.log('Translation saved to database:', savedDoc.$id);
 
         // Step 5: Add to recent translations with database info
         const newTranslation: Translation = {
@@ -856,7 +832,6 @@ export default function TranslateScreen() {
         setRecentTranslations(prev => [newTranslation, ...prev.slice(0, 4)]); // Keep last 5
         
       } catch (dbError) {
-        console.error('Failed to save to database:', dbError);
         // Still show translation even if database save fails
         const newTranslation: Translation = {
           id: Date.now().toString(),
@@ -877,7 +852,6 @@ export default function TranslateScreen() {
       }
       
     } catch (error) {
-      console.error('Translation error:', error);
       setAlertConfig({
         title: 'Translation Failed',
         text: 'Failed to translate text. Please try again.',
@@ -890,12 +864,10 @@ export default function TranslateScreen() {
   };
 
   const handleSwapLanguages = () => {
-    console.log('Before swap - sourceText:', sourceText, 'translatedText:', translatedText);
     
     // Just swap the languages - the useEffect will handle clearing the text fields
     setIsSwapped(!isSwapped);
     
-    console.log('Language swapped - text fields will be cleared by useEffect');
   };
 
   const handleCopyText = async (text: string) => {
@@ -1037,7 +1009,6 @@ export default function TranslateScreen() {
           if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
           if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
         } catch (parseError) {
-          console.error('Failed to parse tokens:', parseError);
         }
 
         // Check if translation exists for current target language
@@ -1069,13 +1040,11 @@ export default function TranslateScreen() {
 
       // Process missing translations in background
       if (translationsToProcess.length > 0) {
-        console.log(`Found ${translationsToProcess.length} saved translations to process for ${targetLanguage}`);
         for (const doc of translationsToProcess) {
           translateTranslationInBackground(doc, targetLanguage);
         }
       }
     } catch (error) {
-      console.error('Failed to load saved translations:', error);
       setSavedTranslations([]);
     } finally {
       setSavedTranslationsLoading(false);
@@ -1088,9 +1057,7 @@ export default function TranslateScreen() {
 
       await updateTranslateSaved({ docId: translation.docId, saved: false });
       setSavedTranslations(prev => prev.filter(t => t.docId !== translation.docId));
-      console.log(`Removed saved translation: ${translation.docId}`);
     } catch (error) {
-      console.error('Failed to delete saved translation:', error);
     }
   };
 

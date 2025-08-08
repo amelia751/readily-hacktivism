@@ -99,7 +99,7 @@ let deviceLocale = 'en';
 try {
   deviceLocale = Localization.getLocales()?.[0]?.languageCode || 'en';
 } catch (error) {
-  console.log("Failed to get device locale, using 'en':", error);
+  // console.log("Failed to get device locale, using 'en':", error);
 }
 
 // Ensure the detected locale is supported, fallback to 'en' if not
@@ -146,7 +146,7 @@ const loadSavedLanguage = async () => {
           }
         }
       } catch (profileError) {
-        console.log("Failed to load language from profile:", profileError);
+        // console.log("Failed to load language from profile:", profileError);
       }
     }
     
@@ -155,7 +155,7 @@ const loadSavedLanguage = async () => {
       await i18n.changeLanguage(savedLanguage);
     }
   } catch (error) {
-    console.log("Failed to load saved language:", error);
+    // console.log("Failed to load saved language:", error);
   }
 };
 
