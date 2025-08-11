@@ -7,7 +7,7 @@ import { fetchCourse, useCourse } from '@/lib/queries';
 import { useDictionaryStore } from '@/store/useDictionaryStore';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { ArrowLeft, Lightbulb, Send } from 'lucide-react-native';
+import { ArrowLeft, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -1837,21 +1837,6 @@ Your response:`;
                 )}
               </View>
             </View>
-        <TouchableOpacity
-          onPress={generateSuggestions}
-          className="bg-yellow-400 p-3 rounded-full mr-2"
-          style={{ 
-            opacity: (!loadingSuggestions && messages.length > 0 && !sending) ? 1 : 0.5,
-            marginTop: 0
-          }}
-          disabled={loadingSuggestions || messages.length === 0 || sending}
-        >
-          {loadingSuggestions ? (
-            <ActivityIndicator size={20} color="white" />
-          ) : (
-            <Lightbulb size={20} color="white" strokeWidth={2} />
-          )}
-        </TouchableOpacity>
         <TouchableOpacity
           onPress={sendMessage}
               className="bg-indigo-600 p-3 rounded-full"
