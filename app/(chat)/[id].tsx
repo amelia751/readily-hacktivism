@@ -248,6 +248,7 @@ export default function ChatScreen() {
   const [batchTranslating, setBatchTranslating] = useState(false);
   const [chatRoom, setChatRoom] = useState<ChatRoom | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
+  const [friendAccountDeleted, setFriendAccountDeleted] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentLearnLanguage, setCurrentLearnLanguage] = useState<string>('');
   const [isTyping, setIsTyping] = useState(false);
@@ -940,6 +941,7 @@ export default function ChatScreen() {
         } catch (error) {
           console.log('⚠️ Friend info not found (user may have deleted account), using fallback');
           // Fallback for deleted users - gray avatar and "User" name
+          setFriendAccountDeleted(true);
           setFriend({
             name: 'User',
             username: 'user',
@@ -1768,6 +1770,15 @@ Your response:`;
       </ScrollView>
         
       {/* Input */}
+      {friendAccountDeleted ? (
+        <View className="px-4 py-4 bg-gray-50 border-t border-gray-200">
+          <View className="bg-gray-100 rounded-lg px-4 py-3 items-center">
+            <Text className="text-gray-500 text-sm font-['Inter-Regular'] text-center">
+              This user is no longer available. You can't send new messages.
+            </Text>
+          </View>
+        </View>
+      ) : (
         <View className="px-4 py-3 bg-white border-t border-gray-200" 
               style={{ paddingBottom: Platform.OS === 'android' ? 12 : 12 }}>
           
@@ -1854,6 +1865,7 @@ Your response:`;
         </TouchableOpacity>
       </View>
         </View>
+      )}
       
       {/* Connection Status */}
       <ConnectionStatus
