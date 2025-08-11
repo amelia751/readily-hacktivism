@@ -796,9 +796,35 @@ export default function ChatScreen() {
         }
       );
 
-      // console.log(`Background translation completed for ${language}:`, result.translation);
+      // Manually update UI since real-time update might not fire
+      setMessages(prev => prev.map(msg => {
+        if (msg.id === messageDoc.$id) {
+          return {
+            ...msg,
+            translation: result.translation,
+            tokens: result.allTokens,
+            clickableTokens: result.clickableTokens,
+            staticTokens: result.staticTokens
+          };
+        }
+        return msg;
+      }));
+
+      console.log(`✅ Background translation completed for ${language}: "${result.translation}"`);
+      console.log(`🔄 UI updated manually for message ${messageDoc.$id}`);
     } catch (error) {
-      // console.error('Failed to translate message in background:', error);
+      console.error('❌ Failed to translate message in background:', error);
+      
+      // Update UI to show translation failed
+      setMessages(prev => prev.map(msg => {
+        if (msg.id === messageDoc.$id) {
+          return {
+            ...msg,
+            translation: 'Translation failed - tap to retry'
+          };
+        }
+        return msg;
+      }));
     }
   };
 

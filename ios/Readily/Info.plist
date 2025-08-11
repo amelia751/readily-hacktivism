@@ -55,14 +55,14 @@
     </dict>
     <key>NSCameraUsageDescription</key>
     <string>Readily requires camera access in order to capture and transmit video</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Readily may access your location to provide personalized language learning content and cultural context based on your region.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Readily requires microphone access in order to capture and transmit audio</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>This app needs access to your photo library to let you upload profile pictures.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Readily uses speech recognition to enable voice conversations and pronunciation practice for language learning.</string>
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Readily may access your location to provide personalized language learning content and cultural context based on your region.</string>
     <key>NSUserActivityTypes</key>
     <array>
       <string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>
