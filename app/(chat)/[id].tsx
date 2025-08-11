@@ -1772,7 +1772,7 @@ Your response:`;
       {/* Input */}
       {friendAccountDeleted ? (
         <View className="px-4 py-4 bg-gray-50 border-t border-gray-200">
-          <View className="bg-gray-100 rounded-lg px-4 py-3 items-center">
+          <View className="bg-gray-50 rounded-lg px-4 py-3 items-center">
             <Text className="text-gray-500 text-sm font-['Inter-Regular'] text-center">
               This user is no longer available. You can't send new messages.
             </Text>

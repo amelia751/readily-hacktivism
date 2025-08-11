@@ -872,6 +872,70 @@ export default function FriendsScreen() {
     }
   };
 
+  const handleChatWithFriend = async (friend: Friend) => {
+    try {
+      if (!currentUser || !APPWRITE_CHAT_DATABASE_ID || !APPWRITE_ROOM_COLLECTION_ID) {
+        setAlertConfig({
+          title: 'Chat Unavailable',
+          text: 'Chat feature is currently unavailable',
+          type: 'error'
+        });
+        setShowAlert(true);
+        return;
+      }
+
+      // Check if a room already exists between these two users
+      const existingRoomsResponse = await databases.listDocuments(
+        APPWRITE_CHAT_DATABASE_ID,
+        APPWRITE_ROOM_COLLECTION_ID,
+        [
+          Query.contains('participants', currentUser.$id),
+          Query.contains('participants', friend.id)
+        ]
+      );
+
+      // Filter to find exact match (both users in participants array)
+      const existingRoom = existingRoomsResponse.documents.find((room: any) => 
+        room.participants.length === 2 && 
+        room.participants.includes(currentUser.$id) && 
+        room.participants.includes(friend.id)
+      );
+
+      let roomId = '';
+
+      if (existingRoom) {
+        roomId = existingRoom.$id;
+        console.log('Found existing chat room:', roomId);
+      } else {
+        // Create new room
+        const newRoom = await databases.createDocument(
+          APPWRITE_CHAT_DATABASE_ID,
+          APPWRITE_ROOM_COLLECTION_ID,
+          ID.unique(),
+          {
+            participants: [currentUser.$id, friend.id],
+            just_created: true,
+            last_read_message: ''
+          }
+        );
+        roomId = newRoom.$id;
+        console.log('Created new chat room:', roomId);
+      }
+
+      // Navigate to chat screen
+      router.push(`/(chat)/${roomId}`);
+
+    } catch (error: any) {
+      console.error('Failed to navigate to chat:', error);
+      setAlertConfig({
+        title: 'Chat Error',
+        text: 'Failed to open chat. Please try again.',
+        type: 'error'
+      });
+      setShowAlert(true);
+    }
+  };
+
   const renderTabButton = (tab: typeof activeTab, title: string, count?: number) => (
     <TouchableOpacity
       className={`flex-1 flex-row items-center justify-center py-3 px-2 rounded-lg gap-1.5 ${
@@ -949,7 +1013,10 @@ export default function FriendsScreen() {
         </View>
       </View>
       <View className="flex-row gap-2">
-        <TouchableOpacity className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        <TouchableOpacity 
+          className="bg-slate-50 p-2.5 rounded-xl border border-slate-200"
+          onPress={() => handleChatWithFriend(friend)}
+        >
           <MessageCircle size={20} color="#4f46e5" strokeWidth={2} />
         </TouchableOpacity>
         <TouchableOpacity
