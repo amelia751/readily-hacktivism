@@ -386,14 +386,7 @@ export default function ProfileScreen() {
           
           <TouchableOpacity
             className="flex-row items-center justify-between py-4 border-b border-gray-100"
-            onPress={() => {
-              setAlertConfig({
-                title: 'Notifications',
-                text: 'Notification settings will be available in a future update.',
-                type: 'info'
-              });
-              setShowAlert(true);
-            }}
+            onPress={() => router.push('/(settings)/notifications')}
           >
             <View className="flex-row items-center">
               <Ionicons name="notifications-outline" size={20} color="#6b7280" style={{ marginRight: 12 }} />

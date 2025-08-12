@@ -13,10 +13,10 @@ export default function EnableReminders() {
     try {
       setIsLoading(true);
       
-      // Initialize OneSignal and request permissions
-      initializeOneSignal();
+      // Initialize OneSignal and request permissions, wait for completion
+      await initializeOneSignal();
       
-      // Redirect to home on success
+      // Redirect to home after permissions are handled
       router.replace('/(tabs)/');
     } catch (error) {
       // console.error('Failed to enable notifications:', error);
@@ -47,19 +47,19 @@ export default function EnableReminders() {
       <View className="mb-10 ml-3">
         <View className="flex-row items-center mb-6 gap-4">
           <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#EABDEA' }}>
-            <Image source={require('@/assets/icons/habits.png')} style={{ width: 55, height: 55 }} />
+            <Image source={require('../../assets/icons/habits.png')} style={{ width: 55, height: 55 }} />
           </View>
           <Text className="text-xl font-light">Habits</Text>
         </View>
         <View className="flex-row items-center mb-6 gap-4">
           <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#B1E3E9' }}>
-            <Image source={require('@/assets/icons/dms.png')} style={{ width: 45, height: 45 }} />
+            <Image source={require('../../assets/icons/dms.png')} style={{ width: 45, height: 45 }} />
           </View>
           <Text className="text-xl font-light">DMs</Text>
         </View>
         <View className="flex-row items-center mb-6 gap-4">
           <View className="w-[70px] h-[70px] rounded-xl items-center justify-center" style={{ backgroundColor: '#FFF9C0' }}>
-            <Image source={require('@/assets/icons/challenges.png')} style={{ width: 45, height: 45 }} />
+            <Image source={require('../../assets/icons/challenges.png')} style={{ width: 45, height: 45 }} />
           </View>
           <Text className="text-xl font-light">Challenges</Text>
         </View>

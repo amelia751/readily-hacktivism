@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OneSignal } from 'react-native-onesignal';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
 import { Course, fetchCourse, fetchUser, User } from '../../lib/queries';
@@ -62,23 +63,52 @@ export default function HomeScreen() {
  const current_learn = course.current_learn || '';
  const courseFeatures = current_learn && COURSE_FEATURES[current_learn] ? COURSE_FEATURES[current_learn] : null;
 
+ const checkNotificationPermissions = async () => {
+   try {
+     // Check if user can request permission (i.e., hasn't been asked before or denied)
+     const canRequest = await OneSignal.Notifications.canRequestPermission();
+     const hasPermission = await OneSignal.Notifications.getPermissionAsync();
+     
+     // If user hasn't been asked for permission yet or can still request permission
+     // and doesn't have permission, redirect to enableReminders
+     if (canRequest && !hasPermission) {
+       router.replace('/(popover)/enableReminders');
+       return true; // Indicates redirect happened
+     }
+     
+     return false; // No redirect needed
+   } catch (error) {
+     // console.error('Error checking notification permissions:', error);
+     return false; // Continue with normal flow if there's an error
+   }
+ };
+
  useEffect(() => {
-   if (userLoading || courseLoading) return;
-   if (!user.id) {
-     setChecking(false);
-     return;
-   }
-   const username = user.username || '';
-   const avatar = user.avatar || '';
-   if (!username || !avatar) {
-     router.replace('/(onboarding)/createProfile');
-     return;
-   }
-   if (!course.current_learn || course.current_level === null || course.current_level === undefined || !course.current_instruct) {
-     router.replace('/(onboarding)/chooseCourse');
-     return;
-   }
-   setChecking(false);
+   const checkUserSetup = async () => {
+     if (userLoading || courseLoading) return;
+     if (!user.id) {
+       setChecking(false);
+       return;
+     }
+     const username = user.username || '';
+     const avatar = user.avatar || '';
+     if (!username || !avatar) {
+       router.replace('/(onboarding)/createProfile');
+       return;
+     }
+     if (!course.current_learn || course.current_level === null || course.current_level === undefined || !course.current_instruct) {
+       router.replace('/(onboarding)/chooseCourse');
+       return;
+     }
+
+     // Check notification permissions after user setup is complete
+     const redirected = await checkNotificationPermissions();
+     if (!redirected) {
+       setChecking(false);
+     }
+   };
+
+   checkUserSetup();
  }, [user, course, userLoading, courseLoading]);
 
 

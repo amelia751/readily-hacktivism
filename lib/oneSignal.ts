@@ -3,12 +3,12 @@ import { OneSignal } from 'react-native-onesignal';
 // OneSignal App ID - Replace with your actual OneSignal App ID
 const ONESIGNAL_APP_ID = process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID || 'YOUR_ONESIGNAL_APP_ID_HERE';
 
-export const initializeOneSignal = () => {
+export const initializeOneSignal = async () => {
   // Initialize OneSignal
   OneSignal.initialize(ONESIGNAL_APP_ID);
 
-  // Request permissions for push notifications
-  OneSignal.Notifications.requestPermission(true);
+  // Request permissions for push notifications and wait for result
+  const granted = await OneSignal.Notifications.requestPermission(true);
 
   // Handle notification clicks
   OneSignal.Notifications.addEventListener('click', (event) => {
@@ -26,6 +26,8 @@ export const initializeOneSignal = () => {
     // Or display it:
     event.getNotification().display();
   });
+
+  return granted;
 };
 
 // Set user ID (optional - useful for targeting specific users)
