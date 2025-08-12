@@ -341,7 +341,23 @@ export default function ChatScreen() {
 
         if (retryResults.length > 0) {
           console.log(`✅ [CHAT RETRY] Successfully retried ${retryResults.length} translations`);
-          // Real-time subscription will handle UI updates
+          
+          // Update UI immediately with retry results
+          setMessages(prev => prev.map(msg => {
+            const retryResult = retryResults.find(r => r.messageId === msg.id);
+            if (retryResult) {
+              return {
+                ...msg,
+                translation: retryResult.translation,
+                tokens: retryResult.allTokens,
+                clickableTokens: retryResult.clickableTokens,
+                staticTokens: retryResult.staticTokens
+              };
+            }
+            return msg;
+          }));
+          
+          console.log(`🔄 [LANGUAGE RETRY IMMEDIATE] Updated UI for ${retryResults.length} retried messages`);
         }
       }
     } catch (error) {
@@ -423,18 +439,23 @@ export default function ChatScreen() {
               return;
             }
             
-            // console.log('✅ [REALTIME] Message event:', response.events);
+            console.log('✅ [REALTIME] Message event received:', response.events);
             
-            if (response.events.includes('databases.*.collections.*.documents.*.create')) {
+            const createEvent = `databases.${APPWRITE_CHAT_DATABASE_ID}.collections.${APPWRITE_MESSAGE_COLLECTION_ID}.documents.*.create`;
+            const updateEvent = `databases.${APPWRITE_CHAT_DATABASE_ID}.collections.${APPWRITE_MESSAGE_COLLECTION_ID}.documents.*.update`;
+            
+            if (response.events.some(event => event.includes('.create'))) {
               // New message created
               const newMessage = response.payload;
               if (newMessage.room === id) {
+                console.log('🔄 [REALTIME] Handling new message:', newMessage.$id);
                 handleNewRealtimeMessage(newMessage);
               }
-            } else if (response.events.includes('databases.*.collections.*.documents.*.update')) {
+            } else if (response.events.some(event => event.includes('.update'))) {
               // Message updated (e.g., marked as read, translation added)
               const updatedMessage = response.payload;
               if (updatedMessage.room === id) {
+                console.log('🔄 [REALTIME] Handling updated message:', updatedMessage.$id);
                 handleUpdatedRealtimeMessage(updatedMessage);
               }
             }
@@ -669,7 +690,7 @@ export default function ChatScreen() {
   };
 
   const handleUpdatedRealtimeMessage = (updatedMessage: any) => {
-    // console.log('Handling updated real-time message:', updatedMessage);
+    console.log('🔄 [REALTIME] Handling updated real-time message:', updatedMessage.$id);
     
     setMessages(prev => prev.map(msg => {
       if (msg.id === updatedMessage.$id) {
@@ -780,30 +801,22 @@ export default function ChatScreen() {
       );
 
       console.log(`✅ Background translation completed for ${language}: "${result.translation}"`);
-      console.log(`🔄 Real-time subscription will handle UI update for message ${messageDoc.$id}`);
       
-      // Fallback: If real-time doesn't update UI within 3 seconds, update manually
-      setTimeout(() => {
-        setMessages(prev => {
-          const messageToUpdate = prev.find(msg => msg.id === messageDoc.$id);
-          if (messageToUpdate && messageToUpdate.translation === 'Translating...') {
-            console.log(`🔄 [FALLBACK] Real-time update didn't fire, updating UI manually for ${messageDoc.$id}`);
-            return prev.map(msg => {
-              if (msg.id === messageDoc.$id) {
-                return {
-                  ...msg,
-                  translation: result.translation,
-                  tokens: result.allTokens,
-                  clickableTokens: result.clickableTokens,
-                  staticTokens: result.staticTokens
-                };
-              }
-              return msg;
-            });
-          }
-          return prev;
-        });
-      }, 3000);
+      // Update UI immediately after successful database update
+      setMessages(prev => prev.map(msg => {
+        if (msg.id === messageDoc.$id) {
+          return {
+            ...msg,
+            translation: result.translation,
+            tokens: result.allTokens,
+            clickableTokens: result.clickableTokens,
+            staticTokens: result.staticTokens
+          };
+        }
+        return msg;
+      }));
+      
+      console.log(`🔄 [IMMEDIATE] Updated UI for message ${messageDoc.$id} with translation: "${result.translation}"`);
     } catch (error) {
       console.error('❌ Failed to translate message in background:', error);
       
@@ -1331,28 +1344,22 @@ export default function ChatScreen() {
         await batchUpdateChatMessages(dbUpdates);
         console.log(`✅ [BATCH CHAT] Updated database with ${successfulTranslations.length} successful translations`);
         
-        // Fallback: If real-time doesn't update UI within 5 seconds, update manually
-        setTimeout(() => {
-          setMessages(prev => {
-            const updatedMessages = prev.map(msg => {
-              const result = translationResults.find(r => r.messageId === msg.id);
-              if (result && msg.translation === 'Translating...' && 
-                  result.translation !== 'Translation failed' && 
-                  result.translation !== 'Translation unavailable') {
-                console.log(`🔄 [BATCH FALLBACK] Real-time update didn't fire, updating UI manually for ${msg.id}`);
-                return {
-                  ...msg,
-                  translation: result.translation,
-                  tokens: result.allTokens,
-                  clickableTokens: result.clickableTokens,
-                  staticTokens: result.staticTokens
-                };
-              }
-              return msg;
-            });
-            return updatedMessages;
-          });
-        }, 5000);
+        // Update UI immediately after successful database updates
+        setMessages(prev => prev.map(msg => {
+          const result = translationResults.find(r => r.messageId === msg.id);
+          if (result && result.translation !== 'Translation failed' && result.translation !== 'Translation unavailable') {
+            return {
+              ...msg,
+              translation: result.translation,
+              tokens: result.allTokens,
+              clickableTokens: result.clickableTokens,
+              staticTokens: result.staticTokens
+            };
+          }
+          return msg;
+        }));
+        
+        console.log(`🔄 [BATCH IMMEDIATE] Updated UI for ${successfulTranslations.length} messages`);
       }
 
       // Step 4: Schedule retry for failed translations
@@ -1385,7 +1392,23 @@ export default function ChatScreen() {
 
             if (retryResults.length > 0) {
               console.log(`✅ [BATCH CHAT RETRY] Successfully retried ${retryResults.length} translations`);
-              // Real-time subscription will handle UI updates
+              
+              // Update UI immediately with retry results
+              setMessages(prev => prev.map(msg => {
+                const retryResult = retryResults.find(r => r.messageId === msg.id);
+                if (retryResult) {
+                  return {
+                    ...msg,
+                    translation: retryResult.translation,
+                    tokens: retryResult.allTokens,
+                    clickableTokens: retryResult.clickableTokens,
+                    staticTokens: retryResult.staticTokens
+                  };
+                }
+                return msg;
+              }));
+              
+              console.log(`🔄 [RETRY IMMEDIATE] Updated UI for ${retryResults.length} retried messages`);
             }
           } catch (retryError) {
             console.error('❌ [BATCH CHAT] Retry attempt failed:', retryError);
