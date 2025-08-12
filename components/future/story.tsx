@@ -42,199 +42,199 @@ async function fetchWithJwt(url: string, options: any = {}) {
 // Hardcoded story data for all 28 languages
 const HARDCODED_STORIES = {
   'en': {
-    name: 'Emma',
-    title: 'Emma Adopts a Cat',
-    description: 'Emma adopts a cat from the local shelter',
-    story: 'Today, Emma takes a quiet but meaningful step—she\'s adopting her first cat from the local shelter. The shelter is filled with many animals looking for homes. Emma walks through the rows of cages, looking at each cat carefully. A small orange tabby catches her eye. The cat purrs softly when Emma approaches. "This is the one," Emma thinks to herself. She fills out the adoption papers and pays the fee. The staff helps her prepare a carrier for the journey home. Emma names her new companion Mango because of his beautiful orange coat. As they drive home together, Emma feels excited about this new chapter in her life.',
+    name: 'Alex',
+    title: 'Alex Learns Guitar',
+    description: 'Alex learns to play guitar for the first time',
+    story: 'Today, Alex picks up a guitar for the first time. The guitar feels heavy in his hands. Alex sits on a chair and puts the guitar on his lap. He looks at the strings. There are six strings. Alex touches the first string. It makes a sound. He smiles. Alex tries to hold the guitar neck. His fingers are not strong. Alex presses a string down. It is hard. He plays one note. The sound is good. Alex is happy. He wants to learn more. Alex practices for ten minutes. His fingers hurt a little. But Alex feels excited. Tomorrow he will practice again.',
     language: 'en'
   },
   'es': {
-    name: 'Elena',
-    title: 'Elena Adopta un Gato',
-    description: 'Elena adopta un gato del refugio local',
-    story: 'Hoy, Elena da un paso silencioso pero significativo: va a adoptar su primer gato del refugio local. El refugio está lleno de muchos animales buscando hogares. Elena camina por las filas de jaulas, mirando cada gato cuidadosamente. Un pequeño gato atigrado naranja llama su atención. El gato ronronea suavemente cuando Elena se acerca. "Este es el indicado," piensa Elena para sí misma. Llena los papeles de adopción y paga la tarifa. El personal la ayuda a preparar una transportadora para el viaje a casa. Elena nombra a su nuevo compañero Mango por su hermoso pelaje naranja. Mientras conducen juntos a casa, Elena se siente emocionada por este nuevo capítulo en su vida.',
+    name: 'José',
+    title: 'José Aprende Guitarra',
+    description: 'José aprende a tocar guitarra por primera vez',
+    story: 'Hoy, José toma una guitarra por primera vez. La guitarra se siente pesada en sus manos. José se sienta en una silla y pone la guitarra en su regazo. Mira las cuerdas. Hay seis cuerdas. José toca la primera cuerda. Hace un sonido. Él sonríe. José trata de sostener el mástil de la guitarra. Sus dedos no son fuertes. José presiona una cuerda hacia abajo. Es difícil. Toca una nota. El sonido es bueno. José está feliz. Quiere aprender más. José practica por diez minutos. Sus dedos duelen un poco. Pero José se siente emocionado. Mañana practicará otra vez.',
     language: 'es'
   },
   'fr': {
-    name: 'Marie',
-    title: 'Marie Adopte un Chat',
-    description: 'Marie adopte un chat du refuge local',
-    story: 'Aujourd\'hui, Marie franchit une étape silencieuse mais significative : elle adopte son premier chat du refuge local. Le refuge est rempli de nombreux animaux cherchant des foyers. Marie marche dans les rangées de cages, regardant chaque chat attentivement. Un petit chat tigré orange attire son attention. Le chat ronronne doucement quand Marie s\'approche. "C\'est celui-ci," pense Marie en elle-même. Elle remplit les papiers d\'adoption et paie les frais. Le personnel l\'aide à préparer une cage de transport pour le voyage à la maison. Marie nomme son nouveau compagnon Mango à cause de son beau pelage orange. Alors qu\'ils rentrent ensemble à la maison, Marie se sent excitée par ce nouveau chapitre de sa vie.',
+    name: 'Pierre',
+    title: 'Pierre Apprend la Guitare',
+    description: 'Pierre apprend à jouer de la guitare pour la première fois',
+    story: 'Aujourd\'hui, Pierre prend une guitare pour la première fois. La guitare semble lourde dans ses mains. Pierre s\'assoit sur une chaise et met la guitare sur ses genoux. Il regarde les cordes. Il y a six cordes. Pierre touche la première corde. Elle fait un son. Il sourit. Pierre essaie de tenir le manche de la guitare. Ses doigts ne sont pas forts. Pierre appuie sur une corde. C\'est difficile. Il joue une note. Le son est bon. Pierre est heureux. Il veut apprendre plus. Pierre pratique pendant dix minutes. Ses doigts font un peu mal. Mais Pierre se sent excité. Demain il pratiquera encore.',
     language: 'fr'
   },
   'de': {
-    name: 'Anna',
-    title: 'Anna Adoptiert eine Katze',
-    description: 'Anna adoptiert eine Katze aus dem örtlichen Tierheim',
-    story: 'Heute macht Anna einen stillen, aber bedeutsamen Schritt: Sie adoptiert ihre erste Katze aus dem örtlichen Tierheim. Das Tierheim ist voller Tiere, die ein Zuhause suchen. Anna geht durch die Reihen von Käfigen und betrachtet jede Katze sorgfältig. Eine kleine orange getigerte Katze fällt ihr ins Auge. Die Katze schnurrt leise, als Anna sich nähert. "Das ist die Richtige," denkt Anna bei sich. Sie füllt die Adoptionspapiere aus und bezahlt die Gebühr. Das Personal hilft ihr, eine Transportbox für die Heimreise vorzubereiten. Anna nennt ihren neuen Begleiter Mango wegen seines schönen orangefarbenen Fells. Während sie zusammen nach Hause fahren, fühlt sich Anna aufgeregt über dieses neue Kapitel in ihrem Leben.',
+    name: 'Hans',
+    title: 'Hans Lernt Gitarre',
+    description: 'Hans lernt zum ersten Mal Gitarre zu spielen',
+    story: 'Heute nimmt Hans zum ersten Mal eine Gitarre in die Hand. Die Gitarre fühlt sich schwer in seinen Händen an. Hans setzt sich auf einen Stuhl und legt die Gitarre auf seinen Schoß. Er schaut auf die Saiten. Es gibt sechs Saiten. Hans berührt die erste Saite. Sie macht einen Ton. Er lächelt. Hans versucht, den Gitarrenhals zu halten. Seine Finger sind nicht stark. Hans drückt eine Saite nach unten. Es ist schwer. Er spielt eine Note. Der Ton ist gut. Hans ist glücklich. Er will mehr lernen. Hans übt zehn Minuten. Seine Finger tun ein wenig weh. Aber Hans fühlt sich aufgeregt. Morgen wird er wieder üben.',
     language: 'de'
   },
   'ja': {
-    name: 'さくら',
-    title: 'さくらが猫を飼う',
-    description: 'さくらが地元の保護施設から猫を引き取る',
-    story: '今日、さくらは静かで意味のある一歩を踏み出します。地元の保護施設から初めての猫を引き取るのです。保護施設には家を探している多くの動物がいます。さくらはケージの列を歩き、それぞれの猫を注意深く見ています。小さなオレンジ色のトラ猫が彼女の目を引きます。さくらが近づくと、その猫は静かにゴロゴロと鳴きます。「この子だ」とさくらは心の中で思います。彼女は養子縁組の書類に記入し、料金を支払います。スタッフは家への旅のためにキャリアーを準備するのを手伝ってくれます。さくらは美しいオレンジ色の毛のために、新しい仲間にマンゴーと名前を付けます。一緒に家に向かう車の中で、さくらは人生の新しい章に興奮を感じています。',
+    name: 'たかし',
+    title: 'たかしがギターを習う',
+    description: 'たかしが初めてギターを弾くことを学ぶ',
+    story: '今日、たかしは初めてギターを手に取ります。ギターは手の中で重く感じます。たかしは椅子に座り、ギターを膝の上に置きます。彼は弦を見ます。六本の弦があります。たかしは最初の弦に触れます。音が出ます。彼は笑顔になります。たかしはギターのネックを持とうとします。彼の指は強くありません。たかしは弦を押さえます。難しいです。彼は一つの音を弾きます。音は良いです。たかしは嬉しいです。もっと学びたいと思います。たかしは十分間練習します。指が少し痛いです。でもたかしは興奮しています。明日また練習します。',
     language: 'ja'
   },
   'it': {
-    name: 'Sofia',
-    title: 'Sofia Adotta un Gatto',
-    description: 'Sofia adotta un gatto dal rifugio locale',
-    story: 'Oggi, Sofia compie un passo silenzioso ma significativo: sta adottando il suo primo gatto dal rifugio locale. Il rifugio è pieno di molti animali in cerca di casa. Sofia cammina tra le file di gabbie, osservando ogni gatto attentamente. Un piccolo gatto tigrato arancione cattura la sua attenzione. Il gatto fa le fusa dolcemente quando Sofia si avvicina. "Questo è quello giusto," pensa Sofia tra sé. Compila i documenti di adozione e paga la tariffa. Il personale la aiuta a preparare un trasportino per il viaggio a casa. Sofia chiama il suo nuovo compagno Mango per il suo bellissimo pelo arancione. Mentre guidano insieme verso casa, Sofia si sente eccitata per questo nuovo capitolo della sua vita.',
+    name: 'Marco',
+    title: 'Marco Impara la Chitarra',
+    description: 'Marco impara a suonare la chitarra per la prima volta',
+    story: 'Oggi, Marco prende una chitarra per la prima volta. La chitarra si sente pesante nelle sue mani. Marco si siede su una sedia e mette la chitarra sulle sue ginocchia. Guarda le corde. Ci sono sei corde. Marco tocca la prima corda. Fa un suono. Sorride. Marco prova a tenere il manico della chitarra. Le sue dita non sono forti. Marco preme una corda giù. È difficile. Suona una nota. Il suono è buono. Marco è felice. Vuole imparare di più. Marco pratica per dieci minuti. Le sue dita fanno un po\' male. Ma Marco si sente eccitato. Domani praticherà di nuovo.',
     language: 'it'
   },
   'ko': {
-    name: '지은',
-    title: '지은이가 고양이를 입양하다',
-    description: '지은이가 지역 보호소에서 고양이를 입양하다',
-    story: '오늘, 지은이는 조용하지만 의미 있는 발걸음을 내딛습니다. 지역 보호소에서 첫 번째 고양이를 입양하는 것입니다. 보호소는 집을 찾고 있는 많은 동물들로 가득합니다. 지은이는 우리들 사이를 걸으며 각각의 고양이를 주의 깊게 봅니다. 작은 주황색 줄무늬 고양이가 그녀의 눈에 들어옵니다. 지은이가 다가가자 고양이가 부드럽게 그르렁거립니다. "이 아이다"라고 지은이는 마음속으로 생각합니다. 그녀는 입양 서류를 작성하고 비용을 지불합니다. 직원들이 집으로 가는 여행을 위해 이동장을 준비하는 것을 도와줍니다. 지은이는 아름다운 주황색 털 때문에 새로운 동반자를 망고라고 이름 짓습니다. 함께 집으로 운전해 가면서 지은이는 인생의 새로운 장에 대해 흥분을 느낍니다.',
+    name: '민수',
+    title: '민수가 기타를 배우다',
+    description: '민수가 처음으로 기타 치는 법을 배운다',
+    story: '오늘, 민수는 처음으로 기타를 잡습니다. 기타가 손에서 무겁게 느껴집니다. 민수는 의자에 앉아서 기타를 무릎 위에 놓습니다. 그는 줄을 봅니다. 여섯 개의 줄이 있습니다. 민수는 첫 번째 줄을 만집니다. 소리가 납니다. 그는 웃습니다. 민수는 기타 넥을 잡으려고 합니다. 그의 손가락이 강하지 않습니다. 민수는 줄을 누릅니다. 어렵습니다. 그는 한 음을 연주합니다. 소리가 좋습니다. 민수는 행복합니다. 더 배우고 싶습니다. 민수는 십분간 연습합니다. 손가락이 조금 아픕니다. 하지만 민수는 흥분됩니다. 내일 다시 연습할 것입니다.',
     language: 'ko'
   },
   'zh-CN': {
-    name: '美美',
-    title: '美美收养一只猫',
-    description: '美美从当地收容所收养一只猫',
-    story: '今天，美美迈出了一个安静但有意义的步伐——她要从当地收容所收养她的第一只猫。收容所里有许多寻找家庭的动物。美美走过一排排笼子，仔细看着每只猫。一只小橙色虎斑猫吸引了她的注意。当美美走近时，猫咪轻声呼噜。"就是这只了，"美美心里想。她填写收养文件并支付费用。工作人员帮她准备了一个用于回家旅程的载物箱。美美因为它美丽的橙色毛发而给她的新伙伴取名芒果。当他们一起开车回家时，美美对生活中的这个新篇章感到兴奋。',
+    name: '小明',
+    title: '小明学吉他',
+    description: '小明第一次学习弹吉他',
+    story: '今天，小明第一次拿起吉他。吉他在他手中感觉很重。小明坐在椅子上，把吉他放在膝盖上。他看着琴弦。有六根琴弦。小明碰触第一根琴弦。它发出声音。他笑了。小明试着握住吉他琴颈。他的手指不够强壮。小明按下一根琴弦。很难。他弹奏一个音符。声音很好。小明很高兴。他想学更多。小明练习了十分钟。他的手指有点疼。但小明感到兴奋。明天他会再次练习。',
     language: 'zh-CN'
   },
   'ru': {
-    name: 'Анна',
-    title: 'Анна Усыновляет Кота',
-    description: 'Анна усыновляет кота из местного приюта',
-    story: 'Сегодня Анна делает тихий, но значимый шаг — она усыновляет своего первого кота из местного приюта. Приют полон многих животных, ищущих дом. Анна идёт по рядам клеток, внимательно рассматривая каждого кота. Маленький рыжий полосатый кот привлекает её внимание. Кот тихо мурлычет, когда Анна подходит. "Это тот самый," думает Анна про себя. Она заполняет документы об усыновлении и платит взнос. Персонал помогает ей приготовить переноску для поездки домой. Анна называет своего нового спутника Манго из-за его прекрасной рыжей шерсти. Пока они едут домой вместе, Анна чувствует волнение о новой главе в своей жизни.',
+    name: 'Дмитрий',
+    title: 'Дмитрий Учится Играть на Гитаре',
+    description: 'Дмитрий учится играть на гитаре в первый раз',
+    story: 'Сегодня Дмитрий берёт гитару в руки в первый раз. Гитара кажется тяжёлой в его руках. Дмитрий садится на стул и кладёт гитару на колени. Он смотрит на струны. Есть шесть струн. Дмитрий касается первой струны. Она издаёт звук. Он улыбается. Дмитрий пытается держать гриф гитары. Его пальцы не сильные. Дмитрий нажимает струну вниз. Это трудно. Он играет одну ноту. Звук хороший. Дмитрий счастлив. Он хочет учиться больше. Дмитрий практикуется десять минут. Его пальцы немного болят. Но Дмитрий чувствует волнение. Завтра он будет практиковаться снова.',
     language: 'ru'
   },
   'hi': {
-    name: 'प्रिया',
-    title: 'प्रिया बिल्ली गोद लेती है',
-    description: 'प्रिया स्थानीय शेल्टर से बिल्ली गोद लेती है',
-    story: 'आज, प्रिया एक शांत लेकिन अर्थपूर्ण कदम उठा रही है—वह स्थानीय शेल्टर से अपनी पहली बिल्ली गोद ले रही है। शेल्टर में घर खोजने वाले कई जानवर हैं। प्रिया पिंजरों की कतारों से गुजरती है, हर बिल्ली को ध्यान से देखती है। एक छोटी नारंगी धारीदार बिल्ली उसका ध्यान आकर्षित करती है। जब प्रिया पास आती है तो बिल्ली धीरे से गुर्राती है। "यह वही है," प्रिया अपने मन में सोचती है। वह गोद लेने के कागजात भरती है और फीस देती है। स्टाफ उसे घर की यात्रा के लिए कैरियर तैयार करने में मदद करता है। प्रिया अपने नए साथी का नाम उसके सुंदर नारंगी कोट के कारण आम रखती है। जब वे एक साथ घर गाड़ी चलाते हैं, प्रिया अपने जीवन के इस नए अध्याय के बारे में उत्साहित महसूस करती है।',
+    name: 'राहुल',
+    title: 'राहुल गिटार सीखता है',
+    description: 'राहुल पहली बार गिटार बजाना सीखता है',
+    story: 'आज, राहुल पहली बार गिटार उठाता है। गिटार उसके हाथों में भारी लगता है। राहुल एक कुर्सी पर बैठता है और गिटार को अपनी गोद में रखता है। वह तारों को देखता है। छह तार हैं। राहुल पहले तार को छूता है। यह आवाज करता है। वह मुस्कराता है। राहुल गिटार की गर्दन पकड़ने की कोशिश करता है। उसकी उंगलियां मजबूत नहीं हैं। राहुल एक तार को नीचे दबाता है। यह कठिन है। वह एक नोट बजाता है। आवाज अच्छी है। राहुल खुश है। वह और सीखना चाहता है। राहुल दस मिनट अभ्यास करता है। उसकी उंगलियों में थोड़ा दर्द होता है। लेकिन राहुल उत्साहित महसूस करता है। कल वह फिर अभ्यास करेगा।',
     language: 'hi'
   },
   'pt': {
-    name: 'Ana',
-    title: 'Ana Adopta um Gato',
-    description: 'Ana adopta um gato do abrigo local',
-    story: 'Hoje, Ana dá um passo silencioso mas significativo—está a adoptar o seu primeiro gato do abrigo local. O abrigo está cheio de muitos animais à procura de lar. Ana caminha pelas filas de gaiolas, olhando para cada gato cuidadosamente. Um pequeno gato riscado laranja chama a sua atenção. O gato ronrona suavemente quando Ana se aproxima. "Este é o certo," pensa Ana consigo mesma. Ela preenche os papéis de adopção e paga a taxa. A equipa ajuda-a a preparar uma transportadora para a viagem para casa. Ana chama ao seu novo companheiro Manga por causa da sua bela pelagem laranja. Enquanto conduzem juntos para casa, Ana sente-se animada com este novo capítulo da sua vida.',
+    name: 'João',
+    title: 'João Aprende Guitarra',
+    description: 'João aprende a tocar guitarra pela primeira vez',
+    story: 'Hoje, João pega numa guitarra pela primeira vez. A guitarra parece pesada nas suas mãos. João senta-se numa cadeira e põe a guitarra no seu colo. Olha para as cordas. Há seis cordas. João toca na primeira corda. Faz um som. Ele sorri. João tenta segurar o braço da guitarra. Os seus dedos não são fortes. João pressiona uma corda para baixo. É difícil. Toca uma nota. O som é bom. João está feliz. Quer aprender mais. João pratica durante dez minutos. Os seus dedos doem um pouco. Mas João sente-se entusiasmado. Amanhã praticará outra vez.',
     language: 'pt'
   },
   'nl': {
-    name: 'Emma',
-    title: 'Emma Adopteert een Kat',
-    description: 'Emma adopteert een kat uit het plaatselijke asiel',
-    story: 'Vandaag zet Emma een stille maar betekenisvolle stap—ze adopteert haar eerste kat uit het plaatselijke asiel. Het asiel zit vol met veel dieren die een thuis zoeken. Emma loopt door de rijen kooien en kijkt elke kat aandachtig. Een kleine oranje gestreepte kat trekt haar aandacht. De kat spint zachtjes wanneer Emma nadert. "Dit is de juiste," denkt Emma bij zichzelf. Ze vult de adoptiepapieren in en betaalt de vergoeding. Het personeel helpt haar een reismand voor te bereiden voor de reis naar huis. Emma noemt haar nieuwe metgezel Mango vanwege zijn prachtige oranje vacht. Terwijl ze samen naar huis rijden, voelt Emma zich opgewonden over dit nieuwe hoofdstuk in haar leven.',
+    name: 'Jan',
+    title: 'Jan Leert Gitaar',
+    description: 'Jan leert voor het eerst gitaar spelen',
+    story: 'Vandaag pakt Jan voor het eerst een gitaar op. De gitaar voelt zwaar in zijn handen. Jan gaat op een stoel zitten en legt de gitaar op zijn schoot. Hij kijkt naar de snaren. Er zijn zes snaren. Jan raakt de eerste snaar aan. Het maakt een geluid. Hij glimlacht. Jan probeert de gitaarhals vast te houden. Zijn vingers zijn niet sterk. Jan drukt een snaar naar beneden. Het is moeilijk. Hij speelt een noot. Het geluid is goed. Jan is blij. Hij wil meer leren. Jan oefent tien minuten. Zijn vingers doen een beetje pijn. Maar Jan voelt zich opgewonden. Morgen zal hij weer oefenen.',
     language: 'nl'
   },
   'vi': {
-    name: 'Linh',
-    title: 'Linh Nhận Nuôi Một Con Mèo',
-    description: 'Linh nhận nuôi một con mèo từ trại cứu hộ địa phương',
-    story: 'Hôm nay, Linh thực hiện một bước đi yên lặng nhưng có ý nghĩa—cô ấy đang nhận nuôi con mèo đầu tiên từ trại cứu hộ địa phương. Trại cứu hộ có rất nhiều động vật đang tìm kiếm nhà. Linh đi qua các hàng lồng, quan sát từng con mèo một cách cẩn thận. Một con mèo vằn nhỏ màu cam thu hút sự chú ý của cô. Con mèo kêu rù rù nhẹ nhàng khi Linh tiến lại gần. "Đây là con đúng rồi," Linh nghĩ thầm. Cô điền vào giấy tờ nhận nuôi và trả phí. Nhân viên giúp cô chuẩn bị lồng vận chuyển cho chuyến đi về nhà. Linh đặt tên cho người bạn đồng hành mới của mình là Xoài vì bộ lông cam đẹp của nó. Khi họ cùng nhau lái xe về nhà, Linh cảm thấy hứng thú về chương mới này trong cuộc đời mình.',
+    name: 'Nam',
+    title: 'Nam Học Đàn Guitar',
+    description: 'Nam học chơi đàn guitar lần đầu tiên',
+    story: 'Hôm nay, Nam cầm đàn guitar lần đầu tiên. Đàn guitar cảm thấy nặng trong tay anh. Nam ngồi trên ghế và đặt đàn guitar lên đùi. Anh nhìn các dây đàn. Có sáu dây đàn. Nam chạm vào dây đầu tiên. Nó tạo ra âm thanh. Anh cười. Nam cố gắng cầm cần đàn guitar. Ngón tay anh không mạnh. Nam ấn một dây đàn xuống. Thật khó. Anh chơi một nốt nhạc. Âm thanh hay. Nam vui. Anh muốn học thêm. Nam luyện tập trong mười phút. Ngón tay anh hơi đau. Nhưng Nam cảm thấy phấn khích. Ngày mai anh sẽ luyện tập lại.',
     language: 'vi'
   },
   'tr': {
-    name: 'Ayşe',
-    title: 'Ayşe Bir Kedi Sahipleniyor',
-    description: 'Ayşe yerel barınaktan bir kedi sahipleniyor',
-    story: 'Bugün, Ayşe sessiz ama anlamlı bir adım atıyor—yerel barınaktan ilk kedisini sahipleniyor. Barınak ev arayan birçok hayvanla dolu. Ayşe kafes sıralarında yürüyor, her kediyi dikkatle inceliyor. Küçük turuncu çizgili bir kedi dikkatini çekiyor. Ayşe yaklaştığında kedi usulca mırıldanıyor. "Bu o," diye düşünüyor Ayşe kendi kendine. Sahiplenme evraklarını dolduruyor ve ücreti ödüyor. Personel eve yolculuk için taşıyıcı hazırlamasına yardım ediyor. Ayşe güzel turuncu tüyü yüzünden yeni arkadaşına Mango adını veriyor. Eve birlikte giderlerken, Ayşe hayatındaki bu yeni bölüm için heyecanlı hissediyor.',
+    name: 'Mehmet',
+    title: 'Mehmet Gitar Öğreniyor',
+    description: 'Mehmet ilk kez gitar çalmayı öğreniyor',
+    story: 'Bugün, Mehmet ilk kez bir gitar alıyor eline. Gitar ellerinde ağır hissediliyor. Mehmet bir sandalyeye oturuyor ve gitarı kucağına koyuyor. Tellere bakıyor. Altı tel var. Mehmet ilk tele dokunuyor. Ses çıkarıyor. Gülümsüyor. Mehmet gitar sapını tutmaya çalışıyor. Parmakları güçlü değil. Mehmet bir teli aşağı bastırıyor. Zor. Bir nota çalıyor. Ses güzel. Mehmet mutlu. Daha çok öğrenmek istiyor. Mehmet on dakika çalışıyor. Parmakları biraz acıyor. Ama Mehmet heyecanlı hissediyor. Yarın tekrar çalışacak.',
     language: 'tr'
   },
   'id': {
-    name: 'Sari',
-    title: 'Sari Mengadopsi Kucing',
-    description: 'Sari mengadopsi kucing dari tempat penampungan lokal',
-    story: 'Hari ini, Sari mengambil langkah yang tenang namun bermakna—dia mengadopsi kucing pertamanya dari tempat penampungan lokal. Tempat penampungan dipenuhi dengan banyak hewan yang mencari rumah. Sari berjalan melalui deretan kandang, melihat setiap kucing dengan hati-hati. Seekor kucing bergaris kecil berwarna oranye menarik perhatiannya. Kucing itu mendengkur lembut ketika Sari mendekat. "Ini dia," pikir Sari dalam hati. Dia mengisi kertas adopsi dan membayar biayanya. Staf membantu dia mempersiapkan kandang angkut untuk perjalanan pulang. Sari memberi nama pendamping barunya Mangga karena bulu oranye yang indah. Saat mereka pulang bersama, Sari merasa bersemangat tentang bab baru dalam hidupnya.',
+    name: 'Andi',
+    title: 'Andi Belajar Gitar',
+    description: 'Andi belajar bermain gitar untuk pertama kali',
+    story: 'Hari ini, Andi mengambil gitar untuk pertama kali. Gitar terasa berat di tangannya. Andi duduk di kursi dan meletakkan gitar di pangkuannya. Dia melihat senar-senar. Ada enam senar. Andi menyentuh senar pertama. Mengeluarkan suara. Dia tersenyum. Andi mencoba memegang leher gitar. Jari-jarinya tidak kuat. Andi menekan senar ke bawah. Sulit. Dia memainkan satu nada. Suaranya bagus. Andi senang. Dia ingin belajar lebih banyak. Andi berlatih selama sepuluh menit. Jari-jarinya sedikit sakit. Tapi Andi merasa bersemangat. Besok dia akan berlatih lagi.',
     language: 'id'
   },
   'pl': {
-    name: 'Anna',
-    title: 'Anna Adoptuje Kota',
-    description: 'Anna adoptuje kota z lokalnego schroniska',
-    story: 'Dziś Anna robi cichy, ale znaczący krok—adoptuje swojego pierwszego kota z lokalnego schroniska. Schronisko jest pełne wielu zwierząt szukających domu. Anna idzie przez rzędy klatek, przyglądając się każdemu kotu uważnie. Mały pomarańczowy pręgowany kot przyciąga jej uwagę. Kot mruczy cicho, gdy Anna się zbliża. "To ten," myśli Anna do siebie. Wypełnia dokumenty adopcyjne i płaci opłatę. Personel pomaga jej przygotować transporter na podróż do domu. Anna nazywa swojego nowego towarzysza Mango z powodu jego pięknej pomarańczowej sierści. Gdy jadą razem do domu, Anna czuje podekscytowanie tym nowym rozdziałem w swoim życiu.',
+    name: 'Tomasz',
+    title: 'Tomasz Uczy Się Gitary',
+    description: 'Tomasz uczy się grać na gitarze po raz pierwszy',
+    story: 'Dzisiaj Tomasz po raz pierwszy bierze gitarę do ręki. Gitara wydaje się ciężka w jego rękach. Tomasz siada na krześle i kładzie gitarę na kolanach. Patrzy na struny. Jest sześć strun. Tomasz dotyka pierwszej struny. Wydaje dźwięk. Uśmiecha się. Tomasz próbuje trzymać gryf gitary. Jego palce nie są silne. Tomasz naciska strunę w dół. To trudne. Gra jedną nutę. Dźwięk jest dobry. Tomasz jest szczęśliwy. Chce nauczyć się więcej. Tomasz ćwiczy przez dziesięć minut. Jego palce bolą trochę. Ale Tomasz czuje się podekscytowany. Jutro będzie ćwiczył znowu.',
     language: 'pl'
   },
   'ar': {
-    name: 'فاطمة',
-    title: 'فاطمة تتبنى قطة',
-    description: 'فاطمة تتبنى قطة من الملجأ المحلي',
-    story: 'اليوم، تتخذ فاطمة خطوة هادئة ولكنها مهمة—إنها تتبنى قطتها الأولى من الملجأ المحلي. الملجأ مليء بالعديد من الحيوانات التي تبحث عن منازل. تسير فاطمة عبر صفوف الأقفاص، تنظر إلى كل قطة بعناية. قطة صغيرة مخططة برتقالية تلفت انتباهها. تخرخر القطة بهدوء عندما تقترب فاطمة. "هذه هي المناسبة،" تفكر فاطمة في نفسها. تملأ أوراق التبني وتدفع الرسوم. يساعدها الموظفون في تحضير حاملة للرحلة إلى المنزل. تسمي فاطمة رفيقها الجديد مانجو بسبب فراءه البرتقالي الجميل. بينما يقودان معًا إلى المنزل، تشعر فاطمة بالحماس حول هذا الفصل الجديد في حياتها.',
+    name: 'أحمد',
+    title: 'أحمد يتعلم الجيتار',
+    description: 'أحمد يتعلم العزف على الجيتار لأول مرة',
+    story: 'اليوم، يحمل أحمد جيتار لأول مرة. الجيتار يبدو ثقيلاً في يديه. أحمد يجلس على كرسي ويضع الجيتار على حجره. ينظر إلى الأوتار. هناك ستة أوتار. أحمد يلمس الوتر الأول. يصدر صوتاً. يبتسم. أحمد يحاول إمساك رقبة الجيتار. أصابعه ليست قوية. أحمد يضغط على وتر لأسفل. إنه صعب. يعزف نغمة واحدة. الصوت جيد. أحمد سعيد. يريد أن يتعلم المزيد. أحمد يتمرن لعشر دقائق. أصابعه تؤلم قليلاً. لكن أحمد يشعر بالإثارة. غداً سيتمرن مرة أخرى.',
     language: 'ar'
   },
   'th': {
-    name: 'สมใส',
-    title: 'สมใสรับเลี้ยงแมว',
-    description: 'สมใสรับเลี้ยงแมวจากศูนย์พักพิงในท้องถิ่น',
-    story: 'วันนี้ สมใสก้าวไปข้างหน้าอย่างเงียบๆ แต่มีความหมาย—เธอกำลังรับเลี้ยงแมวตัวแรกจากศูนย์พักพิงในท้องถิ่น ศูนย์พักพิงเต็มไปด้วยสัตว์หลายตัวที่กำลังมองหาบ้าน สมใสเดินผ่านแถวของกรง มองแมวแต่ละตัวอย่างระมัดระวัง แมวลายเสือเล็กๆ สีส้มดึงดูดความสนใจของเธอ แมวร้องเกอร์เบาๆ เมื่อสมใสเข้าใกล้ "ตัวนี้แหละ" สมใสคิดในใจ เธอกรอกเอกสารรับเลี้ยงและจ่ายค่าธรรมเนียม พนักงานช่วยเธอเตรียมกรงขนส่งสำหรับการเดินทางกลับบ้าน สมใสตั้งชื่อเพื่อนใหม่ของเธอว่ามะม่วงเพราะขนสีส้มที่สวยงาม ขณะที่พวกเขาขับรถกลับบ้านด้วยกัน สมใสรู้สึกตื่นเต้นเกี่ยวกับบทใหม่ในชีวิตของเธอ',
+    name: 'สมชาย',
+    title: 'สมชายเรียนกีตาร์',
+    description: 'สมชายเรียนเล่นกีตาร์เป็นครั้งแรก',
+    story: 'วันนี้ สมชายหยิบกีตาร์เป็นครั้งแรก กีตาร์รู้สึกหนักในมือของเขา สมชายนั่งบนเก้าอี้และวางกีตาร์บนตัก เขามองไปที่สาย มีหกสาย สมชายแตะสายแรก มันทำเสียง เขายิ้ม สมชายพยายามจับคอกีตาร์ นิ้วของเขาไม่แข็งแรง สมชายกดสายลง มันยาก เขาเล่นโน้ตหนึ่ง เสียงดี สมชายมีความสุข เขาอยากเรียนรู้มากขึ้น สมชายฝึกสิบนาที นิ้วของเขาเจ็บเล็กน้อย แต่สมชายรู้สึกตื่นเต้น พรุ่งนี้เขาจะฝึกอีก',
     language: 'th'
   },
   'sw': {
-    name: 'Amina',
-    title: 'Amina Anakubali Paka',
-    description: 'Amina anakubali paka kutoka makao ya kituo cha kijiji',
-    story: 'Leo, Amina anachukua hatua ya kimya lakini yenye maana—anakubali paka wake wa kwanza kutoka kituo cha makao ya kijiji. Kituo kimejaa wanyamapori wengi wanaotafuta makao. Amina anatembea kati ya mistari ya makaburi, akiangalia kila paka kwa uangalifu. Paka mdogo mweupe na rangi ya machungwa anavutia macho yake. Paka ananung\'unika kwa upole Amina anapomsogea. "Huyu ndiye," Amina anafikiria moyoni mwake. Anajaza karatasi za ukubalifu na kulipa ada. Wafanyakazi wanamtayarishia chombo cha kusafirisha kwa safari ya kurudi nyumbani. Amina anamwita rafiki wake mpya Embe kwa sababu ya manyoya yake mazuri ya machungwa. Wanapoendesha gari pamoja kurudi nyumbani, Amina anahisi furaha kuhusu sura hii mpya katika maisha yake.',
+    name: 'Juma',
+    title: 'Juma Anajifunza Gitaa',
+    description: 'Juma anajifunza kucheza gitaa kwa mara ya kwanza',
+    story: 'Leo, Juma anachukua gitaa kwa mara ya kwanza. Gitaa linahisi zito mikononi mwake. Juma anakaa kwenye kiti na kuweka gitaa maguuni mwake. Anaangalia nyuzi. Kuna nyuzi sita. Juma anagusa uzi wa kwanza. Unatoa sauti. Anatabasamu. Juma anajaribu kushika shingo ya gitaa. Vidole vyake si vyenye nguvu. Juma anabonyeza uzi chini. Ni ngumu. Anacheza nota moja. Sauti ni nzuri. Juma ni mwenye furaha. Anataka kujifunza zaidi. Juma anafanya mazoezi kwa dakika kumi. Vidole vyake vinauma kidogo. Lakini Juma anahisi msisimko. Kesho atafanya mazoezi tena.',
     language: 'sw'
   },
   'bn': {
-    name: 'রুমা',
-    title: 'রুমা একটি বিড়াল দত্তক নেয়',
-    description: 'রুমা স্থানীয় আশ্রয় থেকে একটি বিড়াল দত্তক নেয়',
-    story: 'আজ, রুমা একটি নীরব কিন্তু অর্থবহ পদক্ষেপ নিচ্ছেন—তিনি স্থানীয় আশ্রয় থেকে তার প্রথম বিড়াল দত্তক নিচ্ছেন। আশ্রয়টি ঘর খোঁজা অনেক প্রাণીতে ভরা। রুমা খাঁচার সারি দিয়ে হেঁটে যান, প্রতিটি বিড়ালকে যত্নসহকারে দেখেন। একটি ছোট কমলা ডোরাকাটা বিড়াল তার দৃষ্টি আকর্ষণ করে। রুমা কাছে এলে বিড়ালটি মৃদুভাবে গুরগুর করে। "এটাই সেই বিড়াল," রুমা মনে মনে ভাবেন। তিনি দত্তকের কাগদपत्र পূরণ করেন এবং ফি পরিশোধ করেন। কর্মচারীরা তাকে বাড়ি ফেরার যাত্রাসমূহে একটি বাহক প্রস্তুত করতে সাহায্য করে। রুমা তার নতুন সঙ্গীর নাম আম রাখেন তার সুন্দর কমলা কোটের জন্য। তারা একসাথে ঘর চালিয়ে যাওয়ার সময়, রুমা তার জীবনের এই নতুন অধ্যায় নিয়ে উত্সাহিত বোধ করেন।',
+    name: 'রহিম',
+    title: 'রহিম গিটার শেখে',
+    description: 'রহিম প্রথমবার গিটার বাজানো শেখে',
+    story: 'আজ, রহিম প্রথমবার একটি গিটার হাতে নেয়। গিটারটি তার হাতে ভারী মনে হয়। রহিম একটি চেয়ারে বসে এবং গিটারটি তার কোলে রাখে। সে তারগুলি দেখে। ছয়টি তার রয়েছে। রহিম প্রথম তারটি স্পর্শ করে। এটি একটি শব্দ করে। সে হাসে। রহিম গিটারের গলা ধরার চেষ্টা করে। তার আঙ্গুলগুলি শক্তিশালী নয়। রহিম একটি তার নিচে চাপে। এটি কঠিন। সে একটি নোট বাজায়। শব্দটি ভাল। রহিম খুশি। সে আরও শিখতে চায়। রহিম দশ মিনিট অনুশীলন করে। তার আঙ্গুলগুলি একটু ব্যথা করে। কিন্তু রহিম উত্তেজিত বোধ করে। কাল সে আবার অনুশীলন করবে।',
     language: 'bn'
   },
   'gu': {
-    name: 'રીતા',
-    title: 'રીતા બિલાડી દત્તક લે છે',
-    description: 'રીતા સ્થાનિક આશ્રયસ્થાનમાંથી બિલાડી દત્તક લે છે',
-    story: 'આજે, રીતા એક શાંત પણ અર્થપૂર્ણ પગલું ભરી રહી છે—તે સ્થાનિક આશ્રયસ્થાનમાંથી તેની પ્રથમ બિલાડી દત્તક લઈ રહી છે। આશ્રયસ્થાન ઘર શોધતા ઘણા પ્રાણીઓથી ભરેલું છે. રીતા પિંજરાની પંક્તિઓમાંથી પસાર થાય છે, દરેક બિલાડીને કાળજીપૂર્વક જોતી. એક નાની નારંગી પટ્ટાવાળી બિલાડી તેનું ધ્યાન આકર્ષે છે. જ્યારે રીતા પાસે આવે છે ત્યારે બિલાડી નરમાશથી ગડગડાટ કરે છે. "આ જ તે છે," રીતા પોતાના મનમાં વિચારે છે. તે દત્તકના કાગળો ભરે છે અને ફી ચૂકવે છે. સ્ટાફ તેને ઘરની યાત્રા માટે કેરિયર તયાર કરવામાં મદદ કરે છે. રીતા તેના નવા સાથીને તેના સુંદર નારંગી કોટને કારણે કેરી નામ આપે છે. જ્યારે તેઓ સાથે ઘરે જાય છે, ત્યારે રીતા તેના જીવનના આ નવા અધ્યાય વિશે ઉત્સાહિત અનુભવે છે।',
+    name: 'રાજ',
+    title: 'રાજ ગિટાર શીખે છે',
+    description: 'રાજ પ્રથમ વખત ગિટાર વગાડવાનું શીખે છે',
+    story: 'આજે, રાજ પ્રથમ વખત ગિટાર હાથમાં લે છે. ગિટાર તેના હાથમાં ભારે લાગે છે. રાજ ખુરશી પર બેસે છે અને ગિટારને તેના ખોળામાં મૂકે છે. તે તારોને જુએ છે. છ તારો છે. રાજ પહેલા તારને સ્પર્શ કરે છે. તે અવાજ કરે છે. તે સ્મિત કરે છે. રાજ ગિટારની ગરદન પકડવાનો પ્રયાસ કરે છે. તેની આંગળીઓ મજબૂત નથી. રાજ એક તારને નીચે દબાવે છે. તે મુશ્કેલ છે. તે એક નોટ વગાડે છે. અવાજ સારો છે. રાજ ખુશ છે. તે વધુ શીખવા માંગે છે. રાજ દસ મિનિટ પ્રેક્ટિસ કરે છે. તેની આંગળીઓ થોડી દુખે છે. પણ રાજ ઉત્સાહિત લાગે છે. કાલે તે ફરીથી પ્રેક્ટિસ કરશે.',
     language: 'gu'
   },
   'kn': {
-    name: 'ಸುನೀತಾ',
-    title: 'ಸುನೀತಾ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಾಳೆ',
-    description: 'ಸುನೀತಾ ಸ್ಥಳೀಯ ಆಶ್ರಯದಿಂದ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಾಳೆ',
-    story: 'ಇಂದು, ಸುನೀತಾ ಮೌನವಾದ ಆದರೆ ಅರ್ಥವತ್ತಾಯತ್ತಾದ ಒಂದು ಅಡುಗು ವೇಸ್ತಾಳೆ—ಅವಳು ಸ್ಥಳೀಯ ಆಶ್ರಯದಿಂದ ತನ್ನ ಮೊದಲ ಬೆಕ್ಕನ್ನು ದತ್ತು ಪಡೆಯುತ್ತಿದ್ದಾಳೆ. ಆಶ್ರಯವು ಮನೆಗಳನ್ನು ಹುಡುಕುತ್ತಿರುವ ಅನೇಕ ಪ್ರಾಣಿಗಳಿಂದ ತುಂಬಿದೆ. ಸುನೀತಾ ಪಂಜರಗಳ ಸಾಲುಗಳ ಮೂಲಕ ನಡೆಯುತ್ತಾಳೆ, ಪ್ರತಿ ಬೆಕ್ಕನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ನೋಡುತ್ತಾಳೆ. ಒಂದು ಸಣ್ಣ ಕಿತ್ತಳೆ ಬಣ್ಣದ ಪಟ್ಟೆ ಬೆಕ್ಕು ಅವಳ ಗಮನವನ್ನು ಸೆಳೆಯುತ್ತದೆ. ಸುನೀತಾ ಹತ್ತಿರ ಬಂದಾಗ ಬೆಕ್ಕು ಮೃದುವಾಗಿ ಮುರುಗುತ್ತದೆ. "ಇದೇ ಆ ಬೆಕ್ಕು," ಸುನೀತಾ ತನ್ನ ಮನಸ್ಸಿನಲ್ಲಿ ಯೋಚಿಸುತ್ತಾಳೆ. ಅವಳು ದತ್ತು ಪತ್ರಗಳನ್ನು ಭರ್ತಿ ಮಾಡುತ್ತಾಳೆ ಮತ್ತು ಶುಲ್ಕವನ್ನು ಪಾವತಿಸುತ್ತಾಳೆ. ಸಿಬ್ಬಂದಿ ಮನೆಯ ಪ್ರಯಾಣಕ್ಕಾಗಿ ಕ್ಯಾರಿಯರ್ ತಯಾರಿಸಲು ಅವಳೆಗೆ ಸಹಾಯ ಮಾಡುತ್ತಾರೆ. ಸುನೀತಾ ತನ್ನ ಹೊಸ ಸಹಚರನಿಗೆ ಅತನಿ ಅಂದಮೆನ ನಾರಿಂಜ ರಂಗು ಕೋಟು ಕಾರಣಂಗಾಗಿ ಮಾಮಿಡಿಪಂಡು ಅನಿ ಪೇರು ಪೆಟ್ಟಿರುತ್ತಾಳೆ. ಅವರು ಒಟ್ಟಿಗೆ ಮನೆಗೆ ಓಡಿಸುತ್ತಿರುವಾಗ, ಸುನೀತಾ ತನ್ನ ಜೀವಿತತ್ತಿಲೆನ್ನ ಈ ಹೊಸ ಅಧ್ಯಾಯದ ಬಗ್ಗೆ ಉತ್ಸಾಹಭರಿತಳಾಗಿ ಭಾವಿಸುತ್ತಾಳೆ.',
+    name: 'ರಾಜ್',
+    title: 'ರಾಜ್ ಗಿಟಾರ್ ಕಲಿಯುತ್ತಾನೆ',
+    description: 'ರಾಜ್ ಮೊದಲ ಬಾರಿಗೆ ಗಿಟಾರ್ ವಾದನೆ ಕಲಿಯುತ್ತಾನೆ',
+    story: 'ಇಂದು, ರಾಜ್ ಮೊದಲ ಬಾರಿಗೆ ಗಿಟಾರ್ ಅನ್ನು ಕೈಗೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತಾನೆ. ಗಿಟಾರ್ ಅವನ ಕೈಯಲ್ಲಿ ಭಾರವಾಗಿ ಅನಿಸುತ್ತದೆ. ರಾಜ್ ಕುರ್ಚಿಯ ಮೇಲೆ ಕುಳಿತು ಗಿಟಾರ್ ಅನ್ನು ತನ್ನ ಮಡಿಲಲ್ಲಿ ಇಡುತ್ತಾನೆ. ಅವನು ತಂತಿಗಳನ್ನು ನೋಡುತ್ತಾನೆ. ಆರು ತಂತಿಗಳಿವೆ. ರಾಜ್ ಮೊದಲ ತಂತಿಯನ್ನು ಸ್ಪರ್ಶಿಸುತ್ತಾನೆ. ಅದು ಧ್ವನಿ ಮಾಡುತ್ತದೆ. ಅವನು ನಗುತ್ತಾನೆ. ರಾಜ್ ಗಿಟಾರ್ ಕುತ್ತಿಗೆಯನ್ನು ಹಿಡಿಯಲು ಪ್ರಯತ್ನಿಸುತ್ತಾನೆ. ಅವನ ಬೆರಳುಗಳು ಬಲವಾಗಿಲ್ಲ. ರಾಜ್ ತಂತಿಯನ್ನು ಕೆಳಗೆ ಒತ್ತುತ್ತಾನೆ. ಅದು ಕಷ್ಟ. ಅವನು ಒಂದು ನೋಟು ನುಡಿಸುತ್ತಾನೆ. ಧ್ವನಿ ಚೆನ್ನಾಗಿದೆ. ರಾಜ್ ಸಂತೋಷವಾಗಿದ್ದಾನೆ. ಅವನು ಹೆಚ್ಚು ಕಲಿಯಲು ಬಯಸುತ್ತಾನೆ. ರಾಜ್ ಹತ್ತು ನಿಮಿಷಗಳ ಕಾಲ ಅಭ್ಯಾಸ ಮಾಡುತ್ತಾನೆ. ಅವನ ಬೆರಳುಗಳು ಸ್ವಲ್ಪ ನೋವುತ್ತವೆ. ಆದರೆ ರಾಜ್ ಉತ್ಸಾಹದಿಂದ ಇದ್ದಾನೆ. ನಾಳೆ ಅವನು ಮತ್ತೆ ಅಭ್ಯಾಸ ಮಾಡುತ್ತಾನೆ.',
     language: 'kn'
   },
   'ml': {
-    name: 'രീത',
-    title: 'രീത ഒരു പൂച്ചയെ ദത്തെടുക്കുന്നു',
-    description: 'രീത പ്രാദേശിക അഭയകേന്ദ്രത്തിൽ നിന്ന് ഒരു പൂച്ചയെ ദത്തെടുക്കുന്നു',
-    story: 'ഇന്ന്, രീത ശാന്തമായതും എന്നാൽ അർത്ഥവത്തായതുമായ ഒരു ചുവടുവെക്കുന്നു—അവൾ പ്രാദേശിക അഭയകേന്ദ്രത്തിൽ നിന്ന് തന്റെ ആദ്യത്തെ പൂച്ചയെ ദത്തെടുക്കുകയാണ്. അഭയകേന്ദ്രം വീടുകളും തേടുന്ന നിരവധി മൃഗങ്ങളാൽ നിറഞ്ഞിരിക്കുന്നു. രീത കൂടുകളുടെ നിരകളിലൂടെ നടന്ന്, ഓരോ പൂച്ചയെയും ശ്രദ്ധയോടെ നോക്കുന്നു. ഒരു ചെറിയ ഓറഞ്ച് വരയുള്ള പൂച്ച അവളുടെ ശ്രദ്ധ ആകർഷിക്കുന്നു. രീത അടുത്തുവരുമ്പോൾ പൂച്ച മൃദുവായി മുരളുകിറത്തു. "ഇതാണ് അത്," രീത മനസ്സിൽ ചിന്തിക്കുന്നു. അവൾ ദത്തെടുക്കൽ പേപ്പറുകൾ പൂരിപ്പിച്ച് ഫീസ് അടയ്ക്കുന്നു. സ്റ്റാഫ് വീട്ടിറ്റെ യാത്രയ്ക്കായി ഒരു കാരിയർ തയ്യാറാക്കാൻ അവളെ സഹായിക്കുന്നു. രീത തന്റെ പുതിയ കൂട്ടാളിക്ക് അതിന്റെ മനോഹരമായ ഓറഞ്ച് കോട്ടിന്റെ പേരിൽ മാങ്ങാ എന്ന് പേര് നൽകുന്നു. അവർ ഒരുമിച്ച് വീട്ടിറ്റെ ഡ്രൈവ് ചെയ്യുമ്പോൾ, രീത തന്റെ ജീവിതത്തിലെ ഈ പുതിയ അധ്യായത്തെക്കുറിച്ച് ആവേശം അനുഭവിക്കുന്നു.',
+    name: 'രവി',
+    title: 'രവി ഗിറ്റാർ പഠിക്കുന്നു',
+    description: 'രവി ആദ്യമായി ഗിറ്റാർ വായിക്കാൻ പഠിക്കുന്നു',
+    story: 'ഇന്ന്, രവി ആദ്യമായി ഒരു ഗിറ്റാർ കൈയിലെടുക്കുന്നു. ഗിറ്റാർ അവന്റെ കൈകളിൽ ഭാരമായി തോന്നുന്നു. രവി ഒരു കസേരയിൽ ഇരുന്ന് ഗിറ്റാർ തന്റെ മടിയിൽ വയ്ക്കുന്നു. അവൻ തന്ത്രികൾ നോക്കുന്നു. ആറ് തന്ത്രികളുണ്ട്. രവി ആദ്യത്തെ തന്ത്രി സ്പർശിക്കുന്നു. അത് ശബ്ദം ഉണ്ടാക്കുന്നു. അവൻ പുഞ്ചിരിക്കുന്നു. രവി ഗിറ്റാറിന്റെ കഴുത്ത് പിടിക്കാൻ ശ്രമിക്കുന്നു. അവന്റെ വിരലുകൾ ശക്തമല്ല. രവി ഒരു തന്ത്രി താഴേക്ക് അമർത്തുന്നു. അത് ബുദ്ധിമുട്ടാണ്. അവൻ ഒരു സ്വരം വായിക്കുന്നു. ശബ്ദം നല്ലതാണ്. രവി സന്തോഷവാനാണ്. അവൻ കൂടുതൽ പഠിക്കാൻ ആഗ്രഹിക്കുന്നു. രവി പത്ത് മിനിറ്റ് അഭ്യസിക്കുന്നു. അവന്റെ വിരലുകൾ അല്പം വേദനിക്കുന്നു. പക്ഷേ രവി ആവേശം അനുഭവിക്കുന്നു. നാളെ അവൻ വീണ്ടും അഭ്യസിക്കും.',
     language: 'ml'
   },
   'mr': {
-    name: 'सुनीता',
-    title: 'सुनीता मांजर दत्तक घेते',
-    description: 'सुनीता स्थानिक आश्रयस्थानातून मांजर दत्तक घेते',
-    story: 'आज, सुनीता एक शांत पण अर्थपूर्ण पाऊल टाकते—ती स्थानिक आश्रयस्थानातून तिची पहिली मांजर दत्तक घेत आहे. आश्रयस्थान घरे शोधणाऱ्या अनेक प्राण्यांनी भरलेले आहे. सुनीता पिंजऱ्यांच्या रांगांमधून चालत प्रत्येक मांजरीकडे काळजीपूर्वक पाहते. एक लहान नारंगी पट्टेदार मांजर तिचे लक्ष वेधते. सुनीता जवळ आल्यावर मांजर हळूवारपणे गुरगुरते. "हीच ती," सुनीता मनात विचार करते. ती दत्तक घेण्याची कागदपत्रे भरते आणि फी भरते. कर्मचारी तिला घरच्या प्रवासासाठी कॅरियर तयार करण्यास मदत करतात. सुनीता तिच्या नवीन साथीदाराला तिच्या सुंदर नारंगी कोटमुळे आंबा असे नाव देते. ते एकत्र घराकडे गाडी चालवत असताना, सुनीताला तिच्या आयुष्यातील या नवीन प्रकरणाबद्दल उत्साह वाटतो.',
+    name: 'अर्जुन',
+    title: 'अर्जुन गिटार शिकतो',
+    description: 'अर्जुन पहिल्यांदाच गिटार वाजवायला शिकतो',
+    story: 'आज, अर्जुन पहिल्यांदाच गिटार हातात घेतो. गिटार त्याच्या हातात जड वाटतो. अर्जुन खुर्चीवर बसतो आणि गिटार त्याच्या मांडीवर ठेवतो. तो तारा पाहतो. सहा तार आहेत. अर्जुन पहिला तार स्पर्श करतो. त्यातून आवाज येतो. तो हसतो. अर्जुन गिटारची मान धरण्याचा प्रयत्न करतो. त्याची बोटे मजबूत नाहीत. अर्जुन एक तार खाली दाबतो. ते कठीण आहे. तो एक स्वर वाजवतो. आवाज चांगला आहे. अर्जुन आनंदी आहे. त्याला अधिक शिकायचे आहे. अर्जुन दहा मिनिटे सराव करतो. त्याच्या बोटांना थोडे दुखते. पण अर्जुनला उत्साह वाटतो. उद्या तो पुन्हा सराव करेल.',
     language: 'mr'
   },
   'ta': {
-    name: 'அனிதா',
-    title: 'அனிதா பூனையை தத்தெடுக்கிறாள்',
-    description: 'அனிதா உள்ளூர் தங்குமிடத்திலிருந்து பூனையை தத்தெடுக்கிறாள்',
-    story: 'இன்று, அனிதா அமைதியான ஆனால் அர்த்தமுள்ள ஒரு அடியை எடுத்து வைக்கிறாள்—அவள் உள்ளூர் தங்குமிடத்திலிருந்து தன் முதல் பூனையை தத்தெடுக்கிறாள். தங்குமிடம் வீடுகளைத் தேடும் பல விலங்குகளால் நிறைந்திருக்கிறது. அனிதா கூண்டுகளின் வரிசைகளில் நடந்து, ஒவ்வொரு பூனையையும் கவனமாகப் பார்க்கிறாள். ஒரு சிறிய ஆரஞ்சு வரிகள் உள்ள பூனை அவளது கவனத்தை ஈர்க்கிறது. அனிதா அருகில் வரும்போது பூனை மெதுவாக முரளுகிறது. "இதுதான் அது," அனிதா மனதில் நினைக்கிறாள். அவள் தத்தெடுப்பு ஆவணங்களை நிரப்பி கட்டணம் செலுத்துகிறாள். ஊழியர்கள் வீட்டிற்கான பயணத்திற்காக கேரியரை தயார் செய்ய அவளுக்கு உதவுகிறார்கள். அனிதா தன் புதிய தோழனுக்கு அதன் அழகான ஆரஞ்சு கோட்டின் காரணமாக மாம்பழம் என்று பெயர் வைக்கிறாள். அவர்கள் ஒன்றாக வீட்டிற்கு காரோட்டிச் செல்லும்போது, அனிதா தன் வாழ்க்கையின் இந்த புதிய அத்தியாயத்தைப் பற்றி உற்சாகமாக உணர்கிறாள்.',
+    name: 'கார்த்திக்',
+    title: 'கார்த்திக் கிட்டார் கற்கிறான்',
+    description: 'கார்த்திக் முதல் முறையாக கிட்டார் வாசிக்க கற்றுக்கொள்கிறான்',
+    story: 'இன்று, கார்த்திக் முதல் முறையாக ஒரு கிட்டாரை கையில் எடுக்கிறான். கிட்டார் அவன் கைகளில் கனமாக உணர்கிறது. கார்த்திக் ஒரு நாற்காலியில் அமர்ந்து கிட்டாரை தன் மடியில் வைக்கிறான். அவன் நாணங்களைப் பார்க்கிறான். ஆறு நாணங்கள் உள்ளன. கார்த்திக் முதல் நாணத்தைத் தொடுகிறான். அது ஒலி எழுப்புகிறது. அவன் புன்னகைக்கிறான். கார்த்திக் கிட்டாரின் கழுத்தைப் பிடிக்க முயற்சிக்கிறான். அவன் விரல்கள் வலுவாக இல்லை. கார்த்திக் ஒரு நாணத்தை கீழே அழுத்துகிறான். அது கடினமாக உள்ளது. அவன் ஒரு ஸ்வரம் வாசிக்கிறான். ஒலி நன்றாக உள்ளது. கார்த்திக் மகிழ்ச்சியாக உள்ளான். அவன் மேலும் கற்க விரும்புகிறான். கார்த்திக் பத்து நிமிடங்கள் பயிற்சி செய்கிறான். அவன் விரல்கள் சற்று வலிக்கின்றன. ஆனால் கார்த்திக் உற்சாகமாக உணர்கிறான். நாளை அவன் மீண்டும் பயிற்சி செய்வான்.',
     language: 'ta'
   },
   'te': {
-    name: 'సుధా',
-    title: 'సుధా పిల్లిని దత్తత తీసుకుంటుంది',
-    description: 'సుధా స్థానిక ఆశ్రయం నుండి పిల్లిని దత్తత తీసుకుంటుంది',
-    story: 'ఈరోజు, సుధా నిశ్శబ్దమైన కానీ అర్థవంతమైన అడుగు వేస్తుంది—ఆమె స్థానిక ఆశ్రయం నుండి తన మొదటి పిల్లిని దత్తత తీసుకుంటుంది. ఆశ్రయం ఇళ్లు వెతుకుతున్న అనేక జంతువులతో నిండి ఉంది. సుధా బోనుల వరుసల గుండా నడుస్తూ, ప్రతి పిల్లిని జాగ్రత్తగా చూస్తుంది. ఒక చిన్న నారింజ రంగు చారల పిల్లి ఆమె దృష్టిని ఆకర్షిస్తుంది. సుధా దగ్గరికి వచ్చినప్పుడు పిల్లి మృదുవుగా గుర్రుమనుతుంది. "ఇదే అది," సుధా మనస్సులో అనుకుంటుంది. ఆమె దత్తత పత్రాలను పూరించి రుసుము చెల్లిస్తుంది. సిబ್బంది ఇంటికి వెళ్లే ప్రయాణం కోసం క్యారియర్ తయారు చేయడంలో ఆమెకు సహాయం చేస్తారు. సుధా తన కొత్త సహచరుడికి అతని అందమైన నారింజ రంగు కోటు కారణంగా మామిడిపండు అని పేరు పెట్టింది. వారు కలిసి ఇంటికి డ్రైవ్ చేస్తున్నప్పుడు, సుధా తన జీవితంలోని ఈ కొత్త అధ్యాయం గురించి ఉత్సాహంగా అనుభవిస్తుంది.',
+    name: 'విజయ్',
+    title: 'విజయ్ గిటార్ నేర్చుకుంటున్నాడు',
+    description: 'విజయ్ మొదటిసారిగా గిటార్ వాయించడం నేర్చుకుంటున్నాడు',
+    story: 'ఈరోజు, విజయ్ మొదటిసారిగా గిటార్‌ను చేతిలోకి తీసుకుంటాడు. గిటార్ అతని చేతుల్లో బరువుగా అనిపిస్తుంది. విజయ్ కుర్చీపై కూర్చుని గిటార్‌ను తన ఒడిలో పెట్టుకుంటాడు. అతను తీగలను చూస్తాడు. ఆరు తీగలు ఉన్నాయి. విజయ్ మొదటి తీగను తాకుతాడు. అది శబ్దం చేస్తుంది. అతను నవ్వుతాడు. విజయ్ గిటార్ మెడను పట్టుకోవడానికి ప్రయత్నిస్తాడు. అతని వేళ్లు బలంగా లేవు. విజయ్ ఒక తీగను కిందికి నొక్కుతాడు. అది కష్టం. అతను ఒక స్వరం వాయిస్తాడు. శబ్దం బాగుంది. విజయ్ సంతోషంగా ఉన్నాడు. అతను మరింత నేర్చుకోవాలని అనుకుంటున్నాడు. విజయ్ పది నిమిషాలు అభ్యసిస్తాడు. అతని వేళ్లు కొంచెం నొప్పిస్తున్నాయి. కానీ విజయ్ ఉత్సాహంగా అనుభవిస్తున్నాడు. రేపు అతను మళ్లీ అభ్యసిస్తాడు.',
     language: 'te'
   },
   'ur': {
-    name: 'عائشہ',
-    title: 'عائشہ بلی گود لیتی ہے',
-    description: 'عائشہ مقامی پناہ گاہ سے بلی گود لیتی ہے',
-    story: 'آج، عائشہ ایک خاموش لیکن بامقصد قدم اٹھا رہی ہے—وہ مقامی پناہ گاہ سے اپنی پہلی بلی گود لے رہی ہے۔ پناہ گاہ گھر تلاش کرنے والے کئی جانوروں سے بھری ہوئی ہے۔ عائشہ پنجروں کی قطاروں سے گزرتی ہے، ہر بلی کو احتیاط سے دیکھتی ہے۔ ایک چھوٹی نارنجی دھاری دار بلی اس کی توجہ کھینچتی ہے۔ جب عائشہ قریب آتی ہے تو بلی آہستہ سے گرجتی ہے۔ "یہی وہ ہے،" عائشہ اپنے دل میں سوچتی ہے۔ وہ گود لینے کے کاغذات بھرتی ہے اور فیس ادا کرتی ہے۔ عملہ اسے گھر کے سفر کے لیے کیریئر تیار کرنے میں مدد کرتا ہے۔ عائشہ اپنے نئے ساتھی کا نام اس کے خوبصورت نارنجی کوٹ کی وجہ سے آم رکھتی ہے۔ جب وہ ایک ساتھ گھر کی طرف گاڑی چلاتے ہیں، عائشہ اپنی زندگی کے اس نئے باب کے بارے میں پرجوش محسوس کرتی ہے۔',
+    name: 'احمد',
+    title: 'احمد گٹار سیکھتا ہے',
+    description: 'احمد پہلی بار گٹار بجانا سیکھتا ہے',
+    story: 'آج، احمد پہلی بار گٹار ہاتھ میں لیتا ہے۔ گٹار اس کے ہاتھوں میں بھاری لگتا ہے۔ احمد کرسی پر بیٹھتا ہے اور گٹار کو اپنی گود میں رکھتا ہے۔ وہ تاروں کو دیکھتا ہے۔ چھ تار ہیں۔ احمد پہلا تار چھوتا ہے۔ یہ آواز کرتا ہے۔ وہ مسکراتا ہے۔ احمد گٹار کی گردن پکڑنے کی کوشش کرتا ہے۔ اس کی انگلیاں مضبوط نہیں ہیں۔ احمد ایک تار کو نیچے دباتا ہے۔ یہ مشکل ہے۔ وہ ایک نوٹ بجاتا ہے۔ آواز اچھی ہے۔ احمد خوش ہے۔ وہ مزید سیکھنا چاہتا ہے۔ احمد دس منٹ مشق کرتا ہے۔ اس کی انگلیاں تھوڑی دکھتی ہیں۔ لیکن احمد پرجوش محسوس کرتا ہے۔ کل وہ پھر مشق کرے گا۔',
     language: 'ur'
   },
   'uk': {
-    name: 'Оксана',
-    title: 'Оксана Усиновлює Кота',
-    description: 'Оксана усиновлює кота з місцевого притулку',
-    story: 'Сьогодні Оксана робить тихий, але значущий крок — вона усиновлює свого першого кота з місцевого притулку. Притулок сповнений багатьма тваринами, які шукають дім. Оксана йде рядами кліток, уважно розглядаючи кожного кота. Маленький помаранчевий смугастий кіт привертає її увагу. Кіт тихо муркоче, коли Оксана підходить. "Це той самий," думає Оксана про себе. Вона заповнює документи з усиновлення і сплачує внесок. Персонал допомагає їй підготувати переноску для подорожі додому. Оксана називає свого нового супутника Манго через його гарну помаранчеву шерсть. Поки вони їдуть додому разом, Оксана відчуває хвилювання з приводу нової глави у своєму житті.',
+    name: 'Михайло',
+    title: 'Михайло Вчиться Грати на Гітарі',
+    description: 'Михайло вперше вчиться грати на гітарі',
+    story: 'Сьогодні Михайло вперше бере гітару в руки. Гітара здається важкою в його руках. Михайло сідає на стілець і кладе гітару собі на коліна. Він дивиться на струни. Є шість струн. Михайло торкається першої струни. Вона видає звук. Він посміхається. Михайло намагається тримати гриф гітари. Його пальці не сильні. Михайло натискає струну вниз. Це важко. Він грає одну ноту. Звук хороший. Михайло щасливий. Він хоче вивчити більше. Михайло практикує десять хвилин. Його пальці трохи болять. Але Михайло відчуває захоплення. Завтра він буде практикувати знову.',
     language: 'uk'
   }
 };
@@ -247,6 +247,7 @@ const DebugStory = () => {
   const [showError, setShowError] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
   const [currentGeneratingLanguage, setCurrentGeneratingLanguage] = useState<string | null>(null);
+  const [createdStories, setCreatedStories] = useState<{[key: string]: {id: string, title: string, timestamp: string}}>({}); // Track created stories
 
   useEffect(() => {
     let cancelled = false;
@@ -264,6 +265,10 @@ const DebugStory = () => {
     setError(null);
     setLogs([]);
     setCurrentGeneratingLanguage(null);
+  };
+
+  const clearCreatedStories = () => {
+    setCreatedStories({});
   };
 
   const addLog = (message: string) => {
@@ -285,11 +290,11 @@ const DebugStory = () => {
     try {
       addLog(`🚀 Starting story generation for language: ${langCode}`);
       const storyData = HARDCODED_STORIES[langCode as keyof typeof HARDCODED_STORIES];
-      const level = 1; // Fixed level for debugging
-      const privacy = true; // Private stories
+      const level = 0; // Fixed level for debugging (A1)
+      const privacy = false; // Public stories
 
       addLog(`📖 Using hardcoded story: "${storyData.title}" by ${storyData.name}`);
-      addLog(`🎯 Level: A2 (${level}), Privacy: ${privacy ? 'Private' : 'Public'}`);
+      addLog(`🎯 Level: A1 (${level}), Privacy: ${privacy ? 'Private' : 'Public'}`);
 
       // Split story into sentences (simple split by periods for now)
       const sentences = storyData.story.split(/\. /).map((sentence, index, array) => {
@@ -347,9 +352,10 @@ const DebugStory = () => {
           story: storyData.story,
           sentences: sentences,
           level: level,
+          premium: false, // Set premium to false
           creator: userId,
           language: langCode,
-          private: privacy,
+          private: false, // Set private to false
           description: storyData.description,
           name: storyData.title,
           read: 0,
@@ -372,12 +378,18 @@ const DebugStory = () => {
         );
         
         addLog(`✅ Story saved successfully! Document ID: ${docId}`);
-        addLog(`🚀 Redirecting to story page...`);
+        addLog(`🎉 Story creation completed! Ready to create another story.`);
         
-        // Small delay to show the final log message
-        setTimeout(() => {
-          router.replace(`/(features)/(miniStories)/${docId}`);
-        }, 1000);
+        // Add to created stories list
+        setCreatedStories(prev => ({
+          ...prev,
+          [langCode]: {
+            id: docId,
+            title: storyData.title,
+            timestamp: new Date().toLocaleTimeString()
+          }
+        }));
+        
       } else {
         addLog(`❌ Database configuration missing - cannot save story`);
       }
@@ -418,6 +430,36 @@ const DebugStory = () => {
           </View>
         )}
 
+        {/* Created Stories Section */}
+        {Object.keys(createdStories).length > 0 && (
+          <View className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="text-green-800 font-semibold text-lg">✅ Created Stories</Text>
+              <TouchableOpacity
+                onPress={clearCreatedStories}
+                className="bg-green-100 px-3 py-1 rounded-full"
+              >
+                <Text className="text-green-700 text-sm font-medium">Clear</Text>
+              </TouchableOpacity>
+            </View>
+            <View className="space-y-2">
+              {Object.entries(createdStories).map(([langCode, story]) => (
+                <View key={langCode} className="bg-white rounded-lg p-3 border border-green-100">
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-1">
+                      <Text className="font-medium text-gray-800">{story.title}</Text>
+                      <Text className="text-sm text-gray-600 mt-1">
+                        Language: {langCode.toUpperCase()} • Created: {story.timestamp}
+                      </Text>
+                    </View>
+                    <Text className="text-green-600 text-lg">✓</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
         <View className="space-y-3">
           {Object.entries(HARDCODED_STORIES).map(([langCode, storyData]) => (
             <View key={langCode} className="space-y-2">
@@ -442,11 +484,17 @@ const DebugStory = () => {
                           GENERATING...
                         </Text>
                       )}
+                      {createdStories[langCode] && (
+                        <Text className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded ml-2">
+                          ✓ CREATED
+                        </Text>
+                      )}
                     </View>
                   </View>
                   <View className="w-8 h-8 bg-indigo-100 rounded-full items-center justify-center ml-3">
                     <Text className="text-indigo-600 font-bold">
-                      {loading && currentGeneratingLanguage === langCode ? '⏳' : '▶'}
+                      {loading && currentGeneratingLanguage === langCode ? '⏳' : 
+                       createdStories[langCode] ? '✓' : '▶'}
                     </Text>
                   </View>
                 </View>

@@ -143,8 +143,6 @@ const CreateStory = () => {
   const currentInstruct = course?.current_instruct || '';
   const [level, setLevel] = useState(currentLevelIndex);
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  const [privacy, setPrivacy] = useState(true);
-  const [privacyError, setPrivacyError] = useState(false);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,11 +160,6 @@ const CreateStory = () => {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const handlePrivacyToggle = () => {
-    setPrivacy(p => !p);
-    setPrivacyError(false);
-  };
 
   const handleGenerateStory = async () => {
     if (!description.trim() || description.length > 500) return;
@@ -281,6 +274,7 @@ const CreateStory = () => {
             sentences: parsed.sentences,
             level: level,
             premium: true, // Set premium = true for newly created stories
+            private: true, // Hardcode private to true
           };
           
           // Set audioID based on level and audio generation result
@@ -292,7 +286,6 @@ const CreateStory = () => {
           if (userId) docData.creator = userId;
           if (audio && audio.voiceName) docData.voice = audio.voiceName;
           if (currentLearn) docData.language = currentLearn;
-          if (typeof privacy === 'boolean') docData.private = privacy;
           if (translatedDescription) docData.description = translatedDescription;
           if (translatedName) docData.name = translatedName;
           docData.read = 0;
@@ -394,23 +387,6 @@ const CreateStory = () => {
                 </View>
               )}
 
-              <Text className="text-lg font-bold mt-4 mb-1">Privacy</Text>
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-base font-medium text-gray-500">{privacy ? 'Private' : 'Public'}</Text>
-                <TouchableOpacity
-                  className={`flex-row items-center w-16 h-8 rounded-full ${privacy ? 'bg-white border border-black' : 'bg-black'}`}
-                  activeOpacity={0.7}
-                  onPress={handlePrivacyToggle}
-                >
-                  <View
-                    className={`w-6 h-6 rounded-full ${privacy ? 'bg-black ml-auto' : 'bg-white'} ${privacy ? '' : 'mr-auto'}`}
-                    style={{ margin: 4 }}
-                  />
-                </TouchableOpacity>
-              </View>
-              {privacyError && (
-                <Text className="text-xs text-red-500 mb-1">As a free user, you cannot enact privacy.</Text>
-              )}
               <Text className="text-lg font-bold mt-4 mb-1">Describe the story</Text>
               <Text className="text-gray-500 mb-2">Describe the setting and key details of your story</Text>
               <View className="relative">

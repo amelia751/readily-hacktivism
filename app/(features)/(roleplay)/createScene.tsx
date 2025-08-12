@@ -210,8 +210,6 @@ async function translateToAllLanguages(text: string, type: 'scenario' | 'role' |
 const CreateScene = () => {
   const router = useRouter();
   const { data: course } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
-  const [privacy, setPrivacy] = useState(true);
-  const [privacyError, setPrivacyError] = useState(false);
   const [sceneDescription, setSceneDescription] = useState('');
   const [yourRole, setYourRole] = useState('');
   const [botRole, setBotRole] = useState('');
@@ -248,11 +246,6 @@ const CreateScene = () => {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const handlePrivacyToggle = () => {
-    setPrivacy(p => !p);
-    setPrivacyError(false);
-  };
 
   const handleGenerateScene = async () => {
     if (!sceneDescription.trim() || !yourRole.trim() || !botRole.trim()) {
@@ -520,7 +513,7 @@ Important:
           your_voice: yourVoice, // Language-agnostic voice label
           tags: parsed.tags,
           tags_translate: tagsTranslateArray, // Array of "lang:tag" strings
-          private: privacy,
+          private: true, // Hardcode private to true
           creator: userId,
           premium: true, // Set premium = true for newly created scenarios
         };
@@ -725,27 +718,6 @@ Important:
                 <Text className="text-xs text-gray-400">
                   e.g. 'Starbucks barista'
                 </Text>
-              </View>
-
-              {/* Privacy Toggle */}
-              <View className="mb-6">
-                <Text className="text-lg font-bold mb-1">Privacy</Text>
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-base font-medium text-gray-500">{privacy ? 'Private' : 'Public'}</Text>
-                  <TouchableOpacity
-                    className={`flex-row items-center w-16 h-8 rounded-full ${privacy ? 'bg-white border border-black' : 'bg-black'}`}
-                    activeOpacity={0.7}
-                    onPress={handlePrivacyToggle}
-                  >
-                    <View
-                      className={`w-6 h-6 rounded-full ${privacy ? 'bg-black ml-auto' : 'bg-white'} ${privacy ? '' : 'mr-auto'}`}
-                      style={{ margin: 4 }}
-                    />
-                  </TouchableOpacity>
-                </View>
-                {privacyError && (
-                  <Text className="text-xs text-red-500 mb-1">As a free user, you cannot enact privacy.</Text>
-                )}
               </View>
 
               {/* Loading and Error States */}
