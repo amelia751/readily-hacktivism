@@ -49,6 +49,18 @@ const TOOLS = [
     color: '#CCF1F5',
     beta: true,
   },
+  {
+    title: 'Speak',
+    icon: require('../../assets/features/speak.png'),
+    color: '#FF8193',
+    comingSoon: true,
+  },
+  {
+    title: 'Voice Coach',
+    icon: require('../../assets/features/voice-coach.png'),
+    color: '#FFC67F',
+    comingSoon: true,
+  },
 ];
 
 
@@ -168,12 +180,22 @@ export default function HomeScreen() {
                key={tool.title}
                className="bg-white rounded-2xl shadow-sm mb-4 items-center relative overflow-visible"
                style={{ width: width * 0.42, height: 120 }}
-               onPress={() => route && router.push(route as any)}
+               onPress={() => {
+                 if (tool.comingSoon) return; // Don't navigate for coming soon features
+                 route && router.push(route as any);
+               }}
              >
                {/* Beta Badge */}
                {tool.beta && (
                  <View className="absolute top-2 right-2 z-10 bg-indigo-600 px-2 py-1 rounded-lg">
                    <Text className="text-xs font-semibold text-white">Beta</Text>
+                 </View>
+               )}
+               
+               {/* Coming Soon Badge */}
+               {tool.comingSoon && (
+                 <View className="absolute top-2 right-2 z-10 bg-indigo-600 px-2 py-1 rounded-lg">
+                   <Text className="text-xs font-semibold text-white">Coming Soon</Text>
                  </View>
                )}
                

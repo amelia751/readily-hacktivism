@@ -5,6 +5,7 @@ import CustomAlert from '@/components/ui/CustomAlert';
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
+import useRevenueCat from '@/hooks/useRevenueCat';
 import { APPWRITE_USER_AVATAR_BUCKET_ID, storage, updateUserName } from '@/lib/appwrite';
 import { useCourse, useDeleteCourse, useUpdateUserProfile, useUser, useUserCourses } from '@/lib/queries';
 import { Ionicons } from '@expo/vector-icons';
@@ -177,6 +178,7 @@ export default function EditProfileScreen() {
  const { data: course } = useCourse();
  const deleteCourse = useDeleteCourse();
  const updateUserProfileMutation = useUpdateUserProfile();
+ const { isPremiumMember } = useRevenueCat();
   // Profile editing states
  const [editDisplayName, setEditDisplayName] = useState('');
  const [editUsername, setEditUsername] = useState('');
@@ -652,8 +654,13 @@ export default function EditProfileScreen() {
      </View>
 
 
-     {/* Yellow header */}
-     <View style={{ backgroundColor: '#F8D63A', height: 100, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
+     {/* Header */}
+     <View style={{ 
+       backgroundColor: isPremiumMember ? '#4f46e5' : '#F8D63A', 
+       height: 100, 
+       borderBottomLeftRadius: 32, 
+       borderBottomRightRadius: 32 
+     }} />
 
 
      {/* Animated Tab content */}
