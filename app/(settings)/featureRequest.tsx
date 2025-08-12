@@ -13,13 +13,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const APPWRITE_USER_DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_DATABASE_ID!;
 const APPWRITE_FEATURE_REQUEST_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_FEATURE_REQUEST_COLLECTION_ID!;
 
+// Status configuration to ensure consistency
+const STATUS_CONFIG = [
+  { key: 'pending', label: 'Pending' },
+  { key: 'planned', label: 'Planned' }, 
+  { key: 'in_progress', label: 'In Progress' },
+  { key: 'completed', label: 'Completed' }
+] as const;
+
 // Helper functions
 const getStatusColor = (status: string) => {
   switch (status) {
-    case 'completed': return '#10b981';
-    case 'in_progress': return '#f59e0b';
-    case 'pending': return '#6b7280';
-    case 'rejected': return '#ef4444';
+    case 'completed': return '#10b981';   // Green
+    case 'in_progress': return '#f59e0b'; // Orange  
+    case 'pending': return '#6b7280';     // Gray
+    case 'planned': return '#3b82f6';     // Blue
+    case 'rejected': return '#ef4444';    // Red
     default: return '#6b7280';
   }
 };
@@ -29,27 +38,41 @@ const getStatusText = (status: string) => {
     case 'completed': return 'Completed';
     case 'in_progress': return 'In Progress';
     case 'pending': return 'Pending';
+    case 'planned': return 'Planned';
     case 'rejected': return 'Rejected';
     default: return 'Pending';
   }
 };
 
+const getStatusLightColor = (status: string) => {
+  switch (status) {
+    case 'completed': return '#d1fae5';   // Light green
+    case 'in_progress': return '#fef3c7'; // Light orange
+    case 'pending': return '#f3f4f6';     // Light gray
+    case 'planned': return '#dbeafe';     // Light blue
+    case 'rejected': return '#fee2e2';    // Light red
+    default: return '#f3f4f6';
+  }
+};
+
 const getCategoryColor = (category: string) => {
   switch (category) {
-    case 'feature': return '#3b82f6';
-    case 'bug': return '#ef4444';
-    case 'improvement': return '#10b981';
-    case 'other': return '#6b7280';
+    case 'ui': return '#8b5cf6';        // Purple for UI/UX
+    case 'content': return '#06b6d4';   // Cyan for Content
+    case 'functionality': return '#10b981'; // Emerald for Functionality
+    case 'language': return '#f59e0b';  // Amber for Language
+    case 'other': return '#6b7280';     // Gray for Other
     default: return '#6b7280';
   }
 };
 
 const getCategoryLightColor = (category: string) => {
   switch (category) {
-    case 'feature': return '#dbeafe';
-    case 'bug': return '#fee2e2';
-    case 'improvement': return '#d1fae5';
-    case 'other': return '#f3f4f6';
+    case 'ui': return '#f3e8ff';        // Light purple
+    case 'content': return '#cffafe';   // Light cyan
+    case 'functionality': return '#d1fae5'; // Light emerald
+    case 'language': return '#fef3c7';  // Light amber
+    case 'other': return '#f3f4f6';     // Light gray
     default: return '#f3f4f6';
   }
 };
@@ -167,7 +190,6 @@ export default function FeatureRequestScreen() {
 
       setFeatureRequests(processedRequests);
     } catch (error) {
-      console.error('Failed to load feature requests:', error);
       setAlertConfig({
         title: 'Error',
         text: 'Failed to load feature requests. Please try again.',
@@ -232,7 +254,6 @@ export default function FeatureRequestScreen() {
       }));
 
     } catch (error) {
-      console.error('Failed to vote:', error);
       setAlertConfig({
         title: 'Error',
         text: 'Failed to update vote. Please try again.',
@@ -344,7 +365,6 @@ export default function FeatureRequestScreen() {
       });
       setShowAlert(true);
     } catch (error) {
-      console.error('Failed to submit request:', error);
       setAlertConfig({
         title: 'Error',
         text: 'Failed to submit feature request. Please try again.',
@@ -396,7 +416,6 @@ export default function FeatureRequestScreen() {
       setNewComment('');
       setCommentingOn(null);
     } catch (error) {
-      console.error('Failed to add comment:', error);
       setAlertConfig({
         title: 'Error',
         text: 'Failed to add comment. Please try again.',
@@ -446,7 +465,6 @@ export default function FeatureRequestScreen() {
           });
           setShowAlert(true);
         } catch (error) {
-          console.error('Failed to delete request:', error);
           // Restore the request in case of error
           await loadFeatureRequests();
           setAlertConfig({
@@ -518,7 +536,7 @@ export default function FeatureRequestScreen() {
       request.description.toLowerCase().includes(searchQuery.toLowerCase());
     
     // Status filter (only show specific statuses)
-    const allowedStatuses = ['pending', 'planned', 'in-progress', 'completed'];
+    const allowedStatuses = STATUS_CONFIG.map(config => config.key);
     const matchesStatus = activeStatus === 'all' || 
       (allowedStatuses.includes(request.status) && request.status === activeStatus);
     
@@ -675,22 +693,22 @@ export default function FeatureRequestScreen() {
                     >
                       <Text className={`text-sm font-medium ${activeStatus === 'all' ? 'text-gray-800' : 'text-gray-600'}`}>All</Text>
                     </TouchableOpacity>
-                    {(['pending', 'planned', 'in-progress', 'completed'] as const).map(status => (
+                    {STATUS_CONFIG.map(({ key, label }) => (
                       <TouchableOpacity 
-                        key={status}
+                        key={key}
                         className="flex-row items-center px-3 py-1.5 rounded-2xl mr-2 border"
                         style={{ 
-                          backgroundColor: activeStatus === status ? getCategoryLightColor(status) : '#f3f4f6',
-                          borderColor: activeStatus === status ? getStatusColor(status) : '#e5e7eb'
+                          backgroundColor: activeStatus === key ? getStatusLightColor(key) : '#f3f4f6',
+                          borderColor: activeStatus === key ? getStatusColor(key) : '#e5e7eb'
                         }}
-                        onPress={() => setActiveStatus(status)}
+                        onPress={() => setActiveStatus(key)}
                       >
-                        <View className="w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: getStatusColor(status) }} />
+                        <View className="w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: getStatusColor(key) }} />
                         <Text 
                           className="text-sm font-medium"
-                          style={{ color: activeStatus === status ? getStatusColor(status) : '#6b7280' }}
+                          style={{ color: activeStatus === key ? getStatusColor(key) : '#6b7280' }}
                         >
-                          {getStatusText(status)}
+                          {label}
                         </Text>
                       </TouchableOpacity>
                     ))}

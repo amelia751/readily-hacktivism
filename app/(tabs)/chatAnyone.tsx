@@ -312,7 +312,6 @@ export default function ChatListScreen() {
       
       setSavedPhrases(phrases);
     } catch (error) {
-      console.error('Failed to load saved phrases:', error);
       setSavedPhrases([]);
     } finally {
       setSavedPhrasesLoading(false);
@@ -335,9 +334,7 @@ export default function ChatListScreen() {
 
       // Update UI
       setSavedPhrases(prev => prev.filter(p => p.id !== phrase.id));
-      console.log(`Removed saved phrase: ${phrase.id}`);
     } catch (error) {
-      console.error('Failed to delete saved phrase:', error);
     }
   };
 
@@ -386,7 +383,6 @@ export default function ChatListScreen() {
       setCurrentUserId(user.$id);
 
       if (!APPWRITE_CHAT_DATABASE_ID || !APPWRITE_ROOM_COLLECTION_ID) {
-        console.error('Missing chat database configuration');
         setRooms([]);
         return;
       }
@@ -432,7 +428,6 @@ export default function ChatListScreen() {
                 );
                 unreadCount = unreadResponse.documents.length;
               } catch (error) {
-                console.error(`Failed to count unread messages for room ${room.$id}:`, error);
               }
             }
 
@@ -448,7 +443,6 @@ export default function ChatListScreen() {
               unreadCount: unreadCount
             });
           } catch (error) {
-            console.log(`⚠️ Friend info not found for ${friendId} (user may have deleted account), using fallback`);
             
             // Still add the room with fallback values for deleted users
             roomsWithFriendInfo.push({
@@ -468,7 +462,6 @@ export default function ChatListScreen() {
 
       setRooms(roomsWithFriendInfo);
     } catch (error) {
-      console.error('Failed to load chat rooms:', error);
       setRooms([]);
     } finally {
       setLoading(false);

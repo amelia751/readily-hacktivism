@@ -9,9 +9,10 @@ import * as FileSystem from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { Camera as CameraIcon, Check, ChevronDown, Copy, Image as ImageIcon, Languages, RotateCcw } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import CustomAlert from '../../../components/ui/CustomAlert';
 
 const GOOGLE_VISION_URL = 'https://readily-google-vision.deno.dev';
@@ -82,15 +83,42 @@ const targetLanguages: Language[] = NATIVE_LANGUAGES.map(lang => ({
   nativeName: lang.label
 }));
 
-// Helper function to convert image to base64
+// Helper function to convert image to base64 with memory management
 async function convertImageToBase64(imageUri: string): Promise<string> {
+  let base64: string = '';
+  
   try {
-    const base64 = await FileSystem.readAsStringAsync(imageUri, {
+    // Check if file exists first
+    const fileInfo = await FileSystem.getInfoAsync(imageUri);
+    if (!fileInfo.exists) {
+      throw new Error('Image file does not exist');
+    }
+    
+    // Check file size to prevent memory issues (limit to 10MB)
+    if (fileInfo.size && fileInfo.size > 10 * 1024 * 1024) {
+      throw new Error('Image file too large (max 10MB)');
+    }
+    
+    base64 = await FileSystem.readAsStringAsync(imageUri, {
       encoding: FileSystem.EncodingType.Base64,
     });
+    
+    if (!base64 || base64.length === 0) {
+      throw new Error('Image file is empty or corrupted');
+    }
+    
+    // Additional size check on base64 string
+    if (base64.length > 15 * 1024 * 1024) { // ~15MB base64 limit
+      throw new Error('Base64 image too large for processing');
+    }
+    
     return base64;
   } catch (error) {
-    throw new Error('Failed to convert image to base64');
+    // Clear base64 from memory if it was created
+    base64 = '';
+    
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    throw new Error(`Failed to convert image to base64: ${errorMessage}`);
   }
 }
 
@@ -238,6 +266,80 @@ export default function OCRScreen() {
   const cameraRef = useRef<any>(null);
   const router = useRouter();
 
+  // Memory management - track active operations
+  const activeOperationsRef = useRef(new Set<string>());
+  const cleanupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isMountedRef = useRef(true);
+
+  // Aggressive memory cleanup function
+  const performDeepCleanup = React.useCallback(() => {
+    try {
+      // Cancel all active operations
+      activeOperationsRef.current.clear();
+      
+      // Clear timeout if exists
+      if (cleanupTimeoutRef.current) {
+        clearTimeout(cleanupTimeoutRef.current);
+        cleanupTimeoutRef.current = null;
+      }
+      
+      // Reset all states to initial values
+      setIsCameraActive(true);
+      setCapturedImage(null);
+      setDetectedText([]);
+      setFullText('');
+      setTranslatedText('');
+      setIsProcessing(false);
+      setIsTranslating(false);
+      setShowSourceLanguages(false);
+      setShowTargetLanguages(false);
+      setShowAlert(false);
+      setRecentTranslations([]);
+      setIsLoadingRecent(false);
+      setAlertConfig({
+        title: '',
+        text: '',
+        type: 'info'
+      });
+      
+      // Clear camera ref
+      if (cameraRef.current) {
+        cameraRef.current = null;
+      }
+      
+      // Force garbage collection hint
+      if (global.gc) {
+        global.gc();
+      }
+    } catch (error) {
+      // Ignore cleanup errors
+    }
+  }, []);
+
+  // Reset states on component mount/navigation
+  useEffect(() => {
+    isMountedRef.current = true;
+    performDeepCleanup();
+
+    // Cleanup function with aggressive resource deallocation
+    return () => {
+      isMountedRef.current = false;
+      performDeepCleanup();
+      
+      // Additional cleanup with slight delay to ensure all operations complete
+      cleanupTimeoutRef.current = setTimeout(() => {
+        try {
+          activeOperationsRef.current.clear();
+          if (cameraRef.current) {
+            cameraRef.current = null;
+          }
+        } catch (error) {
+          // Ignore cleanup errors
+        }
+      }, 100);
+    };
+  }, [performDeepCleanup]);
+
   // Update target language when course data loads
   useEffect(() => {
     if (course.current_instruct && course.current_instruct !== targetLanguage) {
@@ -245,13 +347,82 @@ export default function OCRScreen() {
     }
   }, [course.current_instruct]);
 
-  // Function to detect text using Google Vision API
+  // Handle screen focus to reset state on navigation back with memory management
+  useFocusEffect(
+    React.useCallback(() => {
+      isMountedRef.current = true;
+      
+      // Cancel any ongoing operations
+      activeOperationsRef.current.clear();
+      
+      // Reset critical states when screen comes into focus
+      if (isMountedRef.current) {
+        setIsProcessing(false);
+        setIsTranslating(false);
+        setShowSourceLanguages(false);
+        setShowTargetLanguages(false);
+        setShowAlert(false);
+        
+        // If we have no captured image, ensure camera is active
+        if (!capturedImage) {
+          setIsCameraActive(true);
+        }
+      }
+
+      return () => {
+        // Aggressive cleanup on focus lost
+        if (isMountedRef.current) {
+          activeOperationsRef.current.clear();
+          setIsProcessing(false);
+          setIsTranslating(false);
+          setShowSourceLanguages(false);
+          setShowTargetLanguages(false);
+          setShowAlert(false);
+          
+          // Schedule cleanup
+          cleanupTimeoutRef.current = setTimeout(() => {
+            if (!isMountedRef.current) {
+              performDeepCleanup();
+            }
+          }, 50);
+        }
+      };
+    }, [capturedImage, performDeepCleanup])
+  );
+
+  // Function to detect text using Google Vision API with operation tracking
   const detectTextFromImage = async (imageUri: string) => {
+    const operationId = `ocr-${Date.now()}`;
+    
     try {
+      // Check if component is still mounted
+      if (!isMountedRef.current) return;
+      
+      // Track this operation
+      activeOperationsRef.current.add(operationId);
       setIsProcessing(true);
+      
+      // Validate image URI
+      if (!imageUri || typeof imageUri !== 'string') {
+        throw new Error('Invalid image URI');
+      }
+      
+      // Check if operation was cancelled
+      if (!activeOperationsRef.current.has(operationId) || !isMountedRef.current) {
+        return;
+      }
       
       // Convert image to base64
       const base64Image = await convertImageToBase64(imageUri);
+      
+      if (!base64Image || !isMountedRef.current) {
+        throw new Error('Failed to process image');
+      }
+      
+      // Check if operation was cancelled
+      if (!activeOperationsRef.current.has(operationId)) {
+        return;
+      }
       
       // Get language hints
       const languageHints = getLanguageHints(sourceLanguage);
@@ -276,57 +447,116 @@ export default function OCRScreen() {
         }),
       });
 
+      // Check if operation was cancelled after API call
+      if (!activeOperationsRef.current.has(operationId) || !isMountedRef.current) {
+        return;
+      }
+
       if (!response.ok) {
-        throw new Error(`Vision API error: ${response.status}`);
+        const errorText = await response.text().catch(() => 'Unknown error');
+        throw new Error(`Vision API error: ${response.status} - ${errorText}`);
       }
 
       const visionData: VisionAPIResponse = await response.json();
       
-      // Process the response
-      if (visionData.textAnnotations && visionData.textAnnotations.length > 0) {
+      // Final check before updating state
+      if (!activeOperationsRef.current.has(operationId) || !isMountedRef.current) {
+        return;
+      }
+      
+      // Safely process the response
+      if (visionData && visionData.textAnnotations && Array.isArray(visionData.textAnnotations) && visionData.textAnnotations.length > 0) {
         // Skip the first annotation (full text) and process individual words
         const wordAnnotations = visionData.textAnnotations.slice(1);
         
-        const processedText: DetectedText[] = wordAnnotations.map((annotation) => ({
-          id: annotation.id,
-          text: annotation.text,
-          boundingBox: annotation.boundingBox,
-          confidence: annotation.confidence
+        const processedText: DetectedText[] = wordAnnotations.map((annotation, index) => ({
+          id: annotation.id || `text-${index}`,
+          text: annotation.text || '',
+          boundingBox: annotation.boundingBox || null,
+          confidence: annotation.confidence || 0
         }));
 
-        setDetectedText(processedText);
-        setFullText(visionData.fullText);
+        if (isMountedRef.current) {
+          setDetectedText(processedText);
+          setFullText(visionData.fullText || '');
+        }
         
         // Auto-translate if target language is not auto
-        if (targetLanguage !== 'auto' && visionData.fullText) {
-          await handleTranslateText(visionData.fullText);
+        if (targetLanguage !== 'auto' && visionData.fullText && isMountedRef.current) {
+          try {
+            await handleTranslateText(visionData.fullText);
+          } catch (translateError) {
+            // Don't crash if translation fails, just log it
+          }
         }
       } else {
-        setDetectedText([]);
-        setFullText('');
-        setTranslatedText('');
-        Alert.alert('No Text Detected', 'No text was found in the image. Please try with a clearer image.');
+        if (isMountedRef.current) {
+          setDetectedText([]);
+          setFullText('');
+          setTranslatedText('');
+          Alert.alert('No Text Detected', 'No text was found in the image. Please try with a clearer image.');
+        }
       }
     } catch (error) {
-      Alert.alert('OCR Error', 'Failed to detect text from image. Please try again.');
+      if (isMountedRef.current) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        Alert.alert('OCR Error', `Failed to detect text from image: ${errorMessage}`);
+      }
     } finally {
-      setIsProcessing(false);
+      // Remove operation tracking and reset state
+      activeOperationsRef.current.delete(operationId);
+      if (isMountedRef.current) {
+        setIsProcessing(false);
+      }
     }
   };
 
-  // Function to translate detected text
+  // Function to translate detected text with operation tracking
   const handleTranslateText = async (textToTranslate?: string) => {
     const text = textToTranslate || fullText;
-    if (!text || targetLanguage === 'auto') return;
+    if (!text || !text.trim() || targetLanguage === 'auto' || !isMountedRef.current) {
+      return;
+    }
+
+    const operationId = `translate-${Date.now()}`;
 
     try {
-      setIsTranslating(true);
+      // Track this operation
+      activeOperationsRef.current.add(operationId);
+      
+      if (isMountedRef.current) {
+        setIsTranslating(true);
+      }
+      
+      // Check if operation was cancelled
+      if (!activeOperationsRef.current.has(operationId) || !isMountedRef.current) {
+        return;
+      }
+      
       const translation = await translateText(text, targetLanguage);
-      setTranslatedText(translation);
+      
+      // Final check before updating state
+      if (!activeOperationsRef.current.has(operationId) || !isMountedRef.current) {
+        return;
+      }
+      
+      if (translation && translation.trim()) {
+        setTranslatedText(translation);
+      } else {
+        setTranslatedText('Translation not available');
+      }
     } catch (error) {
-      Alert.alert('Translation Error', 'Failed to translate the text. Please try again.');
+      if (isMountedRef.current) {
+        const errorMessage = error instanceof Error ? error.message : 'Translation failed';
+        setTranslatedText('');
+        Alert.alert('Translation Error', `Failed to translate the text: ${errorMessage}`);
+      }
     } finally {
-      setIsTranslating(false);
+      // Remove operation tracking and reset state
+      activeOperationsRef.current.delete(operationId);
+      if (isMountedRef.current) {
+        setIsTranslating(false);
+      }
     }
   };
 
@@ -350,9 +580,15 @@ export default function OCRScreen() {
     }
   };
 
+  // Handle permission loading state more robustly
   if (!permission) {
     return (
       <SafeAreaView className="flex-1 bg-slate-50" edges={['bottom']}>
+        <SecondaryHeader
+          icon={require('@/assets/features/scan.png')}
+          label="OCR Translator"
+          onBackPress={() => router.back()}
+        />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#4f46e5" />
           <Text className="text-base text-gray-500 font-inter-regular mt-4">Loading camera permissions...</Text>
@@ -393,33 +629,76 @@ export default function OCRScreen() {
 
   const handleCapture = async () => {
     if (isCameraActive) {
+      // Extra safety check for camera ref and permission
+      if (!permission || !permission.granted) {
+        Alert.alert('Permission Error', 'Camera permission is required to capture images.');
+        return;
+      }
+      
       if (cameraRef.current) {
         try {
+          // Double check the camera is still active before taking photo
+          if (!isCameraActive) {
+            return;
+          }
+          
           const photo = await cameraRef.current.takePictureAsync({
             quality: 0.8,
             base64: false,
           });
+          
+          if (!photo || !photo.uri) {
+            throw new Error('Failed to capture photo');
+          }
+          
           setCapturedImage(photo.uri);
           setIsCameraActive(false);
           
-          // Start OCR processing
-          await detectTextFromImage(photo.uri);
+          // Start OCR processing with error handling
+          try {
+            await detectTextFromImage(photo.uri);
+          } catch (ocrError) {
+            // If OCR fails, still show the captured image but show error
+            const errorMessage = ocrError instanceof Error ? ocrError.message : 'OCR processing failed';
+            Alert.alert('OCR Error', errorMessage);
+          }
         } catch (error) {
-          Alert.alert('Error', 'Failed to capture image');
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          Alert.alert('Camera Error', `Failed to capture image: ${errorMessage}`);
+          // Reset camera state on error
+          setIsCameraActive(true);
+          setCapturedImage(null);
         }
+      } else {
+        Alert.alert('Camera Error', 'Camera is not ready. Please wait a moment and try again.');
       }
     } else {
-      // Reset to camera view
-      setCapturedImage(null);
-      setDetectedText([]);
-      setFullText('');
-      setTranslatedText('');
-      setIsCameraActive(true);
+      // Reset to camera view safely
+      try {
+        setCapturedImage(null);
+        setDetectedText([]);
+        setFullText('');
+        setTranslatedText('');
+        setIsProcessing(false);
+        setIsTranslating(false);
+        setIsCameraActive(true);
+      } catch (error) {
+        // If reset fails, force navigation back
+        router.back();
+      }
     }
   };
 
   const handleSelectFromGallery = async () => {
     try {
+      // Request media library permissions first
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (!permissionResult.granted) {
+        Alert.alert('Permission Required', 'Please grant permission to access your photo library.');
+        return;
+      }
+      
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -427,15 +706,22 @@ export default function OCRScreen() {
         quality: 0.8,
       });
 
-      if (!result.canceled && result.assets[0]) {
+      if (!result.canceled && result.assets && result.assets[0] && result.assets[0].uri) {
         setCapturedImage(result.assets[0].uri);
         setIsCameraActive(false);
         
-        // Start OCR processing
-        await detectTextFromImage(result.assets[0].uri);
+        // Start OCR processing with error handling
+        try {
+          await detectTextFromImage(result.assets[0].uri);
+        } catch (ocrError) {
+          // If OCR fails, still show the selected image but show error
+          const errorMessage = ocrError instanceof Error ? ocrError.message : 'OCR processing failed';
+          Alert.alert('OCR Error', errorMessage);
+        }
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to select image from gallery');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      Alert.alert('Gallery Error', `Failed to select image from gallery: ${errorMessage}`);
     }
   };
 
@@ -456,86 +742,152 @@ export default function OCRScreen() {
 
   // Calculate bounding box positions for overlay
   const calculateBoundingBoxStyle = (boundingBox: DetectedText['boundingBox']) => {
-    if (!boundingBox || !boundingBox.vertices || boundingBox.vertices.length < 4) {
+    try {
+      if (!boundingBox || !boundingBox.vertices || !Array.isArray(boundingBox.vertices) || boundingBox.vertices.length < 4) {
+        return null;
+      }
+
+      const vertices = boundingBox.vertices;
+      
+      // Validate vertices have x and y properties
+      if (!vertices.every(v => typeof v.x === 'number' && typeof v.y === 'number')) {
+        return null;
+      }
+      
+      const minX = Math.min(...vertices.map(v => v.x));
+      const minY = Math.min(...vertices.map(v => v.y));
+      const maxX = Math.max(...vertices.map(v => v.x));
+      const maxY = Math.max(...vertices.map(v => v.y));
+
+      // Ensure valid dimensions
+      if (minX >= maxX || minY >= maxY || minX < 0 || minY < 0) {
+        return null;
+      }
+
+      return {
+        left: minX,
+        top: minY,
+        width: maxX - minX,
+        height: maxY - minY,
+      };
+    } catch (error) {
       return null;
     }
-
-    const vertices = boundingBox.vertices;
-    const minX = Math.min(...vertices.map(v => v.x));
-    const minY = Math.min(...vertices.map(v => v.y));
-    const maxX = Math.max(...vertices.map(v => v.x));
-    const maxY = Math.max(...vertices.map(v => v.y));
-
-    return {
-      left: minX,
-      top: minY,
-      width: maxX - minX,
-      height: maxY - minY,
-    };
   };
 
-  const renderCameraView = () => (
-    <View className="flex-1 relative">
-      <CameraView
-        ref={cameraRef}
-        style={{ flex: 1 }}
-        facing={cameraType}
-      />
-      <View className="absolute inset-0 bg-black/30 items-center justify-center">
-        <View className="w-72 h-48 border-2 border-white/50 rounded-xl relative">
-          {/* Corner indicators */}
-          <View className="absolute top-0 left-0 w-5 h-5 border-l-4 border-t-4 border-indigo-500" />
-          <View className="absolute top-0 right-0 w-5 h-5 border-r-4 border-t-4 border-indigo-500" />
-          <View className="absolute bottom-0 left-0 w-5 h-5 border-l-4 border-b-4 border-indigo-500" />
-          <View className="absolute bottom-0 right-0 w-5 h-5 border-r-4 border-b-4 border-indigo-500" />
+  const renderCameraView = () => {
+    // Don't render camera if we don't have permission or it's not active
+    if (!permission || !permission.granted || !isCameraActive) {
+      return (
+        <View className="flex-1 items-center justify-center bg-gray-100">
+          <Text className="text-gray-500">Camera not available</Text>
         </View>
-        <View className="bg-black/50 px-4 py-2 rounded-full mt-4">
-          <Text className="text-white text-sm font-inter-medium">
-            Position text within the frame
-          </Text>
-        </View>
-      </View>
-    </View>
-  );
+      );
+    }
 
-  const renderCapturedImageView = () => (
-    <View className="flex-1 relative">
-      <Image
-        source={{ uri: capturedImage! }}
-        className="flex-1 w-full h-full"
-        resizeMode="contain"
-      />
-      
-      {/* Detected text overlays */}
-      {!isProcessing && detectedText.map((text) => {
-        const style = calculateBoundingBoxStyle(text.boundingBox);
-        if (!style) return null;
-        
-        return (
-          <View
-            key={text.id}
-            className="absolute border-2 border-indigo-500 bg-indigo-500/20 rounded"
-            style={style}
+    try {
+      return (
+        <View className="flex-1 relative">
+          <CameraView
+            ref={cameraRef}
+            style={{ flex: 1 }}
+            facing={cameraType}
+            onCameraReady={() => {
+              // Camera is ready
+            }}
           />
-        );
-      })}
-
-      {/* Processing overlay */}
-      {isProcessing && (
-        <View className="absolute inset-0 bg-black/70 items-center justify-center">
-          <View className="bg-white rounded-2xl p-6 items-center">
-            <ActivityIndicator size="large" color="#4f46e5" />
-            <Text className="text-lg font-semibold text-gray-900 font-inter-semibold mb-2 mt-4">
-              Processing Image
-            </Text>
-            <Text className="text-base text-gray-600 font-inter-regular text-center">
-              Detecting text...
-            </Text>
+          <View className="absolute inset-0 bg-black/30 items-center justify-center">
+            <View className="w-72 h-48 border-2 border-white/50 rounded-xl relative">
+              {/* Corner indicators */}
+              <View className="absolute top-0 left-0 w-5 h-5 border-l-4 border-t-4 border-indigo-500" />
+              <View className="absolute top-0 right-0 w-5 h-5 border-r-4 border-t-4 border-indigo-500" />
+              <View className="absolute bottom-0 left-0 w-5 h-5 border-l-4 border-b-4 border-indigo-500" />
+              <View className="absolute bottom-0 right-0 w-5 h-5 border-r-4 border-b-4 border-indigo-500" />
+            </View>
+            <View className="bg-black/50 px-4 py-2 rounded-full mt-4">
+              <Text className="text-white text-sm font-inter-medium">
+                Position text within the frame
+              </Text>
+            </View>
           </View>
         </View>
-      )}
-    </View>
-  );
+      );
+    } catch (error) {
+      return (
+        <View className="flex-1 items-center justify-center bg-gray-100">
+          <Text className="text-gray-500">Camera error occurred</Text>
+        </View>
+      );
+    }
+  };
+
+  const renderCapturedImageView = () => {
+    if (!capturedImage) {
+      return (
+        <View className="flex-1 items-center justify-center bg-gray-100">
+          <Text className="text-gray-500">No image captured</Text>
+        </View>
+      );
+    }
+
+    try {
+      return (
+        <View className="flex-1 relative">
+          <Image
+            source={{ uri: capturedImage }}
+            className="flex-1 w-full h-full"
+            resizeMode="contain"
+            onError={() => {
+              // Handle image load error
+              setAlertConfig({
+                title: 'Image Error',
+                text: 'Failed to load captured image',
+                type: 'error'
+              });
+              setShowAlert(true);
+            }}
+          />
+          
+          {/* Detected text overlays */}
+          {!isProcessing && Array.isArray(detectedText) && detectedText.map((text, index) => {
+            if (!text || !text.id) return null;
+            
+            const style = calculateBoundingBoxStyle(text.boundingBox);
+            if (!style) return null;
+            
+            return (
+              <View
+                key={text.id || `text-overlay-${index}`}
+                className="absolute border-2 border-indigo-500 bg-indigo-500/20 rounded"
+                style={style}
+              />
+            );
+          })}
+
+          {/* Processing overlay */}
+          {isProcessing && (
+            <View className="absolute inset-0 bg-black/70 items-center justify-center">
+              <View className="bg-white rounded-2xl p-6 items-center">
+                <ActivityIndicator size="large" color="#4f46e5" />
+                <Text className="text-lg font-semibold text-gray-900 font-inter-semibold mb-2 mt-4">
+                  Processing Image
+                </Text>
+                <Text className="text-base text-gray-600 font-inter-regular text-center">
+                  Detecting text...
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
+      );
+    } catch (error) {
+      return (
+        <View className="flex-1 items-center justify-center bg-gray-100">
+          <Text className="text-gray-500">Error displaying image</Text>
+        </View>
+      );
+    }
+  };
 
   const renderTranslationView = () => (
     <View className="bg-white rounded-t-3xl absolute bottom-0 left-0 right-0 max-h-2/3 shadow-lg border-t border-slate-200">
@@ -557,7 +909,7 @@ export default function OCRScreen() {
             
             <ScrollView className="px-4 py-3 min-h-[120px] max-h-[200px]" showsVerticalScrollIndicator={false}>
               <Text className="text-base text-slate-800 font-inter-regular leading-6">
-                {fullText}
+                {fullText || 'No text detected'}
               </Text>
             </ScrollView>
           </View>
@@ -597,9 +949,13 @@ export default function OCRScreen() {
               </View>
               
               <ScrollView className="px-4 py-3 min-h-[120px] max-h-[200px]" showsVerticalScrollIndicator={false}>
-                {translatedText ? (
+                {translatedText && translatedText.trim() ? (
                   <Text className="text-base text-slate-800 font-inter-regular leading-6">
                     {translatedText}
+                  </Text>
+                ) : isTranslating ? (
+                  <Text className="text-base text-gray-400 font-inter-regular italic text-center">
+                    Translating...
                   </Text>
                 ) : (
                   <Text className="text-base text-gray-400 font-inter-regular italic text-center">
@@ -632,11 +988,14 @@ export default function OCRScreen() {
         >
           {selectedLang?.code === 'auto' ? (
             <Text className="text-lg mr-3">🌐</Text>
-          ) : (
+          ) : selectedLang?.flag ? (
             <Image
-              source={{ uri: selectedLang?.flag }}
+              source={{ uri: selectedLang.flag }}
               style={{ width: 24, height: 24, borderRadius: 12, marginRight: 12 }}
+              onError={() => {}}
             />
+          ) : (
+            <View style={{ width: 24, height: 24, borderRadius: 12, marginRight: 12, backgroundColor: '#e5e7eb' }} />
           )}
           <View className="flex-1">
             <Text className="text-sm font-semibold text-gray-700 font-inter-semibold">
@@ -669,11 +1028,14 @@ export default function OCRScreen() {
                 >
                   {language.code === 'auto' ? (
                     <Text className="text-lg mr-3">🌐</Text>
-                  ) : (
+                  ) : language.flag ? (
                     <Image
                       source={{ uri: language.flag }}
                       style={{ width: 24, height: 24, borderRadius: 12, marginRight: 12 }}
+                      onError={() => {}}
                     />
+                  ) : (
+                    <View style={{ width: 24, height: 24, borderRadius: 12, marginRight: 12, backgroundColor: '#e5e7eb' }} />
                   )}
                   <View className="flex-1">
                     <Text className="text-sm font-medium text-gray-700 font-inter-medium">

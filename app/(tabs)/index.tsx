@@ -2,8 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { OneSignal } from 'react-native-onesignal';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
 import { Course, fetchCourse, fetchUser, User } from '../../lib/queries';
@@ -26,17 +26,17 @@ const TOOLS = [
    beta: false,
  },
  {
-       title: 'Roleplay',
+   title: 'Roleplay',
    icon: require('../../assets/features/roleplay.png'),
    color: '#FFF3B0',
    beta: false,
  },
- {
-  title: 'AI Tutor',
-  icon: require('../../assets/features/tutor.png'),
-  color: '#D6ECFF',
-  beta: true,
-},
+//  {
+//   title: 'AI Tutor',
+//   icon: require('../../assets/features/tutor.png'),
+//   color: '#D6ECFF',
+//   beta: true,
+// },
  {
    title: 'Translate',
    icon: require('../../assets/features/translate.png'),
@@ -44,23 +44,23 @@ const TOOLS = [
    beta: false,
  },
  {
-    title: 'OCR Translator',
-    icon: require('../../assets/features/scan.png'),
-    color: '#CCF1F5',
-    beta: true,
-  },
-  {
-    title: 'Speak',
-    icon: require('../../assets/features/speak.png'),
-    color: '#FF8193',
-    comingSoon: true,
-  },
-  {
-    title: 'Voice Coach',
-    icon: require('../../assets/features/voice-coach.png'),
-    color: '#FFC67F',
-    comingSoon: true,
-  },
+  title: 'Speak',
+  icon: require('../../assets/features/speak.png'),
+  color: '#FF8193',
+  comingSoon: true,
+},
+{
+  title: 'Voice Coach',
+  icon: require('../../assets/features/voice-coach.png'),
+  color: '#FFC67F',
+  comingSoon: true,
+},
+//  {
+//     title: 'OCR Translator',
+//     icon: require('../../assets/features/scan.png'),
+//     color: '#CCF1F5',
+//     beta: true,
+//   },
 ];
 
 
@@ -90,7 +90,6 @@ export default function HomeScreen() {
      
      return false; // No redirect needed
    } catch (error) {
-     // console.error('Error checking notification permissions:', error);
      return false; // Continue with normal flow if there's an error
    }
  };

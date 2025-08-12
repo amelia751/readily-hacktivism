@@ -51,12 +51,12 @@ export const MAIN_FEATURES = [
     description: 'Talk to anyone — we’ll translate your chats into your target language in real time.',
     icon: require('../assets/features/chat.png'),
   },
-  {
-    key: 'ocr',
-    name: 'OCR',
-    description: 'Point your camera at text to instantly translate and learn from real-world content.',
-    icon: require('../assets/features/scan.png'),
-  },
+  // {
+  //   key: 'ocr',
+  //   name: 'OCR',
+  //   description: 'Point your camera at text to instantly translate and learn from real-world content.',
+  //   icon: require('../assets/features/scan.png'),
+  // },
   {
     key: 'translate',
     name: 'Translate',
