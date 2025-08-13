@@ -7,36 +7,36 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0B4817D0D09204F1762C3BD5 /* libPods-Readily.a in Frameworks */ = {isa = PBXBuildFile; fileRef = A74CF0AF39FFE7DE36A21786 /* libPods-Readily.a */; };
+		0950B4903D170DC7692C87EA /* libPods-OneSignalNotificationServiceExtension.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 11C81F0217C7DA19117A52F6 /* libPods-OneSignalNotificationServiceExtension.a */; };
+		137526EC54E90ED7488430B9 /* libPods-Readily.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D8A64D69A5A6E4902322BBD1 /* libPods-Readily.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		6CFBEA5A9AF6D8409C3BB6C6 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7ADE086C4F09FB9978D7BE8 /* ExpoModulesProvider.swift */; };
-		8172C13A82997B6B78C956E2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1BFB54FEF9E160783287E20B /* PrivacyInfo.xcprivacy */; };
-		A553BA1F045642B09C0CF303 /* NotificationService.m in Sources */ = {isa = PBXBuildFile; fileRef = EA2E78257A2C42E69E9AA5C6 /* NotificationService.m */; };
+		7B367450CBAB4560996C2B5C /* NotificationService.m in Sources */ = {isa = PBXBuildFile; fileRef = 4F47B08FA2C7454FBF882004 /* NotificationService.m */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
-		E248336DE71041F0A481953E /* OneSignalNotificationServiceExtension.appex in Copy Files */ = {isa = PBXBuildFile; fileRef = 109F5D354BFA4028A899459B /* OneSignalNotificationServiceExtension.appex */; };
+		BBC7129C7B73475CA0730359 /* OneSignalNotificationServiceExtension.appex in Copy Files */ = {isa = PBXBuildFile; fileRef = DDB31505F1DA44F4A13907EA /* OneSignalNotificationServiceExtension.appex */; };
+		DE5FD7520AC8EA7C119352C2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 64F65C8AB85203A346D78B8C /* PrivacyInfo.xcprivacy */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
-		FF3F22EE8CCF754C0A862531 /* libPods-OneSignalNotificationServiceExtension.a in Frameworks */ = {isa = PBXBuildFile; fileRef = BF6A81DCFB0F4A4516643795 /* libPods-OneSignalNotificationServiceExtension.a */; };
+		FDE31E1A32A4F50B48B99565 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F5BF673B520DB7D676F092 /* ExpoModulesProvider.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		D6F316E98EBE435BAF817102 /* PBXContainerItemProxy */ = {
+		F0303C5C2ECE4B91ABD3D2A7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = D5F6658243524F18A808F3F9;
+			remoteGlobalIDString = AC76403BD8794DFC84881FCD;
 			remoteInfo = OneSignalNotificationServiceExtension;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		47B07A2D742C4760A271C807 /* Copy Files */ = {
+		4AC6326A2E594C45AF81EF86 /* Copy Files */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				E248336DE71041F0A481953E /* OneSignalNotificationServiceExtension.appex in Copy Files */,
+				BBC7129C7B73475CA0730359 /* OneSignalNotificationServiceExtension.appex in Copy Files */,
 			);
 			name = "Copy Files";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -44,27 +44,27 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		002003CC75524EDA91646801 /* OneSignalNotificationServiceExtension-Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = "OneSignalNotificationServiceExtension-Info.plist"; path = "OneSignalNotificationServiceExtension-Info.plist"; sourceTree = "<group>"; };
-		109F5D354BFA4028A899459B /* OneSignalNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = undefined; name = OneSignalNotificationServiceExtension.appex; path = OneSignalNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		082802138641428E9AFFB623 /* NotificationService.h */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.h; name = NotificationService.h; path = NotificationService.h; sourceTree = "<group>"; };
+		0EC817F1FB9349888B71C9B9 /* Pods-Readily.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Readily.debug.xcconfig"; path = "Target Support Files/Pods-Readily/Pods-Readily.debug.xcconfig"; sourceTree = "<group>"; };
+		11C81F0217C7DA19117A52F6 /* libPods-OneSignalNotificationServiceExtension.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-OneSignalNotificationServiceExtension.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07F961A680F5B00A75B9A /* Readily.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Readily.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Readily/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Readily/Info.plist; sourceTree = "<group>"; };
-		1BFB54FEF9E160783287E20B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Readily/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		25D4E8DFFB6DCC8C5DDBF7A5 /* Pods-Readily.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Readily.debug.xcconfig"; path = "Target Support Files/Pods-Readily/Pods-Readily.debug.xcconfig"; sourceTree = "<group>"; };
-		59424A65807C40B88C51A515 /* NotificationService.h */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.h; name = NotificationService.h; path = NotificationService.h; sourceTree = "<group>"; };
-		6DB90F10F862DFCA4E4C784F /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OneSignalNotificationServiceExtension.debug.xcconfig"; path = "Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.debug.xcconfig"; sourceTree = "<group>"; };
-		A1766FF7B7C1F77C2CF80285 /* Pods-Readily.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Readily.release.xcconfig"; path = "Target Support Files/Pods-Readily/Pods-Readily.release.xcconfig"; sourceTree = "<group>"; };
-		A3BAEE54A6D44C3CBE6C271D /* OneSignalNotificationServiceExtension.entitlements */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = OneSignalNotificationServiceExtension.entitlements; path = OneSignalNotificationServiceExtension.entitlements; sourceTree = "<group>"; };
-		A74CF0AF39FFE7DE36A21786 /* libPods-Readily.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Readily.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F3A1A22C7E048818A3761C2 /* OneSignalNotificationServiceExtension.entitlements */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = OneSignalNotificationServiceExtension.entitlements; path = OneSignalNotificationServiceExtension.entitlements; sourceTree = "<group>"; };
+		4F47B08FA2C7454FBF882004 /* NotificationService.m */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.objc; name = NotificationService.m; path = NotificationService.m; sourceTree = "<group>"; };
+		64F65C8AB85203A346D78B8C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Readily/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6992D10982B5E628B6DC6BF2 /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OneSignalNotificationServiceExtension.debug.xcconfig"; path = "Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.debug.xcconfig"; sourceTree = "<group>"; };
+		76F5BF673B520DB7D676F092 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Readily/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		9DC867EE5CDA6474B0B7EF7D /* Pods-Readily.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Readily.release.xcconfig"; path = "Target Support Files/Pods-Readily/Pods-Readily.release.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Readily/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		BF6A81DCFB0F4A4516643795 /* libPods-OneSignalNotificationServiceExtension.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-OneSignalNotificationServiceExtension.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		D7ADE086C4F09FB9978D7BE8 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Readily/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
-		EA2E78257A2C42E69E9AA5C6 /* NotificationService.m */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.objc; name = NotificationService.m; path = NotificationService.m; sourceTree = "<group>"; };
+		D8A64D69A5A6E4902322BBD1 /* libPods-Readily.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Readily.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		DDB31505F1DA44F4A13907EA /* OneSignalNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = undefined; name = OneSignalNotificationServiceExtension.appex; path = OneSignalNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DFB02973B79E4F16913E00BE /* OneSignalNotificationServiceExtension-Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = "OneSignalNotificationServiceExtension-Info.plist"; path = "OneSignalNotificationServiceExtension-Info.plist"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		EDE85F2230DF25DE2431D003 /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OneSignalNotificationServiceExtension.release.xcconfig"; path = "Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.release.xcconfig"; sourceTree = "<group>"; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Readily/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Readily-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Readily-Bridging-Header.h"; path = "Readily/Readily-Bridging-Header.h"; sourceTree = "<group>"; };
-		F7C3E8E76643B849961E51FA /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OneSignalNotificationServiceExtension.release.xcconfig"; path = "Target Support Files/Pods-OneSignalNotificationServiceExtension/Pods-OneSignalNotificationServiceExtension.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -72,15 +72,15 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0B4817D0D09204F1762C3BD5 /* libPods-Readily.a in Frameworks */,
+				137526EC54E90ED7488430B9 /* libPods-Readily.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6A316A6EDFAD4D78A78B6745 /* Frameworks */ = {
+		CCFD147771174DDA8D5FAD5E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FF3F22EE8CCF754C0A862531 /* libPods-OneSignalNotificationServiceExtension.a in Frameworks */,
+				0950B4903D170DC7692C87EA /* libPods-OneSignalNotificationServiceExtension.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,7 +96,7 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				1BFB54FEF9E160783287E20B /* PrivacyInfo.xcprivacy */,
+				64F65C8AB85203A346D78B8C /* PrivacyInfo.xcprivacy */,
 			);
 			name = Readily;
 			sourceTree = "<group>";
@@ -105,30 +105,18 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				BF6A81DCFB0F4A4516643795 /* libPods-OneSignalNotificationServiceExtension.a */,
-				A74CF0AF39FFE7DE36A21786 /* libPods-Readily.a */,
+				11C81F0217C7DA19117A52F6 /* libPods-OneSignalNotificationServiceExtension.a */,
+				D8A64D69A5A6E4902322BBD1 /* libPods-Readily.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		69EA74E4336B4673A3DC0C2B /* OneSignalNotificationServiceExtension */ = {
+		418069D61CEC33EFCADC639C /* Readily */ = {
 			isa = PBXGroup;
 			children = (
-				59424A65807C40B88C51A515 /* NotificationService.h */,
-				A3BAEE54A6D44C3CBE6C271D /* OneSignalNotificationServiceExtension.entitlements */,
-				002003CC75524EDA91646801 /* OneSignalNotificationServiceExtension-Info.plist */,
-				EA2E78257A2C42E69E9AA5C6 /* NotificationService.m */,
+				76F5BF673B520DB7D676F092 /* ExpoModulesProvider.swift */,
 			);
-			name = OneSignalNotificationServiceExtension;
-			path = OneSignalNotificationServiceExtension;
-			sourceTree = "<group>";
-		};
-		6E9B3DFEF192C5286098A34B /* ExpoModulesProviders */ = {
-			isa = PBXGroup;
-			children = (
-				E9E08A672DFDAAC348D1A7A3 /* Readily */,
-			);
-			name = ExpoModulesProviders;
+			name = Readily;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -145,9 +133,9 @@
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				69EA74E4336B4673A3DC0C2B /* OneSignalNotificationServiceExtension */,
-				FC574EDA28EDCF778C32F210 /* Pods */,
-				6E9B3DFEF192C5286098A34B /* ExpoModulesProviders */,
+				F893955D341F4625998C96C3 /* OneSignalNotificationServiceExtension */,
+				BB82C2ED022E785384393ADB /* Pods */,
+				9E62D92AE2DE1D6221C26548 /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -158,9 +146,17 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* Readily.app */,
-				109F5D354BFA4028A899459B /* OneSignalNotificationServiceExtension.appex */,
+				DDB31505F1DA44F4A13907EA /* OneSignalNotificationServiceExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9E62D92AE2DE1D6221C26548 /* ExpoModulesProviders */ = {
+			isa = PBXGroup;
+			children = (
+				418069D61CEC33EFCADC639C /* Readily */,
+			);
+			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
@@ -172,24 +168,28 @@
 			path = Readily/Supporting;
 			sourceTree = "<group>";
 		};
-		E9E08A672DFDAAC348D1A7A3 /* Readily */ = {
+		BB82C2ED022E785384393ADB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				D7ADE086C4F09FB9978D7BE8 /* ExpoModulesProvider.swift */,
-			);
-			name = Readily;
-			sourceTree = "<group>";
-		};
-		FC574EDA28EDCF778C32F210 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				6DB90F10F862DFCA4E4C784F /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */,
-				F7C3E8E76643B849961E51FA /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */,
-				25D4E8DFFB6DCC8C5DDBF7A5 /* Pods-Readily.debug.xcconfig */,
-				A1766FF7B7C1F77C2CF80285 /* Pods-Readily.release.xcconfig */,
+				6992D10982B5E628B6DC6BF2 /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */,
+				EDE85F2230DF25DE2431D003 /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */,
+				0EC817F1FB9349888B71C9B9 /* Pods-Readily.debug.xcconfig */,
+				9DC867EE5CDA6474B0B7EF7D /* Pods-Readily.release.xcconfig */,
 			);
 			name = Pods;
 			path = Pods;
+			sourceTree = "<group>";
+		};
+		F893955D341F4625998C96C3 /* OneSignalNotificationServiceExtension */ = {
+			isa = PBXGroup;
+			children = (
+				082802138641428E9AFFB623 /* NotificationService.h */,
+				1F3A1A22C7E048818A3761C2 /* OneSignalNotificationServiceExtension.entitlements */,
+				DFB02973B79E4F16913E00BE /* OneSignalNotificationServiceExtension-Info.plist */,
+				4F47B08FA2C7454FBF882004 /* NotificationService.m */,
+			);
+			name = OneSignalNotificationServiceExtension;
+			path = OneSignalNotificationServiceExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -200,33 +200,33 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Readily" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
-				DB938A9549F9137727EFD22F /* [Expo] Configure project */,
+				E968B32776A1ECC3ACA62F5C /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				47B07A2D742C4760A271C807 /* Copy Files */,
-				7AD62FA6F8FE708490986077 /* [CP] Embed Pods Frameworks */,
+				4AC6326A2E594C45AF81EF86 /* Copy Files */,
+				A5E08CB2BC9DC4CEBFBCC301 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				9D7C2C7378724576AD523EE2 /* PBXTargetDependency */,
+				A0F04122FAA94E5EB8D2A604 /* PBXTargetDependency */,
 			);
 			name = Readily;
 			productName = Readily;
 			productReference = 13B07F961A680F5B00A75B9A /* Readily.app */;
 			productType = "com.apple.product-type.application";
 		};
-		D5F6658243524F18A808F3F9 /* OneSignalNotificationServiceExtension */ = {
+		AC76403BD8794DFC84881FCD /* OneSignalNotificationServiceExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = F3DDE38C4DE8440B9384C63E /* Build configuration list for PBXNativeTarget "OneSignalNotificationServiceExtension" */;
+			buildConfigurationList = 75B69FDBCC7047109688A029 /* Build configuration list for PBXNativeTarget "OneSignalNotificationServiceExtension" */;
 			buildPhases = (
-				94335D7260D0840D0B302590 /* [CP] Check Pods Manifest.lock */,
-				6A6C72B243F94414A686C523 /* Sources */,
-				34A1937A771443F59E7A36EC /* Resources */,
-				6A316A6EDFAD4D78A78B6745 /* Frameworks */,
+				80C59A7A8DF50F388EB91215 /* [CP] Check Pods Manifest.lock */,
+				80C3C58326FC4A4F9EEA76A5 /* Sources */,
+				E19C514097DB47148EC7BCE8 /* Resources */,
+				CCFD147771174DDA8D5FAD5E /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -234,7 +234,7 @@
 			);
 			name = OneSignalNotificationServiceExtension;
 			productName = OneSignalNotificationServiceExtension;
-			productReference = 109F5D354BFA4028A899459B /* OneSignalNotificationServiceExtension.appex */;
+			productReference = DDB31505F1DA44F4A13907EA /* OneSignalNotificationServiceExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -249,7 +249,7 @@
 						DevelopmentTeam = undefined;
 						LastSwiftMigration = 1250;
 					};
-					D5F6658243524F18A808F3F9 = {
+					AC76403BD8794DFC84881FCD = {
 						DevelopmentTeam = undefined;
 					};
 				};
@@ -268,7 +268,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* Readily */,
-				D5F6658243524F18A808F3F9 /* OneSignalNotificationServiceExtension */,
+				AC76403BD8794DFC84881FCD /* OneSignalNotificationServiceExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -281,11 +281,11 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				8172C13A82997B6B78C956E2 /* PrivacyInfo.xcprivacy in Resources */,
+				DE5FD7520AC8EA7C119352C2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		34A1937A771443F59E7A36EC /* Resources */ = {
+		E19C514097DB47148EC7BCE8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -330,46 +330,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		7AD62FA6F8FE708490986077 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Readily/Pods-Readily-frameworks.sh",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignal/OneSignalFramework.framework/OneSignalFramework",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalCore/OneSignalCore.framework/OneSignalCore",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalExtension/OneSignalExtension.framework/OneSignalExtension",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalInAppMessages/OneSignalInAppMessages.framework/OneSignalInAppMessages",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalLiveActivities/OneSignalLiveActivities.framework/OneSignalLiveActivities",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalLocation/OneSignalLocation.framework/OneSignalLocation",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalNotifications/OneSignalNotifications.framework/OneSignalNotifications",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalOSCore/OneSignalOSCore.framework/OneSignalOSCore",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalOutcomes/OneSignalOutcomes.framework/OneSignalOutcomes",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalUser/OneSignalUser.framework/OneSignalUser",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/WebRTC-SDK/WebRTC.framework/WebRTC",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputPaths = (
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalFramework.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalCore.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalExtension.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalInAppMessages.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalLiveActivities.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalLocation.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalNotifications.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalOSCore.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalOutcomes.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalUser.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/WebRTC.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermes.framework",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Readily/Pods-Readily-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */ = {
@@ -432,7 +392,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Readily/Pods-Readily-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		94335D7260D0840D0B302590 /* [CP] Check Pods Manifest.lock */ = {
+		80C59A7A8DF50F388EB91215 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -454,7 +414,47 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		DB938A9549F9137727EFD22F /* [Expo] Configure project */ = {
+		A5E08CB2BC9DC4CEBFBCC301 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Readily/Pods-Readily-frameworks.sh",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignal/OneSignalFramework.framework/OneSignalFramework",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalCore/OneSignalCore.framework/OneSignalCore",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalExtension/OneSignalExtension.framework/OneSignalExtension",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalInAppMessages/OneSignalInAppMessages.framework/OneSignalInAppMessages",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalLiveActivities/OneSignalLiveActivities.framework/OneSignalLiveActivities",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalLocation/OneSignalLocation.framework/OneSignalLocation",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalNotifications/OneSignalNotifications.framework/OneSignalNotifications",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalOSCore/OneSignalOSCore.framework/OneSignalOSCore",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalOutcomes/OneSignalOutcomes.framework/OneSignalOutcomes",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/OneSignalXCFramework/OneSignalUser/OneSignalUser.framework/OneSignalUser",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/WebRTC-SDK/WebRTC.framework/WebRTC",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalFramework.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalCore.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalExtension.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalInAppMessages.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalLiveActivities.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalLocation.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalNotifications.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalOSCore.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalOutcomes.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OneSignalUser.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/WebRTC.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermes.framework",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Readily/Pods-Readily-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		E968B32776A1ECC3ACA62F5C /* [Expo] Configure project */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -481,59 +481,32 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
-				6CFBEA5A9AF6D8409C3BB6C6 /* ExpoModulesProvider.swift in Sources */,
+				FDE31E1A32A4F50B48B99565 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6A6C72B243F94414A686C523 /* Sources */ = {
+		80C3C58326FC4A4F9EEA76A5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A553BA1F045642B09C0CF303 /* NotificationService.m in Sources */,
+				7B367450CBAB4560996C2B5C /* NotificationService.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		9D7C2C7378724576AD523EE2 /* PBXTargetDependency */ = {
+		A0F04122FAA94E5EB8D2A604 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = D5F6658243524F18A808F3F9 /* OneSignalNotificationServiceExtension */;
-			targetProxy = D6F316E98EBE435BAF817102 /* PBXContainerItemProxy */;
+			target = AC76403BD8794DFC84881FCD /* OneSignalNotificationServiceExtension */;
+			targetProxy = F0303C5C2ECE4B91ABD3D2A7 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		05FB27E648D04143A3E3473E /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 6DB90F10F862DFCA4E4C784F /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = undefined;
-				ENABLE_BITCODE = NO;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				INFOPLIST_FILE = "OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.learnreadily.readily.OneSignalNotificationServiceExtension;
-				PRODUCT_NAME = OneSignalNotificationServiceExtension;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 25D4E8DFFB6DCC8C5DDBF7A5 /* Pods-Readily.debug.xcconfig */;
+			baseConfigurationReference = 0EC817F1FB9349888B71C9B9 /* Pods-Readily.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
@@ -558,7 +531,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = com.learnreadily.readily;
-				PRODUCT_NAME = "Readily";
+				PRODUCT_NAME = Readily;
 				SWIFT_OBJC_BRIDGING_HEADER = "Readily/Readily-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -569,7 +542,7 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = A1766FF7B7C1F77C2CF80285 /* Pods-Readily.release.xcconfig */;
+			baseConfigurationReference = 9DC867EE5CDA6474B0B7EF7D /* Pods-Readily.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
@@ -590,7 +563,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.learnreadily.readily;
-				PRODUCT_NAME = "Readily";
+				PRODUCT_NAME = Readily;
 				SWIFT_OBJC_BRIDGING_HEADER = "Readily/Readily-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -598,14 +571,13 @@
 			};
 			name = Release;
 		};
-		81822A5762C44771BEC40D9B /* Release */ = {
+		21CABB2DDB994FEB969E5B01 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F7C3E8E76643B849961E51FA /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */;
+			baseConfigurationReference = EDE85F2230DF25DE2431D003 /* Pods-OneSignalNotificationServiceExtension.release.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = undefined;
-				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = "OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -620,6 +592,32 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		7A6E6CB4A22B42F69632312B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6992D10982B5E628B6DC6BF2 /* Pods-OneSignalNotificationServiceExtension.debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = undefined;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				INFOPLIST_FILE = "OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
+				PRODUCT_BUNDLE_IDENTIFIER = com.learnreadily.readily.OneSignalNotificationServiceExtension;
+				PRODUCT_NAME = OneSignalNotificationServiceExtension;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -759,20 +757,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		75B69FDBCC7047109688A029 /* Build configuration list for PBXNativeTarget "OneSignalNotificationServiceExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A6E6CB4A22B42F69632312B /* Debug */,
+				21CABB2DDB994FEB969E5B01 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Readily" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		F3DDE38C4DE8440B9384C63E /* Build configuration list for PBXNativeTarget "OneSignalNotificationServiceExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				05FB27E648D04143A3E3473E /* Debug */,
-				81822A5762C44771BEC40D9B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

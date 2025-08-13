@@ -117,6 +117,8 @@ export async function testAppwriteCourseCollection() {
   }
 }
 
+
+
 // --- Auth function for Expo Go---
 
 // export async function loginWithGoogle() {
@@ -380,6 +382,8 @@ export async function loginWithApple() {
     );
     console.log("DEBUG: Apple OAuth2Token response:", response);
 
+    if (!response) throw new Error("Create OAuth2 token failed");
+
     // Open auth session
     const urlString =
       response && typeof response === "object" && "href" in response && response.href
@@ -412,18 +416,23 @@ export async function loginWithApple() {
       );
       
       if (browserResult2.type !== "success") {
-        throw new Error("OAuth2 token flow failed with both schemes");
+        throw new Error(`OAuth2 flow failed with custom scheme: ${browserResult2.type}`);
       }
       
-      // Use the successful result
+      // Use the successful result from custom scheme
       const url = new URL(browserResult2.url);
       const secret = url.searchParams.get('secret');
       const userId = url.searchParams.get('userId');
       console.log("DEBUG: Apple secret:", secret, "userId:", userId);
+      console.log("DEBUG: Apple full URL search params:", url.searchParams.toString());
 
-      if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
+      if (!secret || !userId) {
+        console.log("ERROR: Apple missing secret or userId");
+        throw new Error("Missing secret/userId in redirect");
+      }
 
       // Create Appwrite session
+      console.log("DEBUG: Apple Creating Appwrite session...");
       const session = await account.createSession(userId, secret);
       console.log("DEBUG: Apple Appwrite session created:", session);
 
@@ -434,7 +443,7 @@ export async function loginWithApple() {
       return user;
     }
 
-    // Extract credentials from redirect (exp:// success path)
+    // Extract credentials from redirect (success from first attempt)
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
@@ -447,18 +456,17 @@ export async function loginWithApple() {
     }
 
     // Create Appwrite session
-    console.log("DEBUG: Apple attempting to create session...");
+    console.log("DEBUG: Apple Creating Appwrite session...");
     const session = await account.createSession(userId, secret);
     console.log("DEBUG: Apple Appwrite session created:", session);
 
     // Fetch authenticated user
-    console.log("DEBUG: Apple attempting to fetch user...");
     const user = await account.get();
     console.log("DEBUG: Apple Authenticated user:", user);
 
     return user;
   } catch (error) {
-    console.error("Apple OAuth login failed:", error);
+    console.log("🍎 ERROR: Apple login failed:", error);
     return false;
   }
 }

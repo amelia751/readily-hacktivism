@@ -42,199 +42,199 @@ async function fetchWithJwt(url: string, options: any = {}) {
 // Hardcoded story data for all 28 languages
 const HARDCODED_STORIES = {
   'en': {
-    name: 'Alex',
-    title: 'Alex Learns Guitar',
-    description: 'Alex learns to play guitar for the first time',
-    story: 'Today, Alex picks up a guitar for the first time. The guitar feels heavy in his hands. Alex sits on a chair and puts the guitar on his lap. He looks at the strings. There are six strings. Alex touches the first string. It makes a sound. He smiles. Alex tries to hold the guitar neck. His fingers are not strong. Alex presses a string down. It is hard. He plays one note. The sound is good. Alex is happy. He wants to learn more. Alex practices for ten minutes. His fingers hurt a little. But Alex feels excited. Tomorrow he will practice again.',
+    name: 'Chloe',
+    title: 'Chloe Goes to the Zoo',
+    description: 'Chloe visits the zoo with her family',
+    story: 'Today is Saturday and Chloe is excited because her family is going to the zoo. They drive to the city zoo in the morning. At the entrance, Chloe\'s father buys tickets for everyone. The first animals they see are the tall giraffes eating leaves from trees. Chloe watches them carefully and learns that giraffes have very long necks. Next, they visit the monkey house where playful monkeys swing from branch to branch. Chloe laughs when a small monkey makes funny faces at her. Then they go to see the lions resting in the shade. Chloe\'s mother explains that lions are the kings of the jungle. At the penguin exhibit, Chloe enjoys watching the black and white birds swimming gracefully in the cold water. Before leaving, they visit the gift shop where Chloe chooses a small stuffed elephant to remember their wonderful day.',
     language: 'en'
   },
   'es': {
-    name: 'José',
-    title: 'José Aprende Guitarra',
-    description: 'José aprende a tocar guitarra por primera vez',
-    story: 'Hoy, José toma una guitarra por primera vez. La guitarra se siente pesada en sus manos. José se sienta en una silla y pone la guitarra en su regazo. Mira las cuerdas. Hay seis cuerdas. José toca la primera cuerda. Hace un sonido. Él sonríe. José trata de sostener el mástil de la guitarra. Sus dedos no son fuertes. José presiona una cuerda hacia abajo. Es difícil. Toca una nota. El sonido es bueno. José está feliz. Quiere aprender más. José practica por diez minutos. Sus dedos duelen un poco. Pero José se siente emocionado. Mañana practicará otra vez.',
+    name: 'Carmen',
+    title: 'Carmen Va al Zoológico',
+    description: 'Carmen visita el zoológico con su familia',
+    story: 'Hoy es sábado y Carmen está emocionada porque su familia va al zoológico. Manejan al zoológico de la ciudad por la mañana. En la entrada, el papá de Carmen compra boletos para todos. Los primeros animales que ven son las jirafas altas comiendo hojas de los árboles. Carmen las observa cuidadosamente y aprende que las jirafas tienen cuellos muy largos. Después, visitan la casa de los monos donde monos juguetones se columpian de rama en rama. Carmen se ríe cuando un mono pequeño le hace caras graciosas. Luego van a ver los leones descansando en la sombra. La mamá de Carmen explica que los leones son los reyes de la selva. En la exhibición de pingüinos, Carmen disfruta viendo las aves blancas y negras nadando graciosamente en el agua fría. Antes de irse, visitan la tienda de regalos donde Carmen elige un elefante de peluche pequeño para recordar su día maravilloso.',
     language: 'es'
   },
   'fr': {
-    name: 'Pierre',
-    title: 'Pierre Apprend la Guitare',
-    description: 'Pierre apprend à jouer de la guitare pour la première fois',
-    story: 'Aujourd\'hui, Pierre prend une guitare pour la première fois. La guitare semble lourde dans ses mains. Pierre s\'assoit sur une chaise et met la guitare sur ses genoux. Il regarde les cordes. Il y a six cordes. Pierre touche la première corde. Elle fait un son. Il sourit. Pierre essaie de tenir le manche de la guitare. Ses doigts ne sont pas forts. Pierre appuie sur une corde. C\'est difficile. Il joue une note. Le son est bon. Pierre est heureux. Il veut apprendre plus. Pierre pratique pendant dix minutes. Ses doigts font un peu mal. Mais Pierre se sent excité. Demain il pratiquera encore.',
+    name: 'Éléa',
+    title: 'Éléa Va au Zoo',
+    description: 'Éléa visite le zoo avec sa famille',
+    story: 'Aujourd\'hui c\'est samedi et Éléa est excitée parce que sa famille va au zoo. Ils conduisent au zoo de la ville le matin. À l\'entrée, le père d\'Éléa achète des billets pour tout le monde. Les premiers animaux qu\'ils voient sont les grandes girafes qui mangent des feuilles des arbres. Éléa les observe attentivement et apprend que les girafes ont des cous très longs. Ensuite, ils visitent la maison des singes où des singes espiègles se balancent de branche en branche. Éléa rit quand un petit singe lui fait des grimaces amusantes. Puis ils vont voir les lions qui se reposent à l\'ombre. La mère d\'Éléa explique que les lions sont les rois de la jungle. À l\'exposition des pingouins, Éléa aime regarder les oiseaux noirs et blancs nager gracieusement dans l\'eau froide. Avant de partir, ils visitent la boutique de souvenirs où Éléa choisit un petit éléphant en peluche pour se souvenir de leur merveilleuse journée.',
     language: 'fr'
   },
   'de': {
-    name: 'Hans',
-    title: 'Hans Lernt Gitarre',
-    description: 'Hans lernt zum ersten Mal Gitarre zu spielen',
-    story: 'Heute nimmt Hans zum ersten Mal eine Gitarre in die Hand. Die Gitarre fühlt sich schwer in seinen Händen an. Hans setzt sich auf einen Stuhl und legt die Gitarre auf seinen Schoß. Er schaut auf die Saiten. Es gibt sechs Saiten. Hans berührt die erste Saite. Sie macht einen Ton. Er lächelt. Hans versucht, den Gitarrenhals zu halten. Seine Finger sind nicht stark. Hans drückt eine Saite nach unten. Es ist schwer. Er spielt eine Note. Der Ton ist gut. Hans ist glücklich. Er will mehr lernen. Hans übt zehn Minuten. Seine Finger tun ein wenig weh. Aber Hans fühlt sich aufgeregt. Morgen wird er wieder üben.',
+    name: 'Lisa',
+    title: 'Lisa Geht in den Zoo',
+    description: 'Lisa besucht den Zoo mit ihrer Familie',
+    story: 'Heute ist Samstag und Lisa ist aufgeregt, weil ihre Familie in den Zoo geht. Sie fahren am Morgen zum Stadtzoo. Am Eingang kauft Lisas Vater Tickets für alle. Die ersten Tiere, die sie sehen, sind die hohen Giraffen, die Blätter von Bäumen fressen. Lisa beobachtet sie sorgfältig und lernt, dass Giraffen sehr lange Hälse haben. Als nächstes besuchen sie das Affenhaus, wo verspielte Affen von Ast zu Ast schwingen. Lisa lacht, als ein kleiner Affe ihr lustige Gesichter macht. Dann gehen sie zu den Löwen, die im Schatten ruhen. Lisas Mutter erklärt, dass Löwen die Könige des Dschungels sind. Bei der Pinguin-Ausstellung genießt Lisa es, die schwarz-weißen Vögel zu beobachten, die anmutig im kalten Wasser schwimmen. Bevor sie gehen, besuchen sie den Souvenirladen, wo Lisa einen kleinen Stoffelefanten auswählt, um sich an ihren wunderbaren Tag zu erinnern.',
     language: 'de'
   },
   'ja': {
-    name: 'たかし',
-    title: 'たかしがギターを習う',
-    description: 'たかしが初めてギターを弾くことを学ぶ',
-    story: '今日、たかしは初めてギターを手に取ります。ギターは手の中で重く感じます。たかしは椅子に座り、ギターを膝の上に置きます。彼は弦を見ます。六本の弦があります。たかしは最初の弦に触れます。音が出ます。彼は笑顔になります。たかしはギターのネックを持とうとします。彼の指は強くありません。たかしは弦を押さえます。難しいです。彼は一つの音を弾きます。音は良いです。たかしは嬉しいです。もっと学びたいと思います。たかしは十分間練習します。指が少し痛いです。でもたかしは興奮しています。明日また練習します。',
+    name: 'さくら',
+    title: 'さくらが動物園に行く',
+    description: 'さくらが家族と動物園を訪れる',
+    story: '今日は土曜日で、さくらは家族と動物園に行くのでとても楽しみです。朝、市内の動物園まで車で行きます。入り口で、さくらのお父さんがみんなの分のチケットを買います。最初に見た動物は、木の葉を食べている背の高いキリンでした。さくらは注意深くキリンを観察し、キリンはとても長い首を持っていることを学びます。次に、遊び好きなサルが枝から枝へと飛び移るサル舎を訪れます。小さなサルがさくらに面白い顔をすると、さくらは笑います。それから、日陰で休んでいるライオンを見に行きます。さくらのお母さんは、ライオンはジャングルの王様だと説明します。ペンギンの展示では、さくらは冷たい水の中を優雅に泳ぐ白と黒の鳥たちを見るのを楽しみます。帰る前に、お土産屋さんを訪れ、さくらは素晴らしい一日を思い出すために小さなぬいぐるみの象を選びます。',
     language: 'ja'
   },
   'it': {
-    name: 'Marco',
-    title: 'Marco Impara la Chitarra',
-    description: 'Marco impara a suonare la chitarra per la prima volta',
-    story: 'Oggi, Marco prende una chitarra per la prima volta. La chitarra si sente pesante nelle sue mani. Marco si siede su una sedia e mette la chitarra sulle sue ginocchia. Guarda le corde. Ci sono sei corde. Marco tocca la prima corda. Fa un suono. Sorride. Marco prova a tenere il manico della chitarra. Le sue dita non sono forti. Marco preme una corda giù. È difficile. Suona una nota. Il suono è buono. Marco è felice. Vuole imparare di più. Marco pratica per dieci minuti. Le sue dita fanno un po\' male. Ma Marco si sente eccitato. Domani praticherà di nuovo.',
+    name: 'Giulia',
+    title: 'Giulia Va allo Zoo',
+    description: 'Giulia visita lo zoo con la sua famiglia',
+    story: 'Oggi è sabato e Giulia è emozionata perché la sua famiglia sta andando allo zoo. Guidano fino allo zoo della città al mattino. All\'ingresso, il papà di Giulia compra i biglietti per tutti. I primi animali che vedono sono le alte giraffe che mangiano foglie dagli alberi. Giulia le osserva attentamente e impara che le giraffe hanno colli molto lunghi. Poi visitano la casa delle scimmie dove scimmie giocose si dondolano da ramo a ramo. Giulia ride quando una piccola scimmia le fa smorfie divertenti. Quindi vanno a vedere i leoni che riposano all\'ombra. La mamma di Giulia spiega che i leoni sono i re della giungla. Alla mostra dei pinguini, Giulia si diverte a guardare gli uccelli bianchi e neri nuotare elegantemente nell\'acqua fredda. Prima di andarsene, visitano il negozio di souvenir dove Giulia sceglie un piccolo elefante di peluche per ricordare la loro giornata meravigliosa.',
     language: 'it'
   },
   'ko': {
-    name: '민수',
-    title: '민수가 기타를 배우다',
-    description: '민수가 처음으로 기타 치는 법을 배운다',
-    story: '오늘, 민수는 처음으로 기타를 잡습니다. 기타가 손에서 무겁게 느껴집니다. 민수는 의자에 앉아서 기타를 무릎 위에 놓습니다. 그는 줄을 봅니다. 여섯 개의 줄이 있습니다. 민수는 첫 번째 줄을 만집니다. 소리가 납니다. 그는 웃습니다. 민수는 기타 넥을 잡으려고 합니다. 그의 손가락이 강하지 않습니다. 민수는 줄을 누릅니다. 어렵습니다. 그는 한 음을 연주합니다. 소리가 좋습니다. 민수는 행복합니다. 더 배우고 싶습니다. 민수는 십분간 연습합니다. 손가락이 조금 아픕니다. 하지만 민수는 흥분됩니다. 내일 다시 연습할 것입니다.',
+    name: '지연',
+    title: '지연이가 동물원에 가다',
+    description: '지연이가 가족과 함께 동물원을 방문한다',
+    story: '오늘은 토요일이고 지연이는 가족과 함께 동물원에 가게 되어 매우 신이 납니다. 아침에 시내 동물원까지 차를 타고 갑니다. 입구에서 지연이의 아버지가 모든 사람의 표를 삽니다. 그들이 처음 본 동물은 나무에서 잎을 먹고 있는 키 큰 기린들이었습니다. 지연이는 기린들을 주의 깊게 관찰하며 기린이 매우 긴 목을 가지고 있다는 것을 배웁니다. 다음으로, 장난기 많은 원숭이들이 가지에서 가지로 뛰어다니는 원숭이 우리를 방문합니다. 작은 원숭이가 지연이에게 재미있는 표정을 지을 때 지연이는 웃습니다. 그런 다음 그늘에서 쉬고 있는 사자들을 보러 갑니다. 지연이의 어머니는 사자가 정글의 왕이라고 설명합니다. 펭귄 전시관에서 지연이는 차가운 물에서 우아하게 헤엄치는 흰색과 검은색 새들을 보는 것을 즐깁니다. 떠나기 전에 기념품 가게를 방문하여 지연이는 멋진 하루를 기억하기 위해 작은 코끼리 인형을 선택합니다.',
     language: 'ko'
   },
   'zh-CN': {
-    name: '小明',
-    title: '小明学吉他',
-    description: '小明第一次学习弹吉他',
-    story: '今天，小明第一次拿起吉他。吉他在他手中感觉很重。小明坐在椅子上，把吉他放在膝盖上。他看着琴弦。有六根琴弦。小明碰触第一根琴弦。它发出声音。他笑了。小明试着握住吉他琴颈。他的手指不够强壮。小明按下一根琴弦。很难。他弹奏一个音符。声音很好。小明很高兴。他想学更多。小明练习了十分钟。他的手指有点疼。但小明感到兴奋。明天他会再次练习。',
+    name: '小芳',
+    title: '小芳去动物园',
+    description: '小芳和家人一起参观动物园',
+    story: '今天是星期六，小芳很兴奋，因为她的家人要去动物园。他们早上开车到市动物园。在入口处，小芳的爸爸给每个人买票。他们看到的第一批动物是正在吃树叶的高大长颈鹿。小芳仔细观察它们，了解到长颈鹿有非常长的脖子。接下来，他们参观猴子馆，那里顽皮的猴子在树枝间荡来荡去。当一只小猴子对小芳做鬼脸时，小芳笑了。然后他们去看在阴凉处休息的狮子。小芳的妈妈解释说狮子是丛林之王。在企鹅展览区，小芳喜欢看黑白相间的鸟儿在冷水中优雅地游泳。离开前，他们参观了礼品店，小芳选择了一只小象毛绒玩具来纪念他们美好的一天。',
     language: 'zh-CN'
   },
   'ru': {
-    name: 'Дмитрий',
-    title: 'Дмитрий Учится Играть на Гитаре',
-    description: 'Дмитрий учится играть на гитаре в первый раз',
-    story: 'Сегодня Дмитрий берёт гитару в руки в первый раз. Гитара кажется тяжёлой в его руках. Дмитрий садится на стул и кладёт гитару на колени. Он смотрит на струны. Есть шесть струн. Дмитрий касается первой струны. Она издаёт звук. Он улыбается. Дмитрий пытается держать гриф гитары. Его пальцы не сильные. Дмитрий нажимает струну вниз. Это трудно. Он играет одну ноту. Звук хороший. Дмитрий счастлив. Он хочет учиться больше. Дмитрий практикуется десять минут. Его пальцы немного болят. Но Дмитрий чувствует волнение. Завтра он будет практиковаться снова.',
+    name: 'Анна',
+    title: 'Анна Идёт в Зоопарк',
+    description: 'Анна посещает зоопарк со своей семьёй',
+    story: 'Сегодня суббота, и Анна в восторге, потому что её семья идёт в зоопарк. Утром они едут в городской зоопарк. У входа папа Анны покупает билеты для всех. Первые животные, которых они видят, это высокие жирафы, поедающие листья с деревьев. Анна внимательно наблюдает за ними и узнаёт, что у жирафов очень длинные шеи. Затем они посещают обезьянник, где игривые обезьяны качаются с ветки на ветку. Анна смеётся, когда маленькая обезьянка корчит ей смешные рожицы. Потом они идут смотреть на львов, отдыхающих в тени. Мама Анны объясняет, что львы - короли джунглей. У павильона с пингвинами Анна наслаждается наблюдением за чёрно-белыми птицами, грациозно плавающими в холодной воде. Перед уходом они посещают магазин сувениров, где Анна выбирает маленького плюшевого слоника, чтобы помнить их замечательный день.',
     language: 'ru'
   },
   'hi': {
-    name: 'राहुल',
-    title: 'राहुल गिटार सीखता है',
-    description: 'राहुल पहली बार गिटार बजाना सीखता है',
-    story: 'आज, राहुल पहली बार गिटार उठाता है। गिटार उसके हाथों में भारी लगता है। राहुल एक कुर्सी पर बैठता है और गिटार को अपनी गोद में रखता है। वह तारों को देखता है। छह तार हैं। राहुल पहले तार को छूता है। यह आवाज करता है। वह मुस्कराता है। राहुल गिटार की गर्दन पकड़ने की कोशिश करता है। उसकी उंगलियां मजबूत नहीं हैं। राहुल एक तार को नीचे दबाता है। यह कठिन है। वह एक नोट बजाता है। आवाज अच्छी है। राहुल खुश है। वह और सीखना चाहता है। राहुल दस मिनट अभ्यास करता है। उसकी उंगलियों में थोड़ा दर्द होता है। लेकिन राहुल उत्साहित महसूस करता है। कल वह फिर अभ्यास करेगा।',
+    name: 'प्रिया',
+    title: 'प्रिया चिड़ियाघर जाती है',
+    description: 'प्रिया अपने परिवार के साथ चिड़ियाघर जाती है',
+    story: 'आज शनिवार है और प्रिया बहुत उत्साहित है क्योंकि उसका परिवार चिड़ियाघर जा रहा है। वे सुबह शहर के चिड़ियाघर जाते हैं। प्रवेश द्वार पर, प्रिया के पिता सभी के लिए टिकट खरीदते हैं। पहले जानवर जो वे देखते हैं वे हैं लंबे जिराफ जो पेड़ों से पत्ते खा रहे हैं। प्रिया उन्हें ध्यान से देखती है और सीखती है कि जिराफों की गर्दन बहुत लंबी होती है। फिर वे बंदर घर जाते हैं जहाँ चंचल बंदर डाली से डाली पर झूलते हैं। प्रिया हंसती है जब एक छोटा बंदर उसे मज़ेदार चेहरे बनाता है। फिर वे छाया में आराम कर रहे शेरों को देखने जाते हैं। प्रिया की माँ बताती है कि शेर जंगल के राजा हैं। पेंगुइं प्रदर्शनी में, प्रिया काले और सफेद पक्षियों को ठंडे पानी में सुंदरता से तैरते देखकर आनंद लेती है। जाने से पहले, वे उपहार की दुकान जाते हैं जहाँ प्रिया अपने अद्भुत दिन को याद रखने के लिए एक छोटा सा हाथी का खिलौना चुनती है।',
     language: 'hi'
   },
   'pt': {
-    name: 'João',
-    title: 'João Aprende Guitarra',
-    description: 'João aprende a tocar guitarra pela primeira vez',
-    story: 'Hoje, João pega numa guitarra pela primeira vez. A guitarra parece pesada nas suas mãos. João senta-se numa cadeira e põe a guitarra no seu colo. Olha para as cordas. Há seis cordas. João toca na primeira corda. Faz um som. Ele sorri. João tenta segurar o braço da guitarra. Os seus dedos não são fortes. João pressiona uma corda para baixo. É difícil. Toca uma nota. O som é bom. João está feliz. Quer aprender mais. João pratica durante dez minutos. Os seus dedos doem um pouco. Mas João sente-se entusiasmado. Amanhã praticará outra vez.',
+    name: 'Sofia',
+    title: 'Sofia Vai ao Zoológico',
+    description: 'Sofia visita o zoológico com a sua família',
+    story: 'Hoje é sábado e Sofia está entusiasmada porque a sua família vai ao zoológico. De manhã, conduzem até ao zoológico da cidade. Na entrada, o pai da Sofia compra bilhetes para todos. Os primeiros animais que veem são as girafas altas a comer folhas das árvores. Sofia observa-as cuidadosamente e aprende que as girafas têm pescoços muito compridos. A seguir, visitam a casa dos macacos onde macacos brincalhões se balançam de ramo em ramo. Sofia ri quando um macaco pequeno lhe faz caretas engraçadas. Depois vão ver os leões a descansar à sombra. A mãe da Sofia explica que os leões são os reis da selva. Na exposição dos pinguins, Sofia gosta de ver as aves pretas e brancas a nadar graciosamente na água fria. Antes de ir embora, visitam a loja de lembranças onde Sofia escolhe um pequeno elefante de peluche para se lembrar do seu dia maravilhoso.',
     language: 'pt'
   },
   'nl': {
-    name: 'Jan',
-    title: 'Jan Leert Gitaar',
-    description: 'Jan leert voor het eerst gitaar spelen',
-    story: 'Vandaag pakt Jan voor het eerst een gitaar op. De gitaar voelt zwaar in zijn handen. Jan gaat op een stoel zitten en legt de gitaar op zijn schoot. Hij kijkt naar de snaren. Er zijn zes snaren. Jan raakt de eerste snaar aan. Het maakt een geluid. Hij glimlacht. Jan probeert de gitaarhals vast te houden. Zijn vingers zijn niet sterk. Jan drukt een snaar naar beneden. Het is moeilijk. Hij speelt een noot. Het geluid is goed. Jan is blij. Hij wil meer leren. Jan oefent tien minuten. Zijn vingers doen een beetje pijn. Maar Jan voelt zich opgewonden. Morgen zal hij weer oefenen.',
+    name: 'Emma',
+    title: 'Emma Gaat naar de Dierentuin',
+    description: 'Emma bezoekt de dierentuin met haar familie',
+    story: 'Vandaag is het zaterdag en Emma is opgewonden omdat haar familie naar de dierentuin gaat. \'s Ochtends rijden ze naar de stadsdierentuin. Bij de ingang koopt Emma\'s vader kaartjes voor iedereen. De eerste dieren die ze zien zijn de lange giraffen die bladeren van bomen eten. Emma kijkt zorgvuldig naar hen en leert dat giraffen zeer lange nekken hebben. Vervolgens bezoeken ze het apenhuis waar speelse apen van tak naar tak zwaaien. Emma lacht wanneer een kleine aap grappige gezichten naar haar maakt. Dan gaan ze naar de leeuwen die in de schaduw rusten. Emma\'s moeder legt uit dat leeuwen de koningen van de jungle zijn. Bij de pinguïntentoonstelling geniet Emma ervan om de zwart-witte vogels sierlijk in het koude water te zien zwemmen. Voordat ze weggaan, bezoeken ze de cadeauwinkel waar Emma een kleine pluchen olifant kiest om hun prachtige dag te herinneren.',
     language: 'nl'
   },
   'vi': {
-    name: 'Nam',
-    title: 'Nam Học Đàn Guitar',
-    description: 'Nam học chơi đàn guitar lần đầu tiên',
-    story: 'Hôm nay, Nam cầm đàn guitar lần đầu tiên. Đàn guitar cảm thấy nặng trong tay anh. Nam ngồi trên ghế và đặt đàn guitar lên đùi. Anh nhìn các dây đàn. Có sáu dây đàn. Nam chạm vào dây đầu tiên. Nó tạo ra âm thanh. Anh cười. Nam cố gắng cầm cần đàn guitar. Ngón tay anh không mạnh. Nam ấn một dây đàn xuống. Thật khó. Anh chơi một nốt nhạc. Âm thanh hay. Nam vui. Anh muốn học thêm. Nam luyện tập trong mười phút. Ngón tay anh hơi đau. Nhưng Nam cảm thấy phấn khích. Ngày mai anh sẽ luyện tập lại.',
+    name: 'Linh',
+    title: 'Linh Đi Thăm Sở Thú',
+    description: 'Linh thăm sở thú cùng với gia đình',
+    story: 'Hôm nay là thứ bảy và Linh rất hào hứng vì gia đình cô đi thăm sở thú. Buổi sáng, họ lái xe đến sở thú thành phố. Tại lối vào, bố của Linh mua vé cho mọi người. Những con vật đầu tiên họ thấy là những con hươu cao cổ đang ăn lá từ cây. Linh quan sát chúng cẩn thận và học được rằng hươu cao cổ có cổ rất dài. Tiếp theo, họ thăm nhà khỉ nơi những con khỉ tinh nghịch đu từ cành này sang cành khác. Linh cười khi một con khỉ nhỏ làm những biểu cảm hài hước với cô. Sau đó họ đi xem những con sư tử đang nghỉ ngơi trong bóng mát. Mẹ của Linh giải thích rằng sư tử là vua của rừng rậm. Tại khu triển lãm chim cánh cụt, Linh thích xem những chú chim đen trắng bơi lội một cách duyên dáng trong nước lạnh. Trước khi về, họ ghé thăm cửa hàng quà tặng nơi Linh chọn một con voi nhồi bông nhỏ để nhớ về ngày tuyệt vời của họ.',
     language: 'vi'
   },
   'tr': {
-    name: 'Mehmet',
-    title: 'Mehmet Gitar Öğreniyor',
-    description: 'Mehmet ilk kez gitar çalmayı öğreniyor',
-    story: 'Bugün, Mehmet ilk kez bir gitar alıyor eline. Gitar ellerinde ağır hissediliyor. Mehmet bir sandalyeye oturuyor ve gitarı kucağına koyuyor. Tellere bakıyor. Altı tel var. Mehmet ilk tele dokunuyor. Ses çıkarıyor. Gülümsüyor. Mehmet gitar sapını tutmaya çalışıyor. Parmakları güçlü değil. Mehmet bir teli aşağı bastırıyor. Zor. Bir nota çalıyor. Ses güzel. Mehmet mutlu. Daha çok öğrenmek istiyor. Mehmet on dakika çalışıyor. Parmakları biraz acıyor. Ama Mehmet heyecanlı hissediyor. Yarın tekrar çalışacak.',
+    name: 'Zeynep',
+    title: 'Zeynep Hayvanat Bahçesine Gidiyor',
+    description: 'Zeynep ailesiyle birlikte hayvanat bahçesini ziyaret ediyor',
+    story: 'Bugün cumartesi ve Zeynep çok heyecanlı çünkü ailesi hayvanat bahçesine gidiyor. Sabah şehir hayvanat bahçesine araba ile gidiyorlar. Girişte, Zeynep\'in babası herkes için bilet alıyor. Gördükleri ilk hayvanlar ağaçlardan yaprak yiyen uzun zürafalar. Zeynep onları dikkatle izliyor ve zürafaların çok uzun boyunları olduğunu öğreniyor. Sonra, oyuncu maymunların daldan dala sallandığı maymun evini ziyaret ediyorlar. Küçük bir maymun ona komik suratlar yaptığında Zeynep gülüyor. Sonra gölgede dinlenen aslanları görmeye gidiyorlar. Zeynep\'in annesi aslanların ormanın kralları olduğunu açıklıyor. Penguen sergisinde Zeynep, siyah beyaz kuşların soğuk suda zarif bir şekilde yüzdüklerini izlemekten hoşlanıyor. Ayrılmadan önce, hediyelik eşya dükkanını ziyaret ediyorlar ve Zeynep harika günlerini hatırlamak için küçük bir peluş fil seçiyor.',
     language: 'tr'
   },
   'id': {
-    name: 'Andi',
-    title: 'Andi Belajar Gitar',
-    description: 'Andi belajar bermain gitar untuk pertama kali',
-    story: 'Hari ini, Andi mengambil gitar untuk pertama kali. Gitar terasa berat di tangannya. Andi duduk di kursi dan meletakkan gitar di pangkuannya. Dia melihat senar-senar. Ada enam senar. Andi menyentuh senar pertama. Mengeluarkan suara. Dia tersenyum. Andi mencoba memegang leher gitar. Jari-jarinya tidak kuat. Andi menekan senar ke bawah. Sulit. Dia memainkan satu nada. Suaranya bagus. Andi senang. Dia ingin belajar lebih banyak. Andi berlatih selama sepuluh menit. Jari-jarinya sedikit sakit. Tapi Andi merasa bersemangat. Besok dia akan berlatih lagi.',
+    name: 'Sari',
+    title: 'Sari Pergi ke Kebun Binatang',
+    description: 'Sari mengunjungi kebun binatang bersama keluarganya',
+    story: 'Hari ini hari Sabtu dan Sari sangat bersemangat karena keluarganya akan pergi ke kebun binatang. Pagi hari mereka mengemudi ke kebun binatang kota. Di pintu masuk, ayah Sari membeli tiket untuk semua orang. Hewan pertama yang mereka lihat adalah jerapah tinggi yang memakan daun dari pohon. Sari mengamati mereka dengan hati-hati dan belajar bahwa jerapah memiliki leher yang sangat panjang. Selanjutnya, mereka mengunjungi rumah monyet di mana monyet-monyet yang suka bermain berayun dari dahan ke dahan. Sari tertawa ketika monyet kecil membuat ekspresi lucu padanya. Kemudian mereka pergi melihat singa-singa yang beristirahat di tempat teduh. Ibu Sari menjelaskan bahwa singa adalah raja hutan. Di pameran penguin, Sari menikmati melihat burung-burung hitam putih berenang dengan anggun di air dingin. Sebelum pulang, mereka mengunjungi toko suvenir di mana Sari memilih gajah boneka kecil untuk mengingat hari indah mereka.',
     language: 'id'
   },
   'pl': {
-    name: 'Tomasz',
-    title: 'Tomasz Uczy Się Gitary',
-    description: 'Tomasz uczy się grać na gitarze po raz pierwszy',
-    story: 'Dzisiaj Tomasz po raz pierwszy bierze gitarę do ręki. Gitara wydaje się ciężka w jego rękach. Tomasz siada na krześle i kładzie gitarę na kolanach. Patrzy na struny. Jest sześć strun. Tomasz dotyka pierwszej struny. Wydaje dźwięk. Uśmiecha się. Tomasz próbuje trzymać gryf gitary. Jego palce nie są silne. Tomasz naciska strunę w dół. To trudne. Gra jedną nutę. Dźwięk jest dobry. Tomasz jest szczęśliwy. Chce nauczyć się więcej. Tomasz ćwiczy przez dziesięć minut. Jego palce bolą trochę. Ale Tomasz czuje się podekscytowany. Jutro będzie ćwiczył znowu.',
+    name: 'Kasia',
+    title: 'Kasia Idzie do Zoo',
+    description: 'Kasia odwiedza zoo ze swoją rodziną',
+    story: 'Dzisiaj jest sobota i Kasia jest podekscytowana, bo jej rodzina idzie do zoo. Rano jadą do miejskiego zoo. Przy wejściu tata Kasi kupuje bilety dla wszystkich. Pierwsze zwierzęta, które widzą, to wysokie żyrafy jedzące liście z drzew. Kasia obserwuje je uważnie i dowiaduje się, że żyrafy mają bardzo długie szyje. Następnie odwiedzają dom małp, gdzie figlarnie małpy huśtają się z gałęzi na gałąź. Kasia śmieje się, gdy mała małpka robi do niej śmieszne miny. Potem idą zobaczyć lwy odpoczywające w cieniu. Mama Kasi wyjaśnia, że lwy to królowie dżungli. Przy wystawie pingwinów Kasia cieszy się oglądaniem czarno-białych ptaków pływających z gracją w zimnej wodzie. Przed wyjściem odwiedzają sklep z pamiątkami, gdzie Kasia wybiera małego pluszowego słonia, żeby pamiętać o ich wspaniałym dniu.',
     language: 'pl'
   },
   'ar': {
-    name: 'أحمد',
-    title: 'أحمد يتعلم الجيتار',
-    description: 'أحمد يتعلم العزف على الجيتار لأول مرة',
-    story: 'اليوم، يحمل أحمد جيتار لأول مرة. الجيتار يبدو ثقيلاً في يديه. أحمد يجلس على كرسي ويضع الجيتار على حجره. ينظر إلى الأوتار. هناك ستة أوتار. أحمد يلمس الوتر الأول. يصدر صوتاً. يبتسم. أحمد يحاول إمساك رقبة الجيتار. أصابعه ليست قوية. أحمد يضغط على وتر لأسفل. إنه صعب. يعزف نغمة واحدة. الصوت جيد. أحمد سعيد. يريد أن يتعلم المزيد. أحمد يتمرن لعشر دقائق. أصابعه تؤلم قليلاً. لكن أحمد يشعر بالإثارة. غداً سيتمرن مرة أخرى.',
+    name: 'فاطمة',
+    title: 'فاطمة تذهب إلى حديقة الحيوان',
+    description: 'فاطمة تزور حديقة الحيوان مع عائلتها',
+    story: 'اليوم يوم السبت وفاطمة متحمسة لأن عائلتها ذاهبة إلى حديقة الحيوان. في الصباح يقودون إلى حديقة حيوان المدينة. عند المدخل، يشتري والد فاطمة تذاكر للجميع. أول الحيوانات التي يرونها هي الزرافات الطويلة التي تأكل الأوراق من الأشجار. تراقبها فاطمة بعناية وتتعلم أن للزرافات أعناق طويلة جداً. بعد ذلك، يزورون بيت القرود حيث القرود المرحة تتأرجح من غصن إلى غصن. تضحك فاطمة عندما يقوم قرد صغير بعمل وجوه مضحكة لها. ثم يذهبون لرؤية الأسود التي تستريح في الظل. تشرح والدة فاطمة أن الأسود ملوك الغابة. في معرض البطاريق، تستمتع فاطمة بمشاهدة الطيور السوداء والبيضاء تسبح برشاقة في الماء البارد. قبل المغادرة، يزورون متجر الهدايا حيث تختار فاطمة فيلاً صغيراً محشواً لتتذكر يومهم الرائع.',
     language: 'ar'
   },
   'th': {
-    name: 'สมชาย',
-    title: 'สมชายเรียนกีตาร์',
-    description: 'สมชายเรียนเล่นกีตาร์เป็นครั้งแรก',
-    story: 'วันนี้ สมชายหยิบกีตาร์เป็นครั้งแรก กีตาร์รู้สึกหนักในมือของเขา สมชายนั่งบนเก้าอี้และวางกีตาร์บนตัก เขามองไปที่สาย มีหกสาย สมชายแตะสายแรก มันทำเสียง เขายิ้ม สมชายพยายามจับคอกีตาร์ นิ้วของเขาไม่แข็งแรง สมชายกดสายลง มันยาก เขาเล่นโน้ตหนึ่ง เสียงดี สมชายมีความสุข เขาอยากเรียนรู้มากขึ้น สมชายฝึกสิบนาที นิ้วของเขาเจ็บเล็กน้อย แต่สมชายรู้สึกตื่นเต้น พรุ่งนี้เขาจะฝึกอีก',
+    name: 'นิชา',
+    title: 'นิชาไปสวนสัตว์',
+    description: 'นิชาไปเที่ยวสวนสัตว์กับครอบครัว',
+    story: 'วันนี้เป็นวันเสาร์และนิชารู้สึกตื่นเต้นมากเพราะครอบครัวของเธอจะไปสวนสัตว์ ตอนเช้าพวกเขาขับรถไปที่สวนสัตว์ในเมือง ที่ทางเข้า พ่อของนิชาซื้อตั๋วสำหรับทุกคน สัตว์ตัวแรกที่พวกเขาเห็นคือยีราฟตัวสูงที่กำลังกินใบไม้จากต้นไม้ นิชาสังเกตพวกมันอย่างระมัดระวังและเรียนรู้ว่ายีราฟมีคอที่ยาวมาก ต่อมาพวกเขาไปเยี่ยมชมบ้านลิงที่มีลิงซุกซนแกว่งจากกิ่งหนึ่งไปยังอีกกิ่งหนึ่ง นิชาหัวเราะเมื่อลิงตัวเล็กทำหน้าตลกให้เธอดู จากนั้นพวกเขาไปดูสิงโตที่กำลังพักผ่อนในที่ร่ม แม่ของนิชาอธิบายว่าสิงโตเป็นราชาแห่งป่า ที่นิทรรศการเพนกวิน นิชาสนุกกับการดูนกสีดำและขาวว่ายน้ำอย่างสง่างามในน้ำเย็น ก่อนที่จะกลับบ้าน พวกเขาแวะไปที่ร้านของที่ระลึกที่นิชาเลือกช้างตุ๊กตาเล็กๆ เพื่อเป็นที่ระลึกถึงวันที่ยอดเยี่ยมของพวกเขา',
     language: 'th'
   },
   'sw': {
-    name: 'Juma',
-    title: 'Juma Anajifunza Gitaa',
-    description: 'Juma anajifunza kucheza gitaa kwa mara ya kwanza',
-    story: 'Leo, Juma anachukua gitaa kwa mara ya kwanza. Gitaa linahisi zito mikononi mwake. Juma anakaa kwenye kiti na kuweka gitaa maguuni mwake. Anaangalia nyuzi. Kuna nyuzi sita. Juma anagusa uzi wa kwanza. Unatoa sauti. Anatabasamu. Juma anajaribu kushika shingo ya gitaa. Vidole vyake si vyenye nguvu. Juma anabonyeza uzi chini. Ni ngumu. Anacheza nota moja. Sauti ni nzuri. Juma ni mwenye furaha. Anataka kujifunza zaidi. Juma anafanya mazoezi kwa dakika kumi. Vidole vyake vinauma kidogo. Lakini Juma anahisi msisimko. Kesho atafanya mazoezi tena.',
+    name: 'Amina',
+    title: 'Amina Anaenda Bustani ya Wanyamapori',
+    description: 'Amina anatembelea bustani ya wanyamapori na familia yake',
+    story: 'Leo ni Jumamosi na Amina ana furaha sana kwa sababu familia yake inaenda bustani ya wanyamapori. Asubuhi wanaendesha gari kwenda bustani ya wanyamapori ya jiji. Mlangoni, baba ya Amina ananunua tiketi kwa kila mtu. Wanyamapori wa kwanza wanaowaona ni twiga warefu wanaokula majani kutoka mitini. Amina anawaangalia kwa makini na anajifunza kuwa twiga wana shingo ndefu sana. Kisha wanatembelea nyumba ya nyani ambapo nyani wachezaji wanapepea kutoka tawi hadi tawi. Amina anacheka nyani mdogo anapomfanyia sura za kuchekesha. Kisha wanaenda kuona simba wanaostarehe kivulini. Mama ya Amina anaeleza kuwa simba ni wafalme wa msituni. Katika maonyesho ya penguin, Amina anafurahia kuona ndege weusi na weupe wakiogelea kwa utulivu katika maji baridi. Kabla ya kuondoka, wanatembelea duka la kumbukumbu ambapo Amina anachagua tembo mdogo wa kuchezea kukumbuka siku yao nzuri.',
     language: 'sw'
   },
   'bn': {
-    name: 'রহিম',
-    title: 'রহিম গিটার শেখে',
-    description: 'রহিম প্রথমবার গিটার বাজানো শেখে',
-    story: 'আজ, রহিম প্রথমবার একটি গিটার হাতে নেয়। গিটারটি তার হাতে ভারী মনে হয়। রহিম একটি চেয়ারে বসে এবং গিটারটি তার কোলে রাখে। সে তারগুলি দেখে। ছয়টি তার রয়েছে। রহিম প্রথম তারটি স্পর্শ করে। এটি একটি শব্দ করে। সে হাসে। রহিম গিটারের গলা ধরার চেষ্টা করে। তার আঙ্গুলগুলি শক্তিশালী নয়। রহিম একটি তার নিচে চাপে। এটি কঠিন। সে একটি নোট বাজায়। শব্দটি ভাল। রহিম খুশি। সে আরও শিখতে চায়। রহিম দশ মিনিট অনুশীলন করে। তার আঙ্গুলগুলি একটু ব্যথা করে। কিন্তু রহিম উত্তেজিত বোধ করে। কাল সে আবার অনুশীলন করবে।',
+    name: 'সায়রা',
+    title: 'সায়রা চিড়িয়াখানায় যায়',
+    description: 'সায়রা তার পরিবারের সাথে চিড়িয়াখানা পরিদর্শন করে',
+    story: 'আজ শনিবার এবং সায়রা খুব উত্তেজিত কারণ তার পরিবার চিড়িয়াখানায় যাচ্ছে। সকালে তারা শহরের চিড়িয়াখানায় গাড়ি চালিয়ে যায়। প্রবেশদ্বারে, সায়রার বাবা সবার জন্য টিকিট কেনেন। তারা প্রথম যে প্রাণীগুলি দেখে তা হল লম্বা জিরাফ যারা গাছ থেকে পাতা খাচ্ছে। সায়রা তাদের সাবধানে পর্যবেক্ষণ করে এবং শেখে যে জিরাফদের খুব দীর্ঘ গলা আছে। এরপর তারা বানরের ঘর পরিদর্শন করে যেখানে খেলুড়ে বানরেরা ডাল থেকে ডালে দোল খায়। সায়রা হাসে যখন একটি ছোট বানর তার জন্য মজার মুখ করে। তারপর তারা ছায়ায় বিশ্রাম নিচ্ছে সিংহদের দেখতে যায়। সায়রার মা ব্যাখ্যা করেন যে সিংহরা জঙ্গলের রাজা। পেঙ্গুইন প্রদর্শনীতে, সায়রা কালো এবং সাদা পাখিদের ঠান্ডা পানিতে সুন্দরভাবে সাঁতার কাটতে দেখে আনন্দ পায়। চলে যাওয়ার আগে, তারা উপহারের দোকান পরিদর্শন করে যেখানে সায়রা তাদের চমৎকার দিনটি মনে রাখার জন্য একটি ছোট স্টাফড হাতি বেছে নেয়।',
     language: 'bn'
   },
   'gu': {
-    name: 'રાજ',
-    title: 'રાજ ગિટાર શીખે છે',
-    description: 'રાજ પ્રથમ વખત ગિટાર વગાડવાનું શીખે છે',
-    story: 'આજે, રાજ પ્રથમ વખત ગિટાર હાથમાં લે છે. ગિટાર તેના હાથમાં ભારે લાગે છે. રાજ ખુરશી પર બેસે છે અને ગિટારને તેના ખોળામાં મૂકે છે. તે તારોને જુએ છે. છ તારો છે. રાજ પહેલા તારને સ્પર્શ કરે છે. તે અવાજ કરે છે. તે સ્મિત કરે છે. રાજ ગિટારની ગરદન પકડવાનો પ્રયાસ કરે છે. તેની આંગળીઓ મજબૂત નથી. રાજ એક તારને નીચે દબાવે છે. તે મુશ્કેલ છે. તે એક નોટ વગાડે છે. અવાજ સારો છે. રાજ ખુશ છે. તે વધુ શીખવા માંગે છે. રાજ દસ મિનિટ પ્રેક્ટિસ કરે છે. તેની આંગળીઓ થોડી દુખે છે. પણ રાજ ઉત્સાહિત લાગે છે. કાલે તે ફરીથી પ્રેક્ટિસ કરશે.',
+    name: 'દિવ્યા',
+    title: 'દિવ્યા પ્રાણી સંગ્રહાલય જાય છે',
+    description: 'દિવ્યા તેના પરિવાર સાથે પ્રાણી સંગ્રહાલયની મુલાકાત લે છે',
+    story: 'આજે શનિવાર છે અને દિવ્યા ખૂબ જ ઉત્સાહિત છે કારણ કે તેનો પરિવાર પ્રાણી સંગ્રહાલય જઈ રહ્યો છે. સવારે તેઓ શહેરના પ્રાણી સંગ્રહાલય તરફ ગાડી હંકારે છે. પ્રવેશદ્વાર પર, દિવ્યાના પિતા બધા માટે ટિકિટ ખરીદે છે. તેઓ જે પ્રથમ પ્રાણીઓ જુએ છે તે ઊંચા જિરાફ છે જે વૃક્ષોમાંથી પાંદડા ખાઈ રહ્યા છે. દિવ્યા તેમને કાળજીપૂર્વક નિહાળે છે અને શીખે છે કે જિરાફની ગરદન ખૂબ લાંબી હોય છે. પછી તેઓ વાંદરાઘરની મુલાકાત લે છે જ્યાં રમતિયાળ વાંદરાઓ ડાળીઓથી ડાળીઓ પર ઝૂલે છે. દિવ્યા હસે છે જ્યારે એક નાનો વાંદરો તેને મજાકિયા ચહેરા બનાવે છે. પછી તેઓ છાયામાં આરામ કરતા સિંહોને જોવા જાય છે. દિવ્યાની માતા સમજાવે છે કે સિંહ જંગલના રાજા છે. પેંગ્વિન પ્રદર્શનમાં, દિવ્યાને કાળા અને સફેદ પક્ષીઓને ઠંડા પાણીમાં ગ્રેસફુલી તરતા જોવાનો આનંદ આવે છે. જતા પહેલા, તેઓ ભેટની દુકાનની મુલાકાત લે છે જ્યાં દિવ્યા તેમના અદ્ભુત દિવસને યાદ રાખવા માટે એક નાનો સ્ટફ્ડ હાથી પસંદ કરે છે.',
     language: 'gu'
   },
   'kn': {
-    name: 'ರಾಜ್',
-    title: 'ರಾಜ್ ಗಿಟಾರ್ ಕಲಿಯುತ್ತಾನೆ',
-    description: 'ರಾಜ್ ಮೊದಲ ಬಾರಿಗೆ ಗಿಟಾರ್ ವಾದನೆ ಕಲಿಯುತ್ತಾನೆ',
-    story: 'ಇಂದು, ರಾಜ್ ಮೊದಲ ಬಾರಿಗೆ ಗಿಟಾರ್ ಅನ್ನು ಕೈಗೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತಾನೆ. ಗಿಟಾರ್ ಅವನ ಕೈಯಲ್ಲಿ ಭಾರವಾಗಿ ಅನಿಸುತ್ತದೆ. ರಾಜ್ ಕುರ್ಚಿಯ ಮೇಲೆ ಕುಳಿತು ಗಿಟಾರ್ ಅನ್ನು ತನ್ನ ಮಡಿಲಲ್ಲಿ ಇಡುತ್ತಾನೆ. ಅವನು ತಂತಿಗಳನ್ನು ನೋಡುತ್ತಾನೆ. ಆರು ತಂತಿಗಳಿವೆ. ರಾಜ್ ಮೊದಲ ತಂತಿಯನ್ನು ಸ್ಪರ್ಶಿಸುತ್ತಾನೆ. ಅದು ಧ್ವನಿ ಮಾಡುತ್ತದೆ. ಅವನು ನಗುತ್ತಾನೆ. ರಾಜ್ ಗಿಟಾರ್ ಕುತ್ತಿಗೆಯನ್ನು ಹಿಡಿಯಲು ಪ್ರಯತ್ನಿಸುತ್ತಾನೆ. ಅವನ ಬೆರಳುಗಳು ಬಲವಾಗಿಲ್ಲ. ರಾಜ್ ತಂತಿಯನ್ನು ಕೆಳಗೆ ಒತ್ತುತ್ತಾನೆ. ಅದು ಕಷ್ಟ. ಅವನು ಒಂದು ನೋಟು ನುಡಿಸುತ್ತಾನೆ. ಧ್ವನಿ ಚೆನ್ನಾಗಿದೆ. ರಾಜ್ ಸಂತೋಷವಾಗಿದ್ದಾನೆ. ಅವನು ಹೆಚ್ಚು ಕಲಿಯಲು ಬಯಸುತ್ತಾನೆ. ರಾಜ್ ಹತ್ತು ನಿಮಿಷಗಳ ಕಾಲ ಅಭ್ಯಾಸ ಮಾಡುತ್ತಾನೆ. ಅವನ ಬೆರಳುಗಳು ಸ್ವಲ್ಪ ನೋವುತ್ತವೆ. ಆದರೆ ರಾಜ್ ಉತ್ಸಾಹದಿಂದ ಇದ್ದಾನೆ. ನಾಳೆ ಅವನು ಮತ್ತೆ ಅಭ್ಯಾಸ ಮಾಡುತ್ತಾನೆ.',
+    name: 'ಅನ್ವಿತಾ',
+    title: 'ಅನ್ವಿತಾ ಮೃಗಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಾಳೆ',
+    description: 'ಅನ್ವಿತಾ ತನ್ನ ಕುಟುಂಬದೊಂದಿಗೆ ಮೃಗಾಲಯಕ್ಕೆ ಭೇಟಿ ನೀಡುತ್ತಾಳೆ',
+    story: 'ಇಂದು ಶನಿವಾರ ಮತ್ತು ಅನ್ವಿತಾ ತುಂಬಾ ಉತ್ಸಾಹದಲ್ಲಿದ್ದಾಳೆ ಏಕೆಂದರೆ ಅವಳ ಕುಟುಂಬ ಮೃಗಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದೆ. ಬೆಳಿಗ್ಗೆ ಅವರು ನಗರದ ಮೃಗಾಲಯಕ್ಕೆ ಕಾರಿನಲ್ಲಿ ಹೋಗುತ್ತಾರೆ. ಪ್ರವೇಶದ್ವಾರದಲ್ಲಿ, ಅನ್ವಿತಾಳ ತಂದೆ ಎಲ್ಲರಿಗೂ ಟಿಕೆಟ್ ಖರೀದಿಸುತ್ತಾರೆ. ಅವರು ನೋಡುವ ಮೊದಲ ಪ್ರಾಣಿಗಳು ಮರಗಳಿಂದ ಎಲೆಗಳನ್ನು ತಿನ್ನುತ್ತಿರುವ ಎತ್ತರದ ಜಿರಾಫೆಗಳು. ಅನ್ವಿತಾ ಅವುಗಳನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ಗಮನಿಸುತ್ತಾಳೆ ಮತ್ತು ಜಿರಾಫೆಗಳು ತುಂಬಾ ಉದ್ದವಾದ ಕುತ್ತಿಗೆಯನ್ನು ಹೊಂದಿವೆ ಎಂದು ಕಲಿಯುತ್ತಾಳೆ. ನಂತರ ಅವರು ಕೋತಿಮನೆಯನ್ನು ಭೇಟಿ ಮಾಡುತ್ತಾರೆ ಅಲ್ಲಿ ಚಂಚಲ ಕೋತಿಗಳು ಕೊಂಬೆಯಿಂದ ಕೊಂಬೆಗೆ ಆಟವಾಡುತ್ತಿವೆ. ಸಣ್ಣ ಕೋತಿ ಅವಳಿಗೆ ತಮಾಷೆಯ ಮುಖಗಳನ್ನು ಮಾಡಿದಾಗ ಅನ್ವಿತಾ ನಗುತ್ತಾಳೆ. ನಂತರ ಅವರು ನೆರಳಿನಲ್ಲಿ ವಿಶ್ರಮಿಸುತ್ತಿರುವ ಸಿಂಹಗಳನ್ನು ನೋಡಲು ಹೋಗುತ್ತಾರೆ. ಅನ್ವಿತಾಳ ತಾಯಿ ಸಿಂಹಗಳು ಕಾಡಿನ ರಾಜರು ಎಂದು ವಿವರಿಸುತ್ತಾರೆ. ಪೆಂಗ್ವಿನ್ ಪ್ರದರ್ಶನದಲ್ಲಿ, ಅನ್ವಿತಾ ಕಪ್ಪು ಮತ್ತು ಬಿಳಿ ಪಕ್ಷಿಗಳು ತಣ್ಣನೆಯ ನೀರಿನಲ್ಲಿ ಸೊಗಸಾಗಿ ಈಜುವುದನ್ನು ನೋಡುವುದನ್ನು ಆನಂದಿಸುತ್ತಾಳೆ. ಹೋಗುವ ಮೊದಲು, ಅವರು ಉಡುಗೊರೆ ಅಂಗಡಿಯನ್ನು ಭೇಟಿ ಮಾಡುತ್ತಾರೆ ಅಲ್ಲಿ ಅನ್ವಿತಾ ತಮ್ಮ ಅದ್ಭುತ ದಿನವನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳಲು ಸಣ್ಣ ಆನೆಯ ಗೊಂಬೆಯನ್ನು ಆರಿಸುತ್ತಾಳೆ.',
     language: 'kn'
   },
   'ml': {
-    name: 'രവി',
-    title: 'രവി ഗിറ്റാർ പഠിക്കുന്നു',
+    name: 'അരുണ',
+    title: 'അരുണ മൃഗശാലയിൽ പോകുന്നു',
     description: 'രവി ആദ്യമായി ഗിറ്റാർ വായിക്കാൻ പഠിക്കുന്നു',
     story: 'ഇന്ന്, രവി ആദ്യമായി ഒരു ഗിറ്റാർ കൈയിലെടുക്കുന്നു. ഗിറ്റാർ അവന്റെ കൈകളിൽ ഭാരമായി തോന്നുന്നു. രവി ഒരു കസേരയിൽ ഇരുന്ന് ഗിറ്റാർ തന്റെ മടിയിൽ വയ്ക്കുന്നു. അവൻ തന്ത്രികൾ നോക്കുന്നു. ആറ് തന്ത്രികളുണ്ട്. രവി ആദ്യത്തെ തന്ത്രി സ്പർശിക്കുന്നു. അത് ശബ്ദം ഉണ്ടാക്കുന്നു. അവൻ പുഞ്ചിരിക്കുന്നു. രവി ഗിറ്റാറിന്റെ കഴുത്ത് പിടിക്കാൻ ശ്രമിക്കുന്നു. അവന്റെ വിരലുകൾ ശക്തമല്ല. രവി ഒരു തന്ത്രി താഴേക്ക് അമർത്തുന്നു. അത് ബുദ്ധിമുട്ടാണ്. അവൻ ഒരു സ്വരം വായിക്കുന്നു. ശബ്ദം നല്ലതാണ്. രവി സന്തോഷവാനാണ്. അവൻ കൂടുതൽ പഠിക്കാൻ ആഗ്രഹിക്കുന്നു. രവി പത്ത് മിനിറ്റ് അഭ്യസിക്കുന്നു. അവന്റെ വിരലുകൾ അല്പം വേദനിക്കുന്നു. പക്ഷേ രവി ആവേശം അനുഭവിക്കുന്നു. നാളെ അവൻ വീണ്ടും അഭ്യസിക്കും.',
     language: 'ml'
   },
   'mr': {
-    name: 'अर्जुन',
-    title: 'अर्जुन गिटार शिकतो',
-    description: 'अर्जुन पहिल्यांदाच गिटार वाजवायला शिकतो',
-    story: 'आज, अर्जुन पहिल्यांदाच गिटार हातात घेतो. गिटार त्याच्या हातात जड वाटतो. अर्जुन खुर्चीवर बसतो आणि गिटार त्याच्या मांडीवर ठेवतो. तो तारा पाहतो. सहा तार आहेत. अर्जुन पहिला तार स्पर्श करतो. त्यातून आवाज येतो. तो हसतो. अर्जुन गिटारची मान धरण्याचा प्रयत्न करतो. त्याची बोटे मजबूत नाहीत. अर्जुन एक तार खाली दाबतो. ते कठीण आहे. तो एक स्वर वाजवतो. आवाज चांगला आहे. अर्जुन आनंदी आहे. त्याला अधिक शिकायचे आहे. अर्जुन दहा मिनिटे सराव करतो. त्याच्या बोटांना थोडे दुखते. पण अर्जुनला उत्साह वाटतो. उद्या तो पुन्हा सराव करेल.',
+    name: 'प्रिया',
+    title: 'प्रिया प्राणिसंग्रहालयात जाते',
+    description: 'प्रिया तिच्या कुटुंबासह प्राणिसंग्रहालयाला भेट देते',
+    story: 'आज शनिवार आहे आणि प्रिया खूप उत्साहित आहे कारण तिचे कुटुंब प्राणिसंग्रहालयात जात आहे. सकाळी ते शहरातील प्राणिसंग्रहालयाकडे गाडी चालवतात. प्रवेशद्वारावर, प्रियाचे वडील सगळ्यांसाठी तिकिटे विकत घेतात. त्यांना दिसणारे पहिले प्राणी म्हणजे झाडांवरून पाने खाणारे उंच जिराफ. प्रिया त्यांना काळजीपूर्वक पाहते आणि शिकते की जिराफांची मान खूप लांब असते. मग ते माकडांच्या घराला भेट देतात जिथे खेळकर माकडे फांदीवरून फांदीवर झुलतात. प्रिया हसते जेव्हा एक लहान माकड तिला मजेशीर चेहरे बनवून दाखवतो. मग ते सावलीत आराम करणाऱ्या सिंहांना पाहायला जातात. प्रियाची आई समजावते की सिंह जंगलाचे राजे आहेत. पेंग्विन प्रदर्शनात, प्रिया काळे आणि पांढरे पक्षी थंड पाण्यात सुंदरतेने पोहताना पाहण्याचा आनंद घेते. जाण्यापूर्वी, ते भेटवस्तूंच्या दुकानाला भेट देतात जिथे प्रिया त्यांच्या आश्चर्यकारक दिवसाची आठवण ठेवण्यासाठी एक छोटे हत्तीचे खेळणे निवडते.',
     language: 'mr'
   },
   'ta': {
-    name: 'கார்த்திக்',
-    title: 'கார்த்திக் கிட்டார் கற்கிறான்',
-    description: 'கார்த்திக் முதல் முறையாக கிட்டார் வாசிக்க கற்றுக்கொள்கிறான்',
-    story: 'இன்று, கார்த்திக் முதல் முறையாக ஒரு கிட்டாரை கையில் எடுக்கிறான். கிட்டார் அவன் கைகளில் கனமாக உணர்கிறது. கார்த்திக் ஒரு நாற்காலியில் அமர்ந்து கிட்டாரை தன் மடியில் வைக்கிறான். அவன் நாணங்களைப் பார்க்கிறான். ஆறு நாணங்கள் உள்ளன. கார்த்திக் முதல் நாணத்தைத் தொடுகிறான். அது ஒலி எழுப்புகிறது. அவன் புன்னகைக்கிறான். கார்த்திக் கிட்டாரின் கழுத்தைப் பிடிக்க முயற்சிக்கிறான். அவன் விரல்கள் வலுவாக இல்லை. கார்த்திக் ஒரு நாணத்தை கீழே அழுத்துகிறான். அது கடினமாக உள்ளது. அவன் ஒரு ஸ்வரம் வாசிக்கிறான். ஒலி நன்றாக உள்ளது. கார்த்திக் மகிழ்ச்சியாக உள்ளான். அவன் மேலும் கற்க விரும்புகிறான். கார்த்திக் பத்து நிமிடங்கள் பயிற்சி செய்கிறான். அவன் விரல்கள் சற்று வலிக்கின்றன. ஆனால் கார்த்திக் உற்சாகமாக உணர்கிறான். நாளை அவன் மீண்டும் பயிற்சி செய்வான்.',
+    name: 'கவிதா',
+    title: 'கவிதா விலங்குகளின் பூங்காவுக்கு செல்கிறாள்',
+    description: 'கவிதா தன் குடும்பத்துடன் விலங்குகளின் பூங்காவுக்கு செல்கிறது',
+    story: 'இன்று சனிக்கிழமை மற்றும் கவிதா மிகவும் உற்சாகமாக இருக்கிறாள் ஏனென்றால் அவள் குடும்பம் விலங்குகளின் பூங்காவுக்கு செல்கிறது. காலையில் அவர்கள் நகரின் விலங்குகளின் பூங்காவுக்கு கார் ஓட்டிச் செல்கிறார்கள். நுழைவாயிலில், கவிதாவின் தந்தை அனைவருக்கும் டிக்கெட் வாங்குகிறார். அவர்கள் பார்க்கும் முதல் விலங்குகள் மரங்களிலிருந்து இலைகளை சாப்பிடும் உயரமான ஒட்டகச்சிவிங்கிகள். கவிதா அவற்றை கவனமாக கவனிக்கிறாள் மற்றும் ஒட்டகச்சிவிங்கிகள் மிக நீண்ட கழுத்தைக் கொண்டிருப்பதை கற்றுக்கொள்கிறாள். அடுத்து அவர்கள் குரங்கு வீட்டைப் பார்வையிடுகிறார்கள், அங்கு விளையாட்டுத்தனமான குரங்குகள் கிளையிலிருந்து கிளைக்கு தூக்கிப் போடுகின்றன. ஒரு சிறிய குரங்கு அவளுக்கு வேடிக்கையான முகங்களைக் காட்டும்போது கவிதா சிரிக்கிறாள். பின்னர் அவர்கள் நிழலில் ஓய்வெடுக்கும் சிங்கங்களைப் பார்க்கச் செல்கிறார்கள். கவிதாவின் தாய் சிங்கங்கள் காட்டின் அரசர்கள் என்று விளக்குகிறார். பென்குவின் கண்காட்சியில், கவிதா கருப்பு மற்றும் வெள்ளை பறவைகள் குளிர்ந்த நீரில் அழகாக நீந்துவதைப் பார்ப்பதில் மகிழ்ச்சி அடைகிறாள். செல்வதற்கு முன், அவர்கள் பரிசுக் கடையைப் பார்வையிடுகிறார்கள், அங்கு கவிதா தங்கள் அற்புதமான நாளை நினைவுகூர ஒரு சிறிய யானை பொம்மையைத் தேர்ந்தெடுக்கிறாள்.',
     language: 'ta'
   },
   'te': {
-    name: 'విజయ్',
-    title: 'విజయ్ గిటార్ నేర్చుకుంటున్నాడు',
-    description: 'విజయ్ మొదటిసారిగా గిటార్ వాయించడం నేర్చుకుంటున్నాడు',
-    story: 'ఈరోజు, విజయ్ మొదటిసారిగా గిటార్‌ను చేతిలోకి తీసుకుంటాడు. గిటార్ అతని చేతుల్లో బరువుగా అనిపిస్తుంది. విజయ్ కుర్చీపై కూర్చుని గిటార్‌ను తన ఒడిలో పెట్టుకుంటాడు. అతను తీగలను చూస్తాడు. ఆరు తీగలు ఉన్నాయి. విజయ్ మొదటి తీగను తాకుతాడు. అది శబ్దం చేస్తుంది. అతను నవ్వుతాడు. విజయ్ గిటార్ మెడను పట్టుకోవడానికి ప్రయత్నిస్తాడు. అతని వేళ్లు బలంగా లేవు. విజయ్ ఒక తీగను కిందికి నొక్కుతాడు. అది కష్టం. అతను ఒక స్వరం వాయిస్తాడు. శబ్దం బాగుంది. విజయ్ సంతోషంగా ఉన్నాడు. అతను మరింత నేర్చుకోవాలని అనుకుంటున్నాడు. విజయ్ పది నిమిషాలు అభ్యసిస్తాడు. అతని వేళ్లు కొంచెం నొప్పిస్తున్నాయి. కానీ విజయ్ ఉత్సాహంగా అనుభవిస్తున్నాడు. రేపు అతను మళ్లీ అభ్యసిస్తాడు.',
+    name: 'సుమిత్రా',
+    title: 'సుమిత్రా జూలోగికల్ పార్క్‌కు వెళ్తుంది',
+    description: 'సుమిత్రా తన కుటుంబంతో జూలోగికల్ పార్క్‌ను సందర్శిస్తుంది',
+    story: 'ఈరోజు శనివారం మరియు సుమిత్రా చాలా ఉత్సాహంగా ఉంది ఎందుకంటే ఆమె కుటుంబం జూలోగికల్ పార్క్‌కు వెళ్తోంది. ఉదయం వారు నగరంలోని జూలోగికల్ పార్క్‌కు కారు నడుపుతారు. ప్రవేశ ద్వారం వద్ద, సුమిత్రా తండ్రి అందరికీ టిక్కెట్లు కొంటాడు. వారు చూసే మొదటి జంతువులు చెట్లనుండి ఆకులు తింటున్న పొడవైన జిరాఫీలు. సుమిత్రా వాటిని జాగ్రత్తగా గమనిస్తుంది మరియు జిరాఫీలకు చాలా పొడవైన మెడ ఉందని తెలుసుకుంటుంది. తర్వాత వారు కోతుల ఇంటిని సందర్శిస్తారు, అక్కడ ఆట ప్రియమైన కోతులు కొమ్మ నుండి కొమ్మకు దూకుతున్నాయి. ఒక చిన్న కోతి ఆమెకు వేడిక్కైన ముఖాలు చేస్తున్నప్పుడు సుమిత్రా నవ్వుతుంది. ఆ తర్వాత వారు నీడలో విశ్రమిస్తున్న సింహాలను చూడటానికి వెళ్తారు. సుమిత్రా తల్లి సింహాలు అటవీ రాజులు అని వివరిస్తుంది. పెంగ్విన్ ప్రదర్శనలో, సుమిత్రా నలుపు మరియు తెలుపు పక్షులు చల్లని నీటిలో అందంగా ఈదుకోవడం చూడడంలో ఆనందిస్తుంది. వెళ్లే ముందు, వారు బహుమతుల దుకాణాన్ని సందర్శిస్తారు, అక్కడ సుమిత్రా వారి అద్భుతమైన రోజును గుర్తుంచుకోవడానికి ఒక చిన్న ఏనుగు బొమ్మను ఎంచుకుంటుంది.',
     language: 'te'
   },
   'ur': {
-    name: 'احمد',
-    title: 'احمد گٹار سیکھتا ہے',
-    description: 'احمد پہلی بار گٹار بجانا سیکھتا ہے',
-    story: 'آج، احمد پہلی بار گٹار ہاتھ میں لیتا ہے۔ گٹار اس کے ہاتھوں میں بھاری لگتا ہے۔ احمد کرسی پر بیٹھتا ہے اور گٹار کو اپنی گود میں رکھتا ہے۔ وہ تاروں کو دیکھتا ہے۔ چھ تار ہیں۔ احمد پہلا تار چھوتا ہے۔ یہ آواز کرتا ہے۔ وہ مسکراتا ہے۔ احمد گٹار کی گردن پکڑنے کی کوشش کرتا ہے۔ اس کی انگلیاں مضبوط نہیں ہیں۔ احمد ایک تار کو نیچے دباتا ہے۔ یہ مشکل ہے۔ وہ ایک نوٹ بجاتا ہے۔ آواز اچھی ہے۔ احمد خوش ہے۔ وہ مزید سیکھنا چاہتا ہے۔ احمد دس منٹ مشق کرتا ہے۔ اس کی انگلیاں تھوڑی دکھتی ہیں۔ لیکن احمد پرجوش محسوس کرتا ہے۔ کل وہ پھر مشق کرے گا۔',
+    name: 'فاطمہ',
+    title: 'فاطمہ چڑیا گھر جاتی ہے',
+    description: 'فاطمہ اپنے خاندان کے ساتھ چڑیا گھر کا دورہ کرتی ہے',
+    story: 'آج ہفتہ کا دن ہے اور فاطمہ بہت پرجوش ہے کیونکہ اس کا خاندان چڑیا گھر جا رہا ہے۔ صبح میں وہ شہر کے چڑیا گھر کی طرف گاڑی چلاتے ہیں۔ داخلی دروازے پر، فاطمہ کے والد سب کے لیے ٹکٹ خریدتے ہیں۔ وہ پہلے جانور دیکھتے ہیں وہ لمبے زرافے ہیں جو درختوں سے پتے کھا رہے ہیں۔ فاطمہ انہیں احتیاط سے دیکھتی ہے اور سیکھتی ہے کہ زرافوں کی گردن بہت لمبی ہوتی ہے۔ پھر وہ بندروں کے گھر کا دورہ کرتے ہیں جہاں کھیل کود والے بندر شاخ سے شاخ پر جھولتے ہیں۔ فاطمہ ہنستی ہے جب ایک چھوٹا بندر اس کے لیے مضحکہ خیز چہرے بناتا ہے۔ پھر وہ سائے میں آرام کرنے والے شیروں کو دیکھنے جاتے ہیں۔ فاطمہ کی والدہ بتاتی ہیں کہ شیر جنگل کے بادشاہ ہیں۔ پینگوئن کی نمائش میں، فاطمہ سیاہ اور سفید پرندوں کو ٹھنڈے پانی میں خوبصورتی سے تیرتے دیکھ کر لطف اندوز ہوتی ہے۔ جانے سے پہلے، وہ تحائف کی دکان کا دورہ کرتے ہیں جہاں فاطمہ اپنے شاندار دن کو یاد رکھنے کے لیے ایک چھوٹا ہاتھی کا کھلونا منتخب کرتی ہے۔',
     language: 'ur'
   },
   'uk': {
-    name: 'Михайло',
-    title: 'Михайло Вчиться Грати на Гітарі',
-    description: 'Михайло вперше вчиться грати на гітарі',
-    story: 'Сьогодні Михайло вперше бере гітару в руки. Гітара здається важкою в його руках. Михайло сідає на стілець і кладе гітару собі на коліна. Він дивиться на струни. Є шість струн. Михайло торкається першої струни. Вона видає звук. Він посміхається. Михайло намагається тримати гриф гітари. Його пальці не сильні. Михайло натискає струну вниз. Це важко. Він грає одну ноту. Звук хороший. Михайло щасливий. Він хоче вивчити більше. Михайло практикує десять хвилин. Його пальці трохи болять. Але Михайло відчуває захоплення. Завтра він буде практикувати знову.',
+    name: 'Катерина',
+    title: 'Катерина Йде в Зоопарк',
+    description: 'Катерина відвідує зоопарк зі своєю родиною',
+    story: 'Сьогодні субота і Катерина дуже збуджена, тому що її родина йде в зоопарк. Вранці вони їдуть до міського зоопарку. Біля входу тато Катерини купує квитки для всіх. Перші тварини, яких вони бачать, це високі жирафи, які їдять листя з дерев. Катерина уважно спостерігає за ними і дізнається, що жирафи мають дуже довгі шиї. Потім вони відвідують мавп\'ячий будинок, де граючись мавпи гойдаються з гілки на гілку. Катерина сміється, коли маленька мавпочка робить їй кумедні гримаси. Потім вони йдуть дивитися на левів, які відпочивають у тіні. Мама Катерини пояснює, що леви - це королі джунглів. На виставці пінгвінів Катерина насолоджується спостереженням за чорно-білими пташками, які граціозно плавають у холодній воді. Перед від\'їздом вони відвідують сувенірну крамницю, де Катерина вибирає маленького плюшевого слоника, щоб пам\'ятати про їхній чудовий день.',
     language: 'uk'
   }
 };
@@ -290,11 +290,11 @@ const DebugStory = () => {
     try {
       addLog(`🚀 Starting story generation for language: ${langCode}`);
       const storyData = HARDCODED_STORIES[langCode as keyof typeof HARDCODED_STORIES];
-      const level = 0; // Fixed level for debugging (A1)
+      const level = 3; // Fixed level for debugging (B1)
       const privacy = false; // Public stories
 
       addLog(`📖 Using hardcoded story: "${storyData.title}" by ${storyData.name}`);
-      addLog(`🎯 Level: A1 (${level}), Privacy: ${privacy ? 'Private' : 'Public'}`);
+      addLog(`🎯 Level: B1 (${level}), Privacy: ${privacy ? 'Private' : 'Public'}`);
 
       // Split story into sentences (simple split by periods for now)
       const sentences = storyData.story.split(/\. /).map((sentence, index, array) => {

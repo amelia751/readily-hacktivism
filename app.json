@@ -16,13 +16,30 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "This app uses the microphone to record audio.",
         "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to let you upload profile pictures.",
-        "UIBackgroundModes": ["remote-notification"]
+        "NSSpeechRecognitionUsageDescription": "This app uses speech recognition to help you practice pronunciation and improve your language learning experience.",
+        "NSLocationWhenInUseUsageDescription": "This app may use location data to provide localized content and improve your learning experience.",
+        "UIBackgroundModes": ["remote-notification"],
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLName": "com.learnreadily.readily.oauth",
+            "CFBundleURLSchemes": ["com.learnreadily.readily"]
+          },
+          {
+            "CFBundleURLName": "readily.deeplink",
+            "CFBundleURLSchemes": ["readily"]
+          },
+          {
+            "CFBundleURLName": "expo.development",
+            "CFBundleURLSchemes": ["exp+readily"]
+          }
+        ]
       },
       "entitlements": {
         "aps-environment": "production",
         "com.apple.security.application-groups": [
           "group.com.learnreadily.readily.onesignal"
-        ]
+        ],
+        "com.apple.developer.applesignin": ["Default"]
       }
     },
     "android": {
