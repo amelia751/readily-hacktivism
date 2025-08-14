@@ -1,10 +1,11 @@
+import ProgressBar from '@/components/progress';
 import SecondaryHeader from '@/components/secondaryHeader';
 import { getSpeechLevelInfo } from '@/constants/speechLevels';
 import { account, APPWRITE_USER_DATABASE_ID, APPWRITE_USER_SPEECH_ASSESS_ID, databases, fetchWithJwt, Query } from '@/lib/appwrite';
 import { useCourse } from '@/lib/queries';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { CheckCircle, TrendingUp, Trophy } from 'lucide-react-native';
+import { CheckCircle, ChevronLeft, Trophy } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -754,65 +755,72 @@ Language: ${current_learn}`;
   if (isLoading) {
     console.log('⏳ Rendering loading screen with steps:', loadingSteps);
     return (
-      <SafeAreaView className="flex-1 bg-gray-900">
+      <SafeAreaView className="flex-1 bg-white">
         <SecondaryHeader
           icon={require('@/assets/features/voice-coach.png')}
           label="Assessment Results"
           onBackPress={handleBackPress}
         />
         <View className="flex-1 justify-center items-center px-6">
-          {/* Animated Loading Circle */}
-          <View className="relative mb-8">
-            <Animated.View 
-              style={{
-                transform: [{
-                  rotate: circleAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', '360deg'],
-                  })
-                }]
-              }}
-              className="w-20 h-20 rounded-full border-4 border-gray-700 border-t-indigo-500"
-            />
-            <View className="absolute inset-0 flex items-center justify-center">
-              <View className="w-12 h-12 bg-indigo-500 rounded-full flex items-center justify-center">
-                <Text className="text-white text-2xl">📊</Text>
+          
+          {/* Main Loading Card */}
+          <View className="bg-white rounded-3xl p-8 w-full max-w-sm shadow-lg">
+            {/* Loading Icon */}
+            <View className="items-center mb-6">
+              <View className="w-20 h-20 bg-indigo-600 rounded-3xl items-center justify-center mb-4">
+                <Ionicons name="analytics" size={32} color="white" />
               </View>
+              <Text className="text-gray-900 text-xl font-bold">Analyzing Results</Text>
+              <Text className="text-gray-500 text-center mt-2">
+                Processing your speech data for {current_learn.toUpperCase()}
+              </Text>
+            </View>
+
+            {/* Progressive Loading Steps */}
+            <View className="space-y-4">
+              {loadingSteps.map((step, index) => (
+                <View key={step.id} className="flex-row items-center">
+                  <View className={`w-8 h-8 rounded-2xl mr-4 flex items-center justify-center ${
+                    step.completed ? 'bg-emerald-500' : 
+                    step.inProgress ? 'bg-indigo-600' : 'bg-gray-200'
+                  }`}>
+                    {step.completed && (
+                      <Ionicons name="checkmark" size={16} color="white" />
+                    )}
+                    {step.inProgress && (
+                      <ActivityIndicator size="small" color="white" />
+                    )}
+                    {!step.completed && !step.inProgress && (
+                      <View className="w-3 h-3 bg-gray-400 rounded-full" />
+                    )}
+                  </View>
+                  <Text className={`flex-1 text-base ${
+                    step.completed ? 'text-emerald-600 font-semibold' :
+                    step.inProgress ? 'text-indigo-600 font-semibold' : 'text-gray-400'
+                  }`}>
+                    {step.title}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Progress Bar */}
+            <View className="mt-6">
+              <ProgressBar 
+                progress={loadingSteps.filter(s => s.completed).length / loadingSteps.length} 
+                height={8} 
+                variant="primary"
+              />
+              <Text className="text-gray-500 text-sm text-center mt-2">
+                {Math.round((loadingSteps.filter(s => s.completed).length / loadingSteps.length) * 100)}% Complete
+              </Text>
             </View>
           </View>
-          
-          {/* Progressive Loading Steps */}
-          <View className="w-full max-w-sm">
-            {loadingSteps.map((step, index) => (
-              <View key={step.id} className="flex-row items-center mb-4">
-                <View className={`w-4 h-4 rounded-full mr-3 ${
-                  step.completed ? 'bg-green-500' : 
-                  step.inProgress ? 'bg-indigo-500' : 'bg-gray-600'
-                }`}>
-                  {step.completed && (
-                    <Text className="text-white text-xs text-center leading-4">✓</Text>
-                  )}
-                  {step.inProgress && (
-                    <ActivityIndicator size="small" color="white" />
-                  )}
-                </View>
-                <Text className={`flex-1 ${
-                  step.completed ? 'text-green-400' :
-                  step.inProgress ? 'text-white' : 'text-gray-400'
-                }`}>
-                  {step.title}
-                </Text>
-              </View>
-            ))}
-          </View>
 
-          {/* Debug Info */}
-          <View className="bg-gray-800 p-3 rounded-lg mt-6 w-full max-w-sm">
-            <Text className="text-yellow-400 text-xs font-bold mb-1">Debug Info:</Text>
-            <Text className="text-yellow-400 text-xs">Language: {current_learn}</Text>
-            <Text className="text-yellow-400 text-xs">Assessments: {assessments.length}</Text>
-            <Text className="text-yellow-400 text-xs">Current step: {currentStep}</Text>
-          </View>
+          {/* Bottom Note */}
+          <Text className="text-gray-400 text-sm text-center mt-6 px-4">
+            This may take a few moments while we process your pronunciation data
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -820,44 +828,34 @@ Language: ${current_learn}`;
 
   if (!averageScores || assessments.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-900">
+      <SafeAreaView className="flex-1 bg-white">
         <SecondaryHeader
           icon={require('@/assets/features/voice-coach.png')}
           label="Assessment Results"
           onBackPress={handleBackPress}
         />
         <View className="flex-1 justify-center items-center px-6">
-          <Text className="text-white text-xl font-semibold mb-4">No Assessment Data</Text>
-          <Text className="text-gray-400 text-center mb-8">
-            Complete some speech assessments to see your results and progress.
-          </Text>
-          <TouchableOpacity
-            onPress={handleBackPress}
-            className="bg-indigo-600 rounded-full px-8 py-4"
-          >
-            <Text className="text-white font-semibold">Start Assessment</Text>
-          </TouchableOpacity>
+          <View className="bg-white rounded-3xl p-8 items-center max-w-sm w-full shadow-lg">
+            <View className="w-20 h-20 bg-gray-100 rounded-3xl items-center justify-center mb-6">
+              <Ionicons name="analytics-outline" size={32} color="#6b7280" />
+            </View>
+            <Text className="text-gray-900 text-xl font-bold mb-4 text-center">No Assessment Data</Text>
+            <Text className="text-gray-500 text-center mb-8 leading-6">
+              Complete some speech assessments to see your results and progress for {current_learn.toUpperCase()}.
+            </Text>
+            <TouchableOpacity
+              onPress={handleBackPress}
+              className="bg-indigo-600 rounded-2xl px-8 py-4 w-full"
+            >
+              <Text className="text-white font-semibold text-center text-lg">Start Assessment</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </SafeAreaView>
     );
   }
 
-  const renderProgressBar = () => (
-    <View className="px-4 pb-3">
-      <View className="h-2 bg-gray-200 rounded">
-        <LinearGradient
-          colors={['#4f46e5', '#7c3aed']}
-          style={{ 
-            width: `${((currentStep + 1) / 3) * 100}%`, 
-            height: '100%', 
-            borderRadius: 4 
-          }}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-        />
-      </View>
-    </View>
-  );
+  const renderProgressBar = () => null; // No progress bar needed
 
   const renderStep0 = () => {
     console.log('🎨 renderStep0: Rendering fluency level with data:', {
@@ -868,84 +866,96 @@ Language: ${current_learn}`;
     });
 
     if (!averageScores) {
-      console.log('⚠️ renderStep0: No average scores available');
       return (
-        <View className="flex-1 bg-blue-600 justify-center items-center px-6">
-          <Text className="text-white text-xl">Loading scores...</Text>
+        <View className="flex-1 bg-white justify-center items-center px-6">
+          <ActivityIndicator size="large" color="#3b82f6" />
+          <Text className="text-gray-600 mt-4">Loading scores...</Text>
         </View>
       );
     }
 
     const levelInfo = getSpeechLevelInfo(averageScores.overall);
+    const currentLevel = getSpeechLevel(averageScores.overall);
+    const levels = ['Novice', 'Beginner', 'Intermediate', 'Advanced', 'Proficient', 'Native'];
 
     return (
       <Animated.View style={{ opacity: fadeAnim }} className="flex-1">
-        <View className="flex-1 bg-blue-600 justify-center items-center px-6">
-          {/* Level Comment */}
-          <View className="bg-blue-700 rounded-xl p-6 mb-8 max-w-sm">
-            <Text className="text-white text-base leading-6 mb-3">
-              {levelInfo.comment}
-            </Text>
-            <Text className="text-blue-200 text-sm leading-5">
-              {levelInfo.encouragement}
-            </Text>
-          </View>
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="px-6 pt-6 pb-8">
+            {/* Comment Card */}
+            <View className="bg-blue-50 rounded-2xl p-6 mb-8">
+              <Text className="text-gray-800 text-base leading-6 mb-3">
+                {levelInfo.comment}
+              </Text>
+              <Text className="text-blue-600 text-sm leading-5">
+                {levelInfo.encouragement}
+              </Text>
+            </View>
 
-          {/* Speech Level */}
-          <View className="items-center">
-            <Text className="text-white text-4xl font-bold mb-2">Your</Text>
-            <Text className="text-white text-4xl font-bold mb-2">Speech</Text>
-            <Text className="text-white text-4xl font-bold mb-8">Level</Text>
+            {/* Your Speech Level Title */}
+            <View className="items-center mb-8">
+              <Text className="text-gray-900 text-3xl font-bold mb-2">Your</Text>
+              <Text className="text-gray-900 text-3xl font-bold mb-2">Speech</Text>
+              <Text className="text-gray-900 text-3xl font-bold">Level</Text>
+            </View>
 
-            {/* Level Indicator with Fluency Score */}
-            <View className="items-center">
-              {/* Main Score Display */}
-              <View className="bg-white rounded-xl p-6 mb-4 min-w-40 items-center shadow-lg">
-                <Text className="text-orange-500 font-bold text-2xl mb-1">
-                  {averageScores.overall}%
-                </Text>
-                <Text className="text-gray-600 font-medium">
-                  Overall Score
-                </Text>
-              </View>
+            {/* Scale Container */}
+            <View className="relative mb-8">
+              {/* Scale Track */}
+              <View className="absolute right-8 top-0 bottom-0 w-1 bg-gray-200 rounded-full" />
               
-              {/* Fluency Score Badge */}
-              <View className="bg-blue-800 rounded-lg px-6 py-3 mb-8">
-                <View className="flex-row items-center">
-                  <TrendingUp size={20} color="white" />
-                  <Text className="text-white font-medium ml-3 text-base">
-                    Fluency: {averageScores.fluency}%
-                  </Text>
-                </View>
-              </View>
-
-              {/* Level Scale */}
-              <View className="items-end">
-                {['Native', 'Proficient', 'Advanced', 'Intermediate', 'Beginner', 'Novice'].map((level, index) => {
-                  const isCurrentLevel = getSpeechLevel(averageScores.overall) === level;
-                  return (
-                    <View key={level} className="flex-row items-center mb-3">
-                      <View className={`w-4 h-4 rounded-full mr-4 ${isCurrentLevel ? 'bg-white' : 'bg-blue-400'}`} />
-                      <Text className={`text-lg ${isCurrentLevel ? 'text-white font-bold' : 'text-blue-200'}`}>
+              {/* Levels */}
+              {levels.map((level, index) => {
+                const isCurrentLevel = level === currentLevel;
+                const levelPosition = (levels.length - 1 - index) / (levels.length - 1);
+                
+                return (
+                  <View key={level} className="flex-row items-center justify-between mb-6 last:mb-0">
+                    {/* Level Label */}
+                    <View className="flex-1">
+                      <Text className={`text-lg ${isCurrentLevel ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
                         {level}
                       </Text>
                     </View>
-                  );
-                })}
+                    
+                    {/* Scale Indicator */}
+                    <View className="relative">
+                      <View 
+                        className={`w-6 h-6 rounded-full border-2 ${
+                          isCurrentLevel 
+                            ? 'bg-blue-600 border-blue-600' 
+                            : 'bg-white border-gray-300'
+                        }`}
+                      />
+                      {isCurrentLevel && (
+                        <View className="absolute -right-3 top-1/2 -translate-y-1/2">
+                          <View className="bg-amber-500 rounded-xl p-1">
+                            <Ionicons name="trophy" size={16} color="white" />
+                          </View>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+
+            {/* Score Display */}
+            <View className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 items-center">
+              <Text className="text-4xl font-bold text-blue-600 mb-2">
+                {averageScores.overall}%
+              </Text>
+              <Text className="text-gray-600 text-base mb-4">
+                Overall Score
+              </Text>
+              <View className="bg-blue-50 rounded-lg px-4 py-2">
+                <Text className="text-blue-600 text-sm font-medium">
+                  Fluency: {averageScores.fluency}%
+                </Text>
               </View>
             </View>
           </View>
-        </View>
-
-        <View className="bg-white p-6">
-          <TouchableOpacity
-            onPress={nextStep}
-            className="rounded-full py-4 items-center"
-            style={{ backgroundColor: '#ef4444' }}
-          >
-            <Text className="text-white font-semibold text-lg">Next</Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </Animated.View>
     );
   };
@@ -958,25 +968,17 @@ Language: ${current_learn}`;
 
     return (
       <Animated.View style={{ opacity: fadeAnim }} className="flex-1">
-        <ScrollView className="flex-1 bg-gray-900" showsVerticalScrollIndicator={false}>
-          <View className="pt-8 px-6">
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="px-6 pt-6 pb-8">
             {/* Header */}
             <View className="items-center mb-8">
-              <View className="w-20 h-20 bg-green-600 rounded-full items-center justify-center mb-4">
-                <Trophy size={32} color="white" />
+              <View className="w-16 h-16 bg-green-600 rounded-2xl items-center justify-center mb-4">
+                <Trophy size={28} color="white" />
               </View>
-              <Text className="text-white text-2xl font-bold text-center">Your Top Strengths</Text>
-              <Text className="text-green-400 text-sm mt-2">
+              <Text className="text-gray-900 text-2xl font-bold text-center">Your Strengths</Text>
+              <Text className="text-green-600 text-sm mt-2">
                 {topStrengths.length} pronunciation {topStrengths.length === 1 ? 'strength' : 'strengths'} identified
               </Text>
-            </View>
-
-            {/* Debug Info */}
-            <View className="bg-gray-800 p-4 rounded-lg mb-6">
-              <Text className="text-yellow-400 text-sm font-bold mb-2">Debug Info:</Text>
-              <Text className="text-yellow-400 text-xs">Strengths found: {topStrengths.length}</Text>
-              <Text className="text-yellow-400 text-xs">Language: {current_learn}</Text>
-              <Text className="text-yellow-400 text-xs">Current step: {currentStep}</Text>
             </View>
 
             {/* Strengths List */}
@@ -987,27 +989,27 @@ Language: ${current_learn}`;
                   : getPhonemeExamples(strength.phoneme, true).slice(0, 6);
 
                 return (
-                  <View key={`strength-${index}`} className="mb-6 bg-gray-800 rounded-xl p-5">
+                  <View key={`strength-${index}`} className="mb-4 bg-white rounded-2xl p-5 shadow-sm">
                     <View className="flex-row items-center justify-between mb-4">
                       <View className="flex-row items-center flex-1">
-                        <View className="w-10 h-10 bg-green-600 rounded-full items-center justify-center mr-3">
+                        <View className="w-8 h-8 bg-green-600 rounded-full items-center justify-center mr-3">
                           <Text className="text-white text-sm font-bold">{index + 1}</Text>
                         </View>
                         <View className="flex-1">
-                          <View className="bg-gray-700 rounded-lg px-3 py-2 flex-row items-center self-start">
-                            <Text className="text-white mr-2">🔊</Text>
-                            <Text className="text-white font-semibold text-base">
+                          <View className="bg-green-600 rounded-2xl px-4 py-3 flex-row items-center self-start">
+                            <Ionicons name="volume-high" size={16} color="white" />
+                            <Text className="text-white font-semibold text-base ml-2">
                               {getPhonemeDisplayName(strength.phoneme)}
                             </Text>
                           </View>
                         </View>
                       </View>
                       <View className="bg-green-600 rounded-lg px-3 py-2">
-                        <Text className="text-white font-bold text-base">{strength.score}%</Text>
+                        <Text className="text-white font-bold text-sm">{strength.score}%</Text>
                       </View>
                     </View>
                     
-                    <Text className="text-gray-300 mb-3 text-sm">You pronounced it correctly in:</Text>
+                    <Text className="text-gray-600 mb-3 text-sm">You pronounced it correctly in:</Text>
                     
                     <View className="flex-row flex-wrap gap-2">
                       {displayExamples.map((example, idx) => {
@@ -1016,10 +1018,10 @@ Language: ${current_learn}`;
                         const afterHighlight = highlighted.word.substring(highlighted.word.indexOf(highlighted.highlightedPart) + highlighted.highlightedPart.length);
                         
                         return (
-                          <View key={`example-${idx}`} className="bg-gray-700 rounded-lg px-3 py-2">
-                            <Text className="text-green-400 font-medium">
+                          <View key={`example-${idx}`} className="bg-white rounded-lg px-3 py-2 border border-green-200">
+                            <Text className="text-gray-800 font-medium text-sm">
                               {beforeHighlight}
-                              <Text className="bg-green-600 text-white px-1 rounded">
+                              <Text className="text-green-600 font-bold">
                                 {highlighted.highlightedPart}
                               </Text>
                               {afterHighlight}
@@ -1028,34 +1030,19 @@ Language: ${current_learn}`;
                         );
                       })}
                     </View>
-
-                    {/* Debug for this strength */}
-                    <Text className="text-gray-500 text-xs mt-2">
-                      Original examples: {strength.examples.length}, Display examples: {displayExamples.length}
-                    </Text>
                   </View>
                 );
               })
             ) : (
               <View className="items-center py-12">
-                <Text className="text-gray-400 text-lg mb-4">No strengths data available</Text>
-                <Text className="text-gray-500 text-sm text-center">
+                <Text className="text-gray-500 text-lg mb-4">No strengths data available</Text>
+                <Text className="text-gray-400 text-sm text-center">
                   Complete more assessments to see your pronunciation strengths
                 </Text>
               </View>
             )}
           </View>
         </ScrollView>
-
-        <View className="bg-gray-900 p-6">
-          <TouchableOpacity
-            onPress={nextStep}
-            className="rounded-full py-4 items-center"
-            style={{ backgroundColor: '#ef4444' }}
-          >
-            <Text className="text-white font-semibold text-lg">Next</Text>
-          </TouchableOpacity>
-        </View>
       </Animated.View>
     );
   };
@@ -1068,36 +1055,28 @@ Language: ${current_learn}`;
 
     return (
       <Animated.View style={{ opacity: fadeAnim }} className="flex-1">
-        <ScrollView className="flex-1 bg-gray-900" showsVerticalScrollIndicator={false}>
-          <View className="pt-8 px-6">
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="px-6 pt-6 pb-8">
             {/* Focus Areas Comment */}
-            <View className="bg-indigo-700 rounded-xl p-5 mb-8">
-              <Text className="text-white text-base leading-6 mb-3">
-                Based on what we heard so far, here are your areas for improvement. 
-                As you practice over the next few days, we'll identify your other focus areas.
+            <View className="bg-red-50 rounded-2xl p-6 mb-8">
+              <Text className="text-gray-800 text-base leading-6 mb-3">
+                From your recent assessments, these are the key areas where you can improve. 
+                As you continue practicing, we'll discover additional areas to work on.
               </Text>
-              <Text className="text-indigo-200 text-sm leading-5">
-                Focus on these sounds to significantly improve your pronunciation clarity.
+              <Text className="text-red-600 text-sm leading-5">
+                Concentrate on these sounds to enhance your pronunciation clarity significantly.
               </Text>
             </View>
 
             {/* Header */}
             <View className="items-center mb-8">
-              <View className="w-20 h-20 rounded-full items-center justify-center mb-4" style={{ backgroundColor: '#ef4444' }}>
-                <CheckCircle size={32} color="white" />
+              <View className="w-16 h-16 bg-red-600 rounded-2xl items-center justify-center mb-4">
+                <CheckCircle size={28} color="white" />
               </View>
-              <Text className="text-white text-2xl font-bold text-center">Your Focus Areas</Text>
-              <Text className="text-red-400 text-sm mt-2">
+              <Text className="text-gray-900 text-2xl font-bold text-center">Your Focus Areas</Text>
+              <Text className="text-red-600 text-sm mt-2">
                 {topFocusAreas.length} pronunciation {topFocusAreas.length === 1 ? 'area' : 'areas'} to improve
               </Text>
-            </View>
-
-            {/* Debug Info */}
-            <View className="bg-gray-800 p-4 rounded-lg mb-6">
-              <Text className="text-yellow-400 text-sm font-bold mb-2">Debug Info:</Text>
-              <Text className="text-yellow-400 text-xs">Focus areas found: {topFocusAreas.length}</Text>
-              <Text className="text-yellow-400 text-xs">Language: {current_learn}</Text>
-              <Text className="text-yellow-400 text-xs">Current step: {currentStep}</Text>
             </View>
 
             {/* Focus Areas List */}
@@ -1108,19 +1087,19 @@ Language: ${current_learn}`;
                   : getPhonemeExamples(focusArea.phoneme, false).slice(0, 6);
 
                 return (
-                  <View key={`focus-${index}`} className="mb-6 bg-gray-800 rounded-xl p-5">
+                  <View key={`focus-${index}`} className="mb-4 bg-white rounded-2xl p-5 shadow-sm">
                     <View className="flex-row items-center justify-between mb-4">
                       <View className="flex-row items-center flex-1">
-                        <View className="w-10 h-10 bg-red-600 rounded-full items-center justify-center mr-3">
+                        <View className="w-8 h-8 bg-red-600 rounded-full items-center justify-center mr-3">
                           <Text className="text-white text-sm font-bold">{index + 1}</Text>
                         </View>
                         <View className="flex-1">
-                          <View className="bg-gray-700 rounded-lg px-3 py-2 flex-row items-center self-start">
-                            <Text className="text-white mr-2">🔊</Text>
-                            <Text className="text-white font-semibold text-sm">
+                          <View className="bg-red-600 rounded-2xl px-4 py-3 flex-row items-center self-start">
+                            <Ionicons name="volume-high" size={16} color="white" />
+                            <Text className="text-white font-semibold text-sm ml-2">
                               {getPhonemeDisplayName(focusArea.phoneme)}
                             </Text>
-                            <Text className="text-gray-400 mx-2">vs.</Text>
+                            <Text className="text-white/70 mx-2">vs.</Text>
                             <Text className="text-white font-semibold text-sm">
                               {getConfusedPhoneme(focusArea.phoneme)}
                             </Text>
@@ -1128,11 +1107,11 @@ Language: ${current_learn}`;
                         </View>
                       </View>
                       <View className="bg-red-600 rounded-lg px-3 py-2">
-                        <Text className="text-white font-bold text-base">{focusArea.score}%</Text>
+                        <Text className="text-white font-bold text-sm">{focusArea.score}%</Text>
                       </View>
                     </View>
                     
-                    <Text className="text-gray-300 mb-3 text-sm">You mispronounced it in:</Text>
+                    <Text className="text-gray-600 mb-3 text-sm">You mispronounced it in:</Text>
                     
                     <View className="flex-row flex-wrap gap-2">
                       {displayExamples.map((example, idx) => {
@@ -1141,10 +1120,10 @@ Language: ${current_learn}`;
                         const afterHighlight = highlighted.word.substring(highlighted.word.indexOf(highlighted.highlightedPart) + highlighted.highlightedPart.length);
                         
                         return (
-                          <View key={`focus-example-${idx}`} className="bg-gray-700 rounded-lg px-3 py-2">
-                            <Text className="text-red-400 font-medium">
+                          <View key={`focus-example-${idx}`} className="bg-white rounded-lg px-3 py-2 border border-red-200">
+                            <Text className="text-gray-800 font-medium text-sm">
                               {beforeHighlight}
-                              <Text className="bg-red-600 text-white px-1 rounded">
+                              <Text className="text-red-600 font-bold">
                                 {highlighted.highlightedPart}
                               </Text>
                               {afterHighlight}
@@ -1153,34 +1132,19 @@ Language: ${current_learn}`;
                         );
                       })}
                     </View>
-
-                    {/* Debug for this focus area */}
-                    <Text className="text-gray-500 text-xs mt-2">
-                      Original examples: {focusArea.examples.length}, Display examples: {displayExamples.length}
-                    </Text>
                   </View>
                 );
               })
             ) : (
               <View className="items-center py-12">
-                <Text className="text-gray-400 text-lg mb-4">No focus areas data available</Text>
-                <Text className="text-gray-500 text-sm text-center">
+                <Text className="text-gray-500 text-lg mb-4">No focus areas data available</Text>
+                <Text className="text-gray-400 text-sm text-center">
                   Complete more assessments to identify areas for improvement
                 </Text>
               </View>
             )}
           </View>
         </ScrollView>
-
-        <View className="bg-gray-900 p-6">
-          <TouchableOpacity
-            onPress={nextStep}
-            className="rounded-full py-4 items-center"
-            style={{ backgroundColor: '#ef4444' }}
-          >
-            <Text className="text-white font-semibold text-lg">Done</Text>
-          </TouchableOpacity>
-        </View>
       </Animated.View>
     );
   };
@@ -1195,20 +1159,87 @@ Language: ${current_learn}`;
     language: current_learn
   });
 
+  const goBack = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+      fadeAnim.setValue(0);
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      router.back();
+    }
+  };
+
+  const goNext = () => {
+    if (currentStep < 2) {
+      setCurrentStep(currentStep + 1);
+      fadeAnim.setValue(0);
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      router.back();
+    }
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-900">
+    <View className="flex-1 bg-white">
       <SecondaryHeader
         icon={require('@/assets/features/voice-coach.png')}
         label="Assessment Results"
         onBackPress={handleBackPress}
       />
       
-      {renderProgressBar()}
+      {!isLoading && renderProgressBar()}
 
       {currentStep === 0 && renderStep0()}
       {currentStep === 1 && renderStep1()}
       {currentStep === 2 && renderStep2()}
-    </SafeAreaView>
+
+      {/* Navigation Footer */}
+      {!isLoading && averageScores && (
+        <View className="px-6 py-4 bg-white border-t border-gray-100">
+          {currentStep === 0 ? (
+            // First step - Full width next button only
+            <TouchableOpacity
+              onPress={goNext}
+              className="bg-indigo-600 rounded-2xl py-4 w-full"
+            >
+              <Text className="text-white font-semibold text-base text-center">
+                Next
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            // Other steps - Back and Next buttons
+            <View className="flex-row items-center gap-4">
+              {/* Back Button - Short */}
+              <TouchableOpacity
+                onPress={goBack}
+                className="flex-row items-center px-3 py-3"
+              >
+                <ChevronLeft size={20} color="#6b7280" />
+                <Text className="text-gray-500 ml-1 text-base">Back</Text>
+              </TouchableOpacity>
+
+              {/* Next Button - Long and Wide */}
+              <TouchableOpacity
+                onPress={goNext}
+                className="bg-indigo-600 rounded-2xl py-4 flex-1"
+              >
+                <Text className="text-white font-semibold text-base text-center">
+                  {currentStep === 2 ? 'Done' : 'Next'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
+    </View>
   );
 };
 
