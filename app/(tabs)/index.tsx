@@ -53,7 +53,7 @@ const TOOLS = [
   title: 'Voice Coach',
   icon: require('../../assets/features/voice-coach.png'),
   color: '#FFC67F',
-  comingSoon: true,
+  beta: false,
 },
 //  {
 //     title: 'OCR Translator',
@@ -173,6 +173,7 @@ export default function HomeScreen() {
            else if (tool.title === 'AI Tutor') route = '/(features)/(aiTutor)/lesson1'; // Direct to lesson1 for beta
            else if (tool.title === 'Roleplay') route = '/(features)/(roleplay)/roleplay';
            else if (tool.title === 'Translate') route = '/(features)/(translate)/translate';
+           else if (tool.title === 'Voice Coach') route = '/(voice)/voice';
            else if (tool.title === 'OCR Translator') route = '/(features)/(ocr)/ocr';
            return (
              <TouchableOpacity

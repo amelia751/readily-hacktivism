@@ -24,6 +24,11 @@ This is a React Native language learning app called "Readily" built with Expo 53
 - `eas build --platform ios --profile preview` - Build iOS preview/distribution
 - `eas build --platform android --profile preview` - Build Android preview/distribution
 
+### Build Profiles (EAS)
+- **development**: Development builds with dev client enabled
+- **preview**: Internal distribution builds for testing
+- **production**: Production builds with auto-increment versioning
+
 ## Architecture Overview
 
 ### Core Technology Stack
@@ -115,6 +120,16 @@ The app uses Expo Router with grouped routes:
 - TypeScript with strict mode enabled
 - Path aliases configured: `@/*` maps to project root
 
+### Testing
+- No formal test framework currently configured
+- Manual testing via test screens in `app/(test)/` directory
+- Test utilities available for component testing in development
+
+### Available Scripts
+- `scripts/generate-locales.js` - Generate translation files for new languages
+- `scripts/reset-project.js` - Reset project to clean state
+- `scripts/test-i18n.js` - Test internationalization setup
+
 ### Environment Variables
 Key environment variables (set in `.env` or Expo config):
 - `EXPO_PUBLIC_APPWRITE_ENDPOINT`
@@ -144,31 +159,15 @@ Key environment variables (set in `.env` or Expo config):
 
 ## Task Management Workflow
 
-### TODO.md Integration
-When working on this project, always follow this workflow:
+### Task Management
+This project uses Claude Code's built-in TodoWrite tool for task management:
 
-1. **Check TODO.md** - Read the `TODO.md` file to see current tasks (may be empty)
-2. **Work on Tasks** - Complete tasks from the TODO list in priority order
-3. **Delete Completed Tasks** - When a task is finished, delete it from `TODO.md`
-4. **Add New Tasks** - Add new discovered tasks to `TODO.md` during development
-5. **Use Claude 4 Sonnet** - Always use Claude 4 Sonnet model for development work
+1. **Use TodoWrite Tool** - Create and manage tasks using the TodoWrite tool for complex features
+2. **Track Progress** - Mark tasks as in_progress, pending, or completed
+3. **Break Down Complex Tasks** - Split large features into specific, actionable items
+4. **Only One In Progress** - Limit yourself to one task in_progress at any time
 
-Note: The TODO.md file may be empty between development cycles.
-
-### Task Format in TODO.md
-```markdown
-## High Priority
-- [ ] Task description here
-- [ ] Another important task
-
-## Medium Priority  
-- [ ] Secondary task
-- [ ] Feature enhancement
-
-## Low Priority
-- [ ] Nice-to-have feature
-- [ ] Code cleanup
-```
+Note: A TODO.md file may not exist - task management is handled through Claude Code's TodoWrite tool.
 
 ## Common Development Tasks
 

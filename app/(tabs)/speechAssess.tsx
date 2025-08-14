@@ -24,7 +24,7 @@ import { AZURE_LOCALE_MAPPING, SPEECH_ASSESSMENT_LANGUAGES } from '../../constan
 const { width, height } = Dimensions.get('window');
 
 // Azure Speech API endpoint from DENO.md
-const AZURE_SPEECH_ENDPOINT = 'https://b23943636b3e.ngrok-free.app/api/speech-assessment';
+const AZURE_SPEECH_ENDPOINT = 'https://54fef47cf145.ngrok-free.app/api/speech-assessment';
 
 // Natural sentences designed to comprehensively assess English phonemes
 const ASSESSMENT_SENTENCES = [
