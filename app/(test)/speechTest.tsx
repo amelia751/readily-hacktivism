@@ -4,7 +4,7 @@ import * as FileSystem from 'expo-file-system';
 import { useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 
-const API_URL = 'https://b23943636b3e.ngrok-free.app/api/speech-assessment';
+const API_URL = 'https://readily-azure-speech.deno.dev';
 const SENTENCE = "My family enjoys watching movies together on Friday nights.";
 
 // Helper: get WAV header as hex for debug

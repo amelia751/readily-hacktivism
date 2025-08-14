@@ -26,6 +26,7 @@ export const APPWRITE_TRANSLATE_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE
 export const APPWRITE_TRANSLATE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_TRANSLATE_AUDIO_BUCKET_ID!;
 export const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID || process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID || '';
 export const APPWRITE_CENTRAL_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CENTRAL_COLLECTION_ID!;
+export const APPWRITE_USER_SPEECH_ASSESS_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_SPEECH_ASSESS_ID!;
 
 const client = new Client();
 client
@@ -751,6 +752,63 @@ export async function createUserProfile({ id, username = '', avatar = '', curren
     APPWRITE_PROFILE_COLLECTION_ID,
     id,
     { id, username, avatar, current_instruct, current_learn, current_level }
+  );
+}
+
+export async function createSpeechAssessment({
+  userId,
+  languageCode,
+  sentenceText,
+  overallScore,
+  accuracyScore,
+  fluencyScore,
+  completenessScore,
+  wordScores,
+  phonemeAnalysis,
+  strengths,
+  focusAreas,
+  audioDuration,
+  audioFileId,
+  deviceInfo,
+  appVersion
+}: {
+  userId: string;
+  languageCode: string;
+  sentenceText: string;
+  overallScore: number;
+  accuracyScore: number;
+  fluencyScore: number;
+  completenessScore: number;
+  wordScores: string;
+  phonemeAnalysis?: string;
+  strengths?: string;
+  focusAreas?: string;
+  audioDuration?: number;
+  audioFileId?: string;
+  deviceInfo?: string;
+  appVersion?: string;
+}) {
+  return await databases.createDocument(
+    APPWRITE_USER_DATABASE_ID,
+    APPWRITE_USER_SPEECH_ASSESS_ID,
+    ID.unique(),
+    {
+      user_id: userId,
+      language_code: languageCode,
+      sentence_text: sentenceText,
+      overall_score: overallScore,
+      accuracy_score: accuracyScore,
+      fluency_score: fluencyScore,
+      completeness_score: completenessScore,
+      word_scores: wordScores,
+      phoneme_analysis: phonemeAnalysis,
+      strengths: strengths,
+      focus_areas: focusAreas,
+      audio_duration: audioDuration,
+      audio_file_id: audioFileId,
+      device_info: deviceInfo,
+      app_version: appVersion
+    }
   );
 }
 

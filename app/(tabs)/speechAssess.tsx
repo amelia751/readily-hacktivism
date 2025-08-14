@@ -1,6 +1,6 @@
 import { CourseToggle } from '@/components/courseToggle';
 import CustomAlert from '@/components/ui/CustomAlert';
-import { fetchWithJwt } from '@/lib/appwrite';
+import { account, createSpeechAssessment, fetchWithJwt } from '@/lib/appwrite';
 import { useCourse } from '@/lib/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioRecorder } from '@siteed/expo-audio-studio';
@@ -24,7 +24,7 @@ import { AZURE_LOCALE_MAPPING, SPEECH_ASSESSMENT_LANGUAGES } from '../../constan
 const { width, height } = Dimensions.get('window');
 
 // Azure Speech API endpoint from DENO.md
-const AZURE_SPEECH_ENDPOINT = 'https://54fef47cf145.ngrok-free.app/api/speech-assessment';
+const AZURE_SPEECH_ENDPOINT = 'https://readily-server.vercel.app/api/speech-assessment';
 
 // Natural sentences designed to comprehensively assess English phonemes
 const ASSESSMENT_SENTENCES = [
@@ -505,7 +505,46 @@ export default function SpeechTestScreen() {
     onRecord();
   };
 
-  const nextSentence = () => {
+  const nextSentence = async () => {
+    // Save assessment results if we have them
+    if (results && results.NBest[0]) {
+      try {
+        const user = await account.get();
+        const assessment = results.NBest[0].PronunciationAssessment;
+        const words = results.NBest[0].Words;
+        const phonemeAnalysis = analyzePhonemePerformance(words);
+        const strengths = phonemeAnalysis.filter(p => p.isStrength);
+        const focusAreas = phonemeAnalysis.filter(p => !p.isStrength);
+
+        await createSpeechAssessment({
+          userId: user.$id,
+          languageCode: selectedLanguage.code,
+          sentenceText: currentSentence.text,
+          overallScore: Math.round(assessment.PronScore || 0),
+          accuracyScore: Math.round(assessment.AccuracyScore || 0),
+          fluencyScore: Math.round(assessment.FluencyScore || 0),
+          completenessScore: Math.round(assessment.CompletenessScore || 0),
+          wordScores: JSON.stringify(words.map(word => ({
+            word: word.Word,
+            score: word.PronunciationAssessment.AccuracyScore,
+            errorType: word.PronunciationAssessment.ErrorType || null
+          }))),
+          phonemeAnalysis: phonemeAnalysis.length > 0 ? JSON.stringify(phonemeAnalysis) : undefined,
+          strengths: strengths.length > 0 ? JSON.stringify(strengths.map(s => s.phoneme)) : undefined,
+          focusAreas: focusAreas.length > 0 ? JSON.stringify(focusAreas.map(f => f.phoneme)) : undefined,
+          audioDuration: undefined, // Can add this later if needed
+          audioFileId: undefined, // Can add this later if storing audio
+          deviceInfo: undefined, // Can add this later if needed
+          appVersion: undefined // Can add this later if needed
+        });
+
+        console.log('✅ Assessment saved successfully');
+      } catch (error) {
+        console.error('❌ Failed to save assessment:', error);
+        // Don't block user flow if save fails
+      }
+    }
+
     if (currentSentenceIndex < selectedLanguage.sentences.length - 1) {
       const newIndex = currentSentenceIndex + 1;
       setCurrentSentenceIndex(newIndex);
