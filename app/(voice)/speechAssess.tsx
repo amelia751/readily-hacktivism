@@ -2,6 +2,7 @@ import { CourseToggle } from '@/components/courseToggle';
 import CustomAlert from '@/components/ui/CustomAlert';
 import { account, createSpeechAssessment, fetchWithJwt } from '@/lib/appwrite';
 import { useCourse } from '@/lib/queries';
+import { createOrUpdatePronunciationProfile } from '@/utils/pronunciationProfile';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioRecorder } from '@siteed/expo-audio-studio';
 import * as FileSystem from 'expo-file-system';
@@ -134,6 +135,7 @@ export default function SpeechTestScreen() {
   const [recordedAudioUri, setRecordedAudioUri] = useState<string | null>(null);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showExitAlert, setShowExitAlert] = useState(false);
+  const [lastAssessmentId, setLastAssessmentId] = useState<string | null>(null);
   const [showRecordTooltip, setShowRecordTooltip] = useState(false);
   const [showTryAgainTooltip, setShowTryAgainTooltip] = useState(false);
 
@@ -516,7 +518,7 @@ export default function SpeechTestScreen() {
         const strengths = phonemeAnalysis.filter(p => p.isStrength);
         const focusAreas = phonemeAnalysis.filter(p => !p.isStrength);
 
-        await createSpeechAssessment({
+        const savedAssessment = await createSpeechAssessment({
           userId: user.$id,
           languageCode: selectedLanguage.code,
           sentenceText: currentSentence.text,
@@ -539,6 +541,28 @@ export default function SpeechTestScreen() {
         });
 
         console.log('✅ Assessment saved successfully');
+        
+        // Store the assessment ID for navigation
+        setLastAssessmentId(savedAssessment.$id);
+
+        // Update pronunciation profile after successful assessment save
+        try {
+          await createOrUpdatePronunciationProfile(
+            user.$id,
+            selectedLanguage.code,
+            {
+              overallScore: Math.round(assessment.PronScore || 0),
+              phonemeAnalysis: phonemeAnalysis,
+              strengths: strengths.map(s => s.phoneme),
+              focusAreas: focusAreas.map(f => f.phoneme),
+              assessmentId: savedAssessment.$id
+            }
+          );
+          console.log('✅ Pronunciation profile updated successfully');
+        } catch (profileError) {
+          console.error('❌ Failed to update pronunciation profile:', profileError);
+          // Don't block user flow if profile update fails
+        }
       } catch (error) {
         console.error('❌ Failed to save assessment:', error);
         // Don't block user flow if save fails
@@ -557,24 +581,30 @@ export default function SpeechTestScreen() {
       setIsRecording(false);
       setIsProcessing(false);
     } else {
-      // All sentences completed
-      Alert.alert(
-        'Assessment Complete',
-        'You have completed all sentences for this language. Great job!',
-        [
-          { text: 'Restart', onPress: () => {
-            setCurrentSentenceIndex(0);
-            // Reset all states for restart
-            setShowSuccessMessage(false);
-            setRecordedAudioUri(null);
-            setResults(null);
-            setShowResults(false);
-            setIsRecording(false);
-            setIsProcessing(false);
-          }},
-          { text: 'Exit', onPress: () => router.back() }
-        ]
-      );
+      // All sentences completed - navigate to assessment results
+      if (lastAssessmentId) {
+        router.push(`/(tabs)/assessComplete?assessmentId=${lastAssessmentId}`);
+      } else {
+        // Fallback if no assessment ID available
+        Alert.alert(
+          'Assessment Complete',
+          'You have completed all sentences for this language. Great job!',
+          [
+            { text: 'Restart', onPress: () => {
+              setCurrentSentenceIndex(0);
+              // Reset all states for restart
+              setShowSuccessMessage(false);
+              setRecordedAudioUri(null);
+              setResults(null);
+              setShowResults(false);
+              setIsRecording(false);
+              setIsProcessing(false);
+              setLastAssessmentId(null);
+            }},
+            { text: 'Exit', onPress: () => router.back() }
+          ]
+        );
+      }
     }
   };
 

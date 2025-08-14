@@ -269,6 +269,14 @@ export default function Paywall() {
         />
       </View>
       
+      {/* Subscription Details Header - Required by Apple */}
+      <View className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 mb-4">
+        <Text className="text-center text-lg font-semibold text-indigo-900 mb-1">Readily Premium Subscription</Text>
+        <Text className="text-center text-sm text-indigo-700">
+          Auto-renewable subscription with unlimited access to all features
+        </Text>
+      </View>
+
       {/* Plan Cards */}
       <View className="mb-4">
         {/* Annual Plan */}
@@ -280,15 +288,18 @@ export default function Paywall() {
           >
             <View className="flex-1">
               <View className='flex-row items-center'>
-                <Text className="font-semibold text-xl mb-1">Annual</Text>
+                <Text className="font-semibold text-xl mb-1">Annual Subscription</Text>
                 {monthlyPackage && (
                   <Text className="font-semibold text-xs mb-1 py-2 px-2 rounded-lg bg-black text-white ml-2">
                     {Math.round((1 - (annualPackage.product.price / (monthlyPackage.product.price * 12))) * 100)}% OFF
                   </Text>
                 )}
               </View>
-              <Text className="text-base">
+              <Text className="text-base font-medium">
                 {formatPrice(getDisplayPrice(annualPackage.product.price, true))} / Year
+              </Text>
+              <Text className="text-sm text-gray-600 mt-1">
+                Length: 12 months • {formatPrice(getDisplayPrice(annualPackage.product.price, true) / 12)} per month
               </Text>
             </View>
           </TouchableOpacity>
@@ -302,9 +313,12 @@ export default function Paywall() {
             className={`border-2 rounded-xl p-4 flex-row items-center justify-between ${selectedPlan === 'monthly' ? 'border-indigo-600 bg-[#F3F1FF]' : 'border-gray-300 bg-white'}`}
           >
             <View className="flex-1">
-              <Text className="font-semibold text-xl mb-1">Monthly</Text>
-              <Text className="text-base">
+              <Text className="font-semibold text-xl mb-1">Monthly Subscription</Text>
+              <Text className="text-base font-medium">
                 {formatPrice(getDisplayPrice(monthlyPackage.product.price))} / Month
+              </Text>
+              <Text className="text-sm text-gray-600 mt-1">
+                Length: 1 month • Renews monthly
               </Text>
             </View>
           </TouchableOpacity>
@@ -329,6 +343,22 @@ export default function Paywall() {
         <Text className="text-center text-base font-semibold text-[#4E4D4D]">Restore Purchases</Text>
       </TouchableOpacity>
       
+      {/* Auto-Renewal and Management Info - Required by Apple */}
+      <View className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-4">
+        <Text className="text-center text-sm text-gray-700 mb-2 font-medium">
+          Auto-Renewable Subscription Terms
+        </Text>
+        <Text className="text-center text-xs text-gray-600 mb-1">
+          • Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period
+        </Text>
+        <Text className="text-center text-xs text-gray-600 mb-1">
+          • Account will be charged for renewal within 24 hours prior to the end of the current period
+        </Text>
+        <Text className="text-center text-xs text-gray-600">
+          • Manage subscriptions and turn off auto-renewal: Settings → Apple ID → Subscriptions
+        </Text>
+      </View>
+
       {/* Terms and Privacy Policy */}
       <View className="flex-row justify-center items-center flex-wrap px-2 mb-4">
         <Text className="text-xs text-gray-400 text-center">By subscribing, you agree to our </Text>

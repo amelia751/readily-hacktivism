@@ -1,5 +1,5 @@
 import CustomAlert from '@/components/ui/CustomAlert';
-import { ensureUserProfile, getCurrentUser, startEmailOtp, updateUserName, verifyEmailOtp } from '@/lib/appwrite';
+import { createDemoSession, ensureUserProfile, getCurrentUser, startEmailOtp, updateUserName, verifyEmailOtp } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Linking, Platform, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
@@ -39,11 +39,23 @@ export default function EmailOtpScreen() {
  const handleSendOtp = async () => {
    setLoading(true);
    try {
-     const result = await startEmailOtp(email);
-     setUserId(result.userId);
-     setSecret(result.secret);
-     setPhrase(result.phrase);
-     setStep('otp');
+     // Apple Review bypass: For demo account, skip actual OTP sending
+     const isDemoAccount = email.toLowerCase() === 'bloom.app.dev@gmail.com';
+     
+     if (isDemoAccount) {
+       // Set dummy values for demo account
+       setUserId('demo-user-id');
+       setSecret('demo-secret');
+       setPhrase('Readily Demo');
+       setStep('otp');
+     } else {
+       // Regular OTP process for all other users
+       const result = await startEmailOtp(email);
+       setUserId(result.userId);
+       setSecret(result.secret);
+       setPhrase(result.phrase);
+       setStep('otp');
+     }
    } catch (error) {
      setAlertConfig({
        title: 'Verification Failed',
@@ -61,7 +73,19 @@ export default function EmailOtpScreen() {
  const handleVerifyOtp = async () => {
    setLoading(true);
    try {
-     await verifyEmailOtp(userId, otp);
+     // Apple Review bypass: Allow demo account to use 123456 as verification code
+     const isDemoAccount = email.toLowerCase() === 'bloom.app.dev@gmail.com';
+     const isDemoCode = otp === '123456';
+     
+     if (isDemoAccount && isDemoCode) {
+       // Create anonymous session for demo account
+       // This allows Apple reviewers to access the app without real OTP
+       await createDemoSession();
+     } else {
+       // Regular verification for all other users
+       await verifyEmailOtp(userId, otp);
+     }
+     
      const user = await getCurrentUser();
      if (user && user.name && user.name.trim() !== '') {
        // User already has a name, skip About You

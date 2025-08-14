@@ -1,4 +1,5 @@
 import { initializeOneSignal } from '@/lib/oneSignal';
+import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
@@ -7,6 +8,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 export default function EnableReminders() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleAllowNotifications = async () => {
@@ -16,15 +18,41 @@ export default function EnableReminders() {
       // Initialize OneSignal and request permissions, wait for completion
       await initializeOneSignal();
       
+      // Save that user has interacted with notifications (either allowed or denied)
+      queryClient.setQueryData(['notificationPreference'], { 
+        hasInteracted: true, 
+        timestamp: Date.now() 
+      });
+      
       // Redirect to home after permissions are handled
       router.replace('/(tabs)/');
     } catch (error) {
       // console.error('Failed to enable notifications:', error);
+      // Still save that user has interacted
+      queryClient.setQueryData(['notificationPreference'], { 
+        hasInteracted: true, 
+        timestamp: Date.now() 
+      });
       // Still redirect even if there's an error
       router.replace('/(tabs)/');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleMaybeLater = () => {
+    // "Maybe Later" should be treated as "No" for Apple Review compliance
+    // This explicitly denies notification permissions by not requesting them
+    // and proceeds to the app, making notifications truly optional
+    
+    // Save that user chose "Maybe Later" to prevent future prompts
+    queryClient.setQueryData(['notificationPreference'], { 
+      hasInteracted: true, 
+      choice: 'later',
+      timestamp: Date.now() 
+    });
+    
+    router.replace('/(tabs)/');
   };
 
   return (
@@ -76,7 +104,7 @@ export default function EnableReminders() {
           </Text>
         </TouchableOpacity>
         {/* Maybe Later */}
-        <TouchableOpacity onPress={() => router.replace('/(tabs)/')} disabled={isLoading}>
+        <TouchableOpacity onPress={handleMaybeLater} disabled={isLoading}>
           <Text className={`text-center text-gray-500 text-base font-medium mb-10 ${isLoading ? 'opacity-50' : ''}`}>
             Maybe Later
           </Text>

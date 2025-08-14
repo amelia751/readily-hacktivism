@@ -2,7 +2,7 @@ import useRevenueCat from '@/hooks/useRevenueCat';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { useState } from 'react';
-import { Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 const UNLOCK_FEATURES = [
   {
@@ -73,6 +73,14 @@ export default function PremiumBenefit() {
     } else {
       router.push('/(upgrade)/freeTrial'); // Show free trial option
     }
+  };
+
+  const openTermsOfUse = () => {
+    Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
+  };
+
+  const openPrivacyPolicy = () => {
+    Linking.openURL('https://www.learnreadily.com/privacy-policy');
   };
 
   return (
@@ -197,8 +205,23 @@ export default function PremiumBenefit() {
 
       {/* Fixed Bottom Action */}
       <View className="px-6 pb-10 bg-white">
+        {/* Subscription Details - Required by Apple */}
+        <View className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 mb-4">
+          <Text className="text-center text-base font-semibold text-indigo-900 mb-1">
+            Readily Premium Subscription
+          </Text>
+          <Text className="text-center text-sm text-indigo-700 mb-2">
+            Auto-renewable subscription • Cancel anytime
+          </Text>
+          <Text className="text-center text-xs text-indigo-600">
+            {selectedPlan === 'annual' 
+              ? `Annual: ${formatPrice(annualPrice)}/year • 12 months • ${formatPrice(monthlyFromAnnual)}/month`
+              : `Monthly: ${formatPrice(monthlyPrice)}/month • 1 month • Renews monthly`}
+          </Text>
+        </View>
+
         <TouchableOpacity
-          className="bg-indigo-600 rounded-full py-4"
+          className="bg-indigo-600 rounded-full py-4 mb-4"
           onPress={handleContinue}
         >
           <Text className="text-white text-center text-lg font-semibold">
@@ -206,7 +229,18 @@ export default function PremiumBenefit() {
           </Text>
         </TouchableOpacity>
         
-
+        {/* Terms and Privacy Policy - Required by Apple */}
+        <View className="flex-row justify-center items-center flex-wrap px-2">
+          <Text className="text-xs text-gray-400 text-center">By continuing, you agree to our </Text>
+          <TouchableOpacity onPress={openTermsOfUse}>
+            <Text className="text-xs text-indigo-600 underline">Terms of Use</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-400"> and </Text>
+          <TouchableOpacity onPress={openPrivacyPolicy}>
+            <Text className="text-xs text-indigo-600 underline">Privacy Policy</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-400">.</Text>
+        </View>
       </View>
     </View>
   );

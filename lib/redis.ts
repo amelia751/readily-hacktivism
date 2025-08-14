@@ -4,7 +4,6 @@ const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 
 
 if (!UPSTASH_REDIS_REST_URL || !UPSTASH_REDIS_REST_TOKEN) {
- console.warn('Redis environment variables not found. Caching will be disabled.');
 }
 
 
@@ -40,7 +39,6 @@ class RedisClient {
 
 
      if (!response.ok) {
-       console.error('Redis request failed:', response.status, response.statusText);
        return null;
      }
 
@@ -48,7 +46,6 @@ class RedisClient {
      const data = await response.json();
      return data.result;
    } catch (error) {
-     console.error('Redis error:', error);
      return null;
    }
  }
@@ -151,7 +148,6 @@ export const dictionaryCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error('Failed to parse cached dictionary entry:', error);
        await redis.del(key); // Clean up corrupted cache
      }
    }
@@ -185,12 +181,10 @@ export const tokenCache = {
        try {
          result.set(token, JSON.parse(value));
        } catch (error) {
-         console.error(`Failed to parse cached token data for ${token}:`, error);
        }
      }
    });
    
-   console.log(`📦 [REDIS BATCH] Retrieved ${result.size}/${tokenTexts.length} tokens from cache`);
    return result;
  },
 
@@ -215,7 +209,6 @@ export const tokenCache = {
      await Promise.all(expirePromises);
    }
    
-   console.log(`📦 [REDIS BATCH] Cached ${tokenDataMap.size} tokens`);
  },
 
 
@@ -228,7 +221,6 @@ export const tokenCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error(`Failed to parse cached token data for ${tokenText}:`, error);
        await redis.del(key);
      }
    }
@@ -253,7 +245,6 @@ export const tokenCache = {
    const deletePromises = keys.map(key => redis.del(key));
    await Promise.all(deletePromises);
    
-   console.log(`🗑️ [REDIS BATCH] Deleted ${tokenTexts.length} tokens from cache`);
  }
 };
 
@@ -293,7 +284,6 @@ export const translationCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error('Failed to parse cached translation:', error);
        await redis.del(key);
      }
    }
@@ -323,7 +313,6 @@ export const userLookupCache = {
      try {
        lookups = JSON.parse(existing);
      } catch (error) {
-       console.error('Failed to parse user lookups:', error);
      }
    }
   
@@ -343,7 +332,6 @@ export const userLookupCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error('Failed to parse user lookups:', error);
      }
    }
   
@@ -387,7 +375,6 @@ export const storyCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error('Failed to parse cached story:', error);
        await redis.del(key); // Clean up corrupted cache
      }
    }
@@ -401,7 +388,6 @@ export const storyCache = {
    const key = cacheKeys.story(storyId);
    const value = JSON.stringify(story);
    await redis.set(key, value, 30 * 24 * 60 * 60); // 30 days
-   console.log(`📦 [REDIS] Story cached: ${storyId}`);
  },
 
 
@@ -413,10 +399,8 @@ export const storyCache = {
    if (cached) {
      try {
        const parsed = JSON.parse(cached);
-       console.log(`🚀 [REDIS] Story with sentences loaded from cache: ${storyId}`);
        return parsed;
      } catch (error) {
-       console.error('Failed to parse cached story with sentences:', error);
        await redis.del(key);
      }
    }
@@ -430,7 +414,6 @@ export const storyCache = {
    const key = cacheKeys.storyWithSentences(storyId);
    const value = JSON.stringify(storyData);
    await redis.set(key, value, 30 * 24 * 60 * 60); // 30 days
-   console.log(`📦 [REDIS] Story with sentences cached: ${storyId} (${storyData.sentences?.length || 0} sentences)`);
  },
 
 
@@ -442,10 +425,8 @@ export const storyCache = {
    if (cached) {
      try {
        const parsed = JSON.parse(cached);
-       console.log(`🚀 [REDIS] Stories list loaded from cache: ${languageCode} (${parsed.length} stories)`);
        return parsed;
      } catch (error) {
-       console.error('Failed to parse cached stories list:', error);
        await redis.del(key);
      }
    }
@@ -459,7 +440,6 @@ export const storyCache = {
    const key = cacheKeys.storiesByLanguage(languageCode);
    const value = JSON.stringify(stories);
    await redis.set(key, value, 7 * 24 * 60 * 60); // 7 days
-   console.log(`📦 [REDIS] Stories list cached: ${languageCode} (${stories.length} stories)`);
  },
 
 
@@ -472,7 +452,6 @@ export const storyCache = {
      try {
        return JSON.parse(cached);
      } catch (error) {
-       console.error('Failed to parse cached story metadata:', error);
        await redis.del(key);
      }
    }
@@ -499,7 +478,6 @@ export const storyCache = {
        try {
          return JSON.parse(item);
        } catch (error) {
-         console.error(`Failed to parse cached story ${storyIds[index]}:`, error);
          redis.del(keys[index]); // Clean up corrupted cache
        }
      }
@@ -524,16 +502,14 @@ export const storyCache = {
    ];
   
    await Promise.all(keys.map(key => redis.del(key)));
-   console.log(`🗑️ [REDIS] Story cache cleared: ${storyId}`);
- },
+  },
 
 
  // Clear language-specific story list cache
  async clearStoriesListCache(languageCode: string): Promise<void> {
    const key = cacheKeys.storiesByLanguage(languageCode);
    await redis.del(key);
-   console.log(`🗑️ [REDIS] Stories list cache cleared: ${languageCode}`);
- }
+  }
 };
 
 // Book reading caching utilities - Very long expiration since books are highly static
@@ -546,10 +522,8 @@ export const bookCache = {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        console.log(`📖 [REDIS] Book loaded from cache: ${bookId}`);
         return parsed;
       } catch (error) {
-        console.error('Failed to parse cached book:', error);
         await redis.del(key);
       }
     }
@@ -562,7 +536,6 @@ export const bookCache = {
     const key = cacheKeys.book(bookId);
     const value = JSON.stringify(book);
     await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
-    console.log(`📦 [REDIS] Book cached: ${bookId} - ${book.name}`);
   },
 
   // Get cached chapters for a book
@@ -573,10 +546,8 @@ export const bookCache = {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        console.log(`📚 [REDIS] Chapters loaded from cache: ${bookId} (${parsed.length} chapters)`);
         return parsed;
       } catch (error) {
-        console.error('Failed to parse cached chapters:', error);
         await redis.del(key);
       }
     }
@@ -589,7 +560,6 @@ export const bookCache = {
     const key = cacheKeys.bookChapters(bookId);
     const value = JSON.stringify(chapters);
     await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
-    console.log(`📦 [REDIS] Chapters cached: ${bookId} (${chapters.length} chapters)`);
   },
 
   // Get cached paragraphs for a chapter
@@ -600,10 +570,8 @@ export const bookCache = {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        console.log(`📄 [REDIS] Paragraphs loaded from cache: ${chapterId} (${parsed.length} paragraphs)`);
         return parsed;
       } catch (error) {
-        console.error('Failed to parse cached paragraphs:', error);
         await redis.del(key);
       }
     }
@@ -616,7 +584,6 @@ export const bookCache = {
     const key = cacheKeys.chapterParagraphs(chapterId);
     const value = JSON.stringify(paragraphs);
     await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
-    console.log(`📦 [REDIS] Paragraphs cached: ${chapterId} (${paragraphs.length} paragraphs)`);
   },
 
   // Get cached extracted tokens for a chapter
@@ -627,10 +594,8 @@ export const bookCache = {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        console.log(`🎯 [REDIS] Chapter tokens loaded from cache: ${chapterId} (${parsed.length} tokens)`);
         return parsed;
       } catch (error) {
-        console.error('Failed to parse cached chapter tokens:', error);
         await redis.del(key);
       }
     }
@@ -643,7 +608,6 @@ export const bookCache = {
     const key = cacheKeys.chapterTokens(chapterId);
     const value = JSON.stringify(tokens);
     await redis.set(key, value, 90 * 24 * 60 * 60); // 90 days
-    console.log(`📦 [REDIS] Chapter tokens cached: ${chapterId} (${tokens.length} tokens)`);
   },
 
   // Get books list by language and optionally level
@@ -654,10 +618,8 @@ export const bookCache = {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        console.log(`📚 [REDIS] Books list loaded from cache: ${languageCode}${level ? ` level ${level}` : ''} (${parsed.length} books)`);
         return parsed;
       } catch (error) {
-        console.error('Failed to parse cached books list:', error);
         await redis.del(key);
       }
     }
@@ -670,7 +632,6 @@ export const bookCache = {
     const key = cacheKeys.booksByLanguage(languageCode, level);
     const value = JSON.stringify(books);
     await redis.set(key, value, 30 * 24 * 60 * 60); // 30 days
-    console.log(`📦 [REDIS] Books list cached: ${languageCode}${level ? ` level ${level}` : ''} (${books.length} books)`);
   },
 
   // Batch operations for better performance
@@ -683,7 +644,6 @@ export const bookCache = {
         try {
           return JSON.parse(item);
         } catch (error) {
-          console.error(`Failed to parse cached book ${bookIds[index]}:`, error);
           redis.del(keys[index]);
         }
       }
@@ -727,7 +687,6 @@ export const bookCache = {
   async clearBookCache(bookId: string): Promise<void> {
     const keys = [cacheKeys.book(bookId), cacheKeys.bookChapters(bookId)];
     await Promise.all(keys.map(key => redis.del(key)));
-    console.log(`🗑️ [REDIS] Book cache cleared: ${bookId}`);
   },
 
   // Clear specific chapter cache (if chapter gets updated)
@@ -737,7 +696,6 @@ export const bookCache = {
       cacheKeys.chapterTokens(chapterId)
     ];
     await Promise.all(keys.map(key => redis.del(key)));
-    console.log(`🗑️ [REDIS] Chapter cache cleared: ${chapterId}`);
  }
 };
 

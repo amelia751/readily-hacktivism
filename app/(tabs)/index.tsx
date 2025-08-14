@@ -53,7 +53,7 @@ const TOOLS = [
   title: 'Voice Coach',
   icon: require('../../assets/features/voice-coach.png'),
   color: '#FFC67F',
-  beta: false,
+  comingSoon: true,
 },
 //  {
 //     title: 'OCR Translator',
@@ -77,18 +77,30 @@ export default function HomeScreen() {
 
  const checkNotificationPermissions = async () => {
    try {
+     // Check if user has already interacted with notification prompt
+     const notificationPreference = queryClient.getQueryData(['notificationPreference']) as { 
+       hasInteracted?: boolean; 
+       choice?: string; 
+       timestamp?: number 
+     } | undefined;
+     
+     // If user has already chosen "Maybe Later" or interacted with notifications, skip prompt
+     if (notificationPreference?.hasInteracted) {
+       return false; // No redirect needed - user has already made their choice
+     }
+     
      // Check if user can request permission (i.e., hasn't been asked before or denied)
      const canRequest = await OneSignal.Notifications.canRequestPermission();
      const hasPermission = await OneSignal.Notifications.getPermissionAsync();
      
-     // If user hasn't been asked for permission yet or can still request permission
-     // and doesn't have permission, redirect to enableReminders
+     // Only show notification prompt if user has never been asked before
+     // This ensures the app works without notifications and respects Apple's guidelines
      if (canRequest && !hasPermission) {
        router.replace('/(popover)/enableReminders');
        return true; // Indicates redirect happened
      }
      
-     return false; // No redirect needed
+     return false; // No redirect needed - app continues normally without notifications
    } catch (error) {
      return false; // Continue with normal flow if there's an error
    }

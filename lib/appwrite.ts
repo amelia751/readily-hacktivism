@@ -27,6 +27,7 @@ export const APPWRITE_TRANSLATE_AUDIO_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRI
 export const APPWRITE_USER_AVATAR_BUCKET_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_AVATAR_BUCKET_ID || process.env.EXPO_PUBLIC_APPWRITE_STORY_IMAGE_BUCKET_ID || '';
 export const APPWRITE_CENTRAL_COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_CENTRAL_COLLECTION_ID!;
 export const APPWRITE_USER_SPEECH_ASSESS_ID = process.env.EXPO_PUBLIC_APPWRITE_USER_SPEECH_ASSESS_ID!;
+export const APPWRITE_PRONUNCIATION_PROFILE_ID = process.env.EXPO_PUBLIC_APPWRITE_PRONUNCIATION_PROFILE_ID!;
 
 const client = new Client();
 client
@@ -190,9 +191,6 @@ export async function loginWithGoogle() {
     const expRedirectUri = 'exp://localhost:8081';
     const customRedirectUri = Linking.createURL('/');
     
-    console.log("DEBUG: Trying exp scheme:", expRedirectUri);
-    console.log("DEBUG: Custom scheme fallback:", customRedirectUri);
-    
     let redirectUri = expRedirectUri;
     
     // Start OAuth2 flow
@@ -200,7 +198,6 @@ export async function loginWithGoogle() {
       OAuthProvider.Google,
       redirectUri
     );
-    console.log("DEBUG: OAuth2Token response:", response);
 
     if (!response) throw new Error("Create OAuth2 token failed");
 
@@ -209,11 +206,9 @@ export async function loginWithGoogle() {
       response.href ? response.href.toString() : response.toString(),
       redirectUri
     );
-    console.log("DEBUG: browserResult:", browserResult);
 
     if (browserResult.type !== "success") {
       // If exp:// failed, try with custom scheme
-      console.log("DEBUG: exp:// failed, trying custom scheme");
       redirectUri = customRedirectUri;
       
       const response2 = await account.createOAuth2Token(
@@ -236,17 +231,14 @@ export async function loginWithGoogle() {
       const url = new URL(browserResult2.url);
       const secret = url.searchParams.get('secret');
       const userId = url.searchParams.get('userId');
-      console.log("DEBUG: secret:", secret, "userId:", userId);
 
       if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
       // Create Appwrite session
       const session = await account.createSession(userId, secret);
-      console.log("DEBUG: Appwrite session created:", session);
 
       // Fetch authenticated user
       const user = await account.get();
-      console.log("DEBUG: Authenticated user:", user);
 
       return user;
     }
@@ -255,21 +247,17 @@ export async function loginWithGoogle() {
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
-    console.log("DEBUG: secret:", secret, "userId:", userId);
 
     if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
     // Create Appwrite session
     const session = await account.createSession(userId, secret);
-    console.log("DEBUG: Appwrite session created:", session);
 
     // Fetch authenticated user
     const user = await account.get();
-    console.log("DEBUG: Authenticated user:", user);
 
     return user;
   } catch (error) {
-    console.error("OAuth login failed:", error);
     return false;
   }
 }
@@ -280,8 +268,6 @@ export async function loginWithFacebook() {
     const expRedirectUri = 'exp://localhost:8081';
     const customRedirectUri = Linking.createURL('/');
     
-    console.log("DEBUG: Facebook trying exp scheme:", expRedirectUri);
-    console.log("DEBUG: Facebook custom scheme fallback:", customRedirectUri);
     
     let redirectUri = expRedirectUri;
 
@@ -290,7 +276,6 @@ export async function loginWithFacebook() {
       OAuthProvider.Facebook,
       redirectUri
     );
-    console.log("DEBUG: Facebook OAuth2Token response:", response);
 
     if (!response) throw new Error("Create OAuth2 token failed");
 
@@ -299,11 +284,9 @@ export async function loginWithFacebook() {
       response.href ? response.href.toString() : response.toString(),
       redirectUri
     );
-    console.log("DEBUG: Facebook browserResult:", browserResult);
 
     if (browserResult.type !== "success") {
       // If exp:// failed, try with custom scheme
-      console.log("DEBUG: Facebook exp:// failed, trying custom scheme");
       redirectUri = customRedirectUri;
       
       const response2 = await account.createOAuth2Token(
@@ -326,17 +309,14 @@ export async function loginWithFacebook() {
       const url = new URL(browserResult2.url);
       const secret = url.searchParams.get('secret');
       const userId = url.searchParams.get('userId');
-      console.log("DEBUG: Facebook secret:", secret, "userId:", userId);
 
       if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
       // Create Appwrite session
       const session = await account.createSession(userId, secret);
-      console.log("DEBUG: Facebook Appwrite session created:", session);
 
       // Fetch authenticated user
       const user = await account.get();
-      console.log("DEBUG: Facebook Authenticated user:", user);
 
       return user;
     }
@@ -345,43 +325,33 @@ export async function loginWithFacebook() {
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
-    console.log("DEBUG: Facebook secret:", secret, "userId:", userId);
 
     if (!secret || !userId) throw new Error("Missing secret/userId in redirect");
 
     // Create Appwrite session
     const session = await account.createSession(userId, secret);
-    console.log("DEBUG: Facebook Appwrite session created:", session);
 
     // Fetch authenticated user
     const user = await account.get();
-    console.log("DEBUG: Facebook Authenticated user:", user);
 
     return user;
   } catch (error) {
-    console.error("Facebook OAuth login failed:", error);
     return false;
   }
 }
 
 export async function loginWithApple() {
-  console.log("🍎 DEBUG: loginWithApple function started");
   try {
-    console.log("DEBUG: Apple Sign In attempting to start...");
     // Try exp:// scheme first (for new Appwrite support), then fall back to custom scheme
     const expRedirectUri = 'exp://localhost:8081';
     const customRedirectUri = Linking.createURL('/'); // This resolves to 'readily://'
     let redirectUri = expRedirectUri;
-    console.log("DEBUG: Apple trying exp scheme:", expRedirectUri);
-    console.log("DEBUG: Apple custom scheme fallback:", customRedirectUri);
 
     // Create OAuth2 session with Appwrite
-    console.log("DEBUG: Apple creating OAuth2 token...");
     const response = await account.createOAuth2Token(
       OAuthProvider.Apple,
       redirectUri
     );
-    console.log("DEBUG: Apple OAuth2Token response:", response);
 
     if (!response) throw new Error("Create OAuth2 token failed");
 
@@ -391,17 +361,12 @@ export async function loginWithApple() {
         ? response.href.toString()
         : response?.toString?.() ?? "";
     const browserResult = await openAuthSessionAsync(urlString, redirectUri);
-    console.log("DEBUG: Apple browserResult:", browserResult);
-    console.log("DEBUG: Apple browserResult type:", browserResult.type);
     
     if (browserResult.type === "success") {
-      console.log("DEBUG: Apple browserResult url:", browserResult.url);
     }
 
     if (browserResult.type !== "success") {
-      console.log("DEBUG: Apple first attempt failed, trying custom scheme");
       // If exp:// failed, try with custom scheme
-      console.log("DEBUG: Apple exp:// failed, trying custom scheme");
       redirectUri = customRedirectUri;
       
       const response2 = await account.createOAuth2Token(
@@ -424,22 +389,16 @@ export async function loginWithApple() {
       const url = new URL(browserResult2.url);
       const secret = url.searchParams.get('secret');
       const userId = url.searchParams.get('userId');
-      console.log("DEBUG: Apple secret:", secret, "userId:", userId);
-      console.log("DEBUG: Apple full URL search params:", url.searchParams.toString());
 
       if (!secret || !userId) {
-        console.log("ERROR: Apple missing secret or userId");
         throw new Error("Missing secret/userId in redirect");
       }
 
       // Create Appwrite session
-      console.log("DEBUG: Apple Creating Appwrite session...");
       const session = await account.createSession(userId, secret);
-      console.log("DEBUG: Apple Appwrite session created:", session);
 
       // Fetch authenticated user
       const user = await account.get();
-      console.log("DEBUG: Apple Authenticated user:", user);
 
       return user;
     }
@@ -448,26 +407,19 @@ export async function loginWithApple() {
     const url = new URL(browserResult.url);
     const secret = url.searchParams.get('secret');
     const userId = url.searchParams.get('userId');
-    console.log("DEBUG: Apple secret:", secret, "userId:", userId);
-    console.log("DEBUG: Apple full URL search params:", url.searchParams.toString());
 
     if (!secret || !userId) {
-      console.log("ERROR: Apple missing secret or userId");
       throw new Error("Missing secret/userId in redirect");
     }
 
     // Create Appwrite session
-    console.log("DEBUG: Apple Creating Appwrite session...");
     const session = await account.createSession(userId, secret);
-    console.log("DEBUG: Apple Appwrite session created:", session);
 
     // Fetch authenticated user
     const user = await account.get();
-    console.log("DEBUG: Apple Authenticated user:", user);
 
     return user;
   } catch (error) {
-    console.log("🍎 ERROR: Apple login failed:", error);
     return false;
   }
 }
@@ -485,6 +437,16 @@ export async function startEmailOtp(email: string) {
 export async function verifyEmailOtp(userId: string, secret: string) {
   try {
     const session = await account.createSession(userId, secret);
+    return session;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function createDemoSession() {
+  try {
+    // Create anonymous session for Apple Review demo account
+    const session = await account.createAnonymousSession();
     return session;
   } catch (error) {
     throw error;
@@ -1896,3 +1858,5 @@ export async function removeScenarioFromUserCollection({
     throw error;
   }
 }
+
+
