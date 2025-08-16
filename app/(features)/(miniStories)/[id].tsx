@@ -1,5 +1,6 @@
 import { LEVELS } from '@/constants/levels';
 import { databases, getDictionaryEntries, storage } from '@/lib/appwrite';
+import { useAnalytics } from '@/lib/analytics';
 import { Course, fetchCourse } from '@/lib/queries';
 import { storyCache } from '@/lib/redis';
 import { useDictionaryStore } from '@/store/useDictionaryStore';
@@ -113,6 +114,7 @@ function extractStoryTokens(sentences: any[]): string[] {
 const ReadStory = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams();
+  const analytics = useAnalytics();
   
   // Fetch course data for current_instruct
   const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -157,6 +159,7 @@ const ReadStory = () => {
   // Add user ID state for token tracking
   const [userId, setUserId] = useState<string>('');
   const [recentTokenClicks, setRecentTokenClicks] = useState<CalculatedTokenData[]>([]);
+  const [sessionStartTime] = useState<number>(Date.now()); // Track session start time
 
   const [story, setStory] = useState<any>(null);
   const [sentences, setSentences] = useState<any[]>([]);
@@ -241,6 +244,17 @@ const ReadStory = () => {
   // Handle token click callback for learning progress
   const handleTokenClickCallback = (tokenData: CalculatedTokenData) => {
     setRecentTokenClicks(prev => [tokenData, ...prev.slice(0, 9)]); // Keep last 10 clicks
+    
+    // Track word interaction for learning progress
+    analytics.trackMiniStoryWordClicked(
+      tokenData.token, 
+      tokenData.translation || 'unknown'
+    );
+    
+    // Track vocabulary learning when user clicks unknown words
+    if (tokenData.statusText === 'New' || tokenData.statusText === 'Learning') {
+      analytics.trackVocabularyLearned(1, 'story');
+    }
   };
 
   // Handle story audio playback when URI is set
@@ -1352,6 +1366,18 @@ const ReadStory = () => {
           disabled={page === totalPages - 1}
           onPress={() => {
             if (page === totalPages - 1) {
+              // Track story completion
+              analytics.trackMiniStoryCompleted(
+                id as string, 
+                Date.now() - (sessionStartTime || Date.now())
+              );
+              analytics.trackLessonCompleted(
+                'mini_stories',
+                'story_reading',
+                1.0, // 100% completion
+                Date.now() - (sessionStartTime || Date.now())
+              );
+              
               // On last page, navigate back or show completion
               router.back();
             } else {

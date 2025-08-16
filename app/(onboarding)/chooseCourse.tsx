@@ -5,6 +5,7 @@ import { useAddCourse, useUpdateUserProfile, useUser } from '@/lib/queries';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
+import { usePostHog } from 'posthog-react-native';
 import { useEffect, useState } from 'react';
 import { Dimensions, Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEVELS } from '../../constants/levels';
@@ -13,6 +14,7 @@ const { width } = Dimensions.get('window');
 
 export default function ChooseCourse() {
   const router = useRouter();
+  const posthog = usePostHog();
   const [i18nReady, setI18nReady] = useState(false);
   const [step, setStep] = useState(0);
   const [nativeLang, setNativeLang] = useState('');
@@ -24,6 +26,11 @@ export default function ChooseCourse() {
   const { data: user } = useUser();
   const updateUserProfileMutation = useUpdateUserProfile();
   const addCourseMutation = useAddCourse();
+
+  // Track when user lands on course selection
+  useEffect(() => {
+    posthog.capture('course_selection_started');
+  }, [posthog]);
 
   // Ensure i18n is ready before using translations
   useEffect(() => {
@@ -216,6 +223,23 @@ export default function ChooseCourse() {
               uid: user.id,
               learn_lang: learnLang,
               level: levelIndex,
+            });
+            
+            // Track successful course selection
+            posthog.capture('course_selected', {
+              native_language: nativeLang,
+              learn_language: learnLang,
+              level: level,
+              level_index: levelIndex
+            });
+
+            // Update user properties with language preferences
+            posthog.identify(user.id, {
+              native_language: nativeLang,
+              learning_language: learnLang,
+              proficiency_level: level,
+              level_index: levelIndex,
+              course_completed: true,
             });
             
             router.replace('/(onboarding)/featureDemo');

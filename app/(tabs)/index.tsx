@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { usePostHog } from 'posthog-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { OneSignal } from 'react-native-onesignal';
@@ -67,6 +68,7 @@ const TOOLS = [
 export default function HomeScreen() {
  const [checking, setChecking] = useState(true);
  const router = useRouter();
+ const posthog = usePostHog();
  const queryClient = useQueryClient();
  const { data: userRaw, isLoading: userLoading } = useQuery({ queryKey: ['user'], queryFn: fetchUser });
  const { data: courseRaw, isLoading: courseLoading } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
@@ -74,6 +76,16 @@ export default function HomeScreen() {
  const course: Course = courseRaw || {};
  const current_learn = course.current_learn || '';
  const courseFeatures = current_learn && COURSE_FEATURES[current_learn] ? COURSE_FEATURES[current_learn] : null;
+
+ // Track home screen view
+ useEffect(() => {
+   if (!userLoading && !courseLoading && user.id) {
+     posthog.capture('home_screen_viewed', {
+       learning_language: current_learn,
+       user_level: course.current_level ?? 0
+     });
+   }
+ }, [posthog, userLoading, courseLoading, user.id, current_learn, course.current_level]);
 
  const checkNotificationPermissions = async () => {
    try {
@@ -194,6 +206,14 @@ export default function HomeScreen() {
                style={{ width: width * 0.42, height: 120 }}
                onPress={() => {
                  if (tool.comingSoon) return; // Don't navigate for coming soon features
+                 
+                 // Track feature click
+                 posthog.capture('feature_clicked', {
+                   feature_name: tool.title.toLowerCase().replace(' ', '_'),
+                   feature_category: 'learning_tools',
+                   is_beta: tool.beta || false
+                 });
+                 
                  route && router.push(route as any);
                }}
              >

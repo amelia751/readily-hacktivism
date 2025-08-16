@@ -1,12 +1,14 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import i18n from '@/i18n';
+import { useAnalytics } from '@/lib/analytics';
 import { registerGlobals } from '@livekit/react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { PostHogProvider } from 'posthog-react-native';
 import React from 'react';
 import { I18nextProvider } from 'react-i18next';
 import 'react-native-reanimated';
@@ -15,6 +17,17 @@ import { getCurrentUser } from '../lib/appwrite';
 
 // Do required setup for LiveKit React-Native
 registerGlobals();
+
+// Analytics initialization component
+function AnalyticsInitializer({ children }: { children: React.ReactNode }) {
+  const analytics = useAnalytics();
+
+  React.useEffect(() => {
+    analytics.initializeSession();
+  }, [analytics]);
+
+  return <>{children}</>;
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -77,28 +90,38 @@ export default function RootLayout() {
   }
 
   return (
-    <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-              <Stack.Screen name="(upgrade)" options={{ headerShown: false }} />
-              <Stack.Screen name="(popover)" options={{ headerShown: false }} />
-              <Stack.Screen name="(features)" options={{ headerShown: false }} />
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-              <Stack.Screen name="(settings)" options={{ headerShown: false }} />
-              <Stack.Screen name="(chat)" options={{ headerShown: false }} />
-              <Stack.Screen name="(friends)" options={{ headerShown: false }} />
-              <Stack.Screen name="(practice)" options={{ headerShown: false }} />
-              <Stack.Screen name="(read)" options={{ headerShown: false }} />
-              <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
-              <Stack.Screen name="(voice)" options={{ headerShown: false }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-            <StatusBar style="auto" />
-        </ThemeProvider>
-      </QueryClientProvider>
-    </I18nextProvider>
+    <PostHogProvider 
+      apiKey={process.env.EXPO_PUBLIC_POSTHOG_API_KEY || ''} 
+                    options={{
+        host: "https://us.i.posthog.com",
+        disabled: !process.env.EXPO_PUBLIC_POSTHOG_API_KEY,
+      }}
+    >
+      <AnalyticsInitializer>
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={queryClient}>
+            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+                <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+                <Stack.Screen name="(upgrade)" options={{ headerShown: false }} />
+                <Stack.Screen name="(popover)" options={{ headerShown: false }} />
+                <Stack.Screen name="(features)" options={{ headerShown: false }} />
+                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                <Stack.Screen name="(settings)" options={{ headerShown: false }} />
+                <Stack.Screen name="(chat)" options={{ headerShown: false }} />
+                <Stack.Screen name="(friends)" options={{ headerShown: false }} />
+                <Stack.Screen name="(practice)" options={{ headerShown: false }} />
+                <Stack.Screen name="(read)" options={{ headerShown: false }} />
+                <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
+                <Stack.Screen name="(voice)" options={{ headerShown: false }} />
+                <Stack.Screen name="+not-found" />
+              </Stack>
+              <StatusBar style="auto" />
+            </ThemeProvider>
+          </QueryClientProvider>
+        </I18nextProvider>
+      </AnalyticsInitializer>
+    </PostHogProvider>
   );
 }

@@ -1,13 +1,20 @@
 import { MAIN_FEATURES } from '@/constants/features';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import React, { useState } from 'react';
+import { usePostHog } from 'posthog-react-native';
+import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 export default function FeatureDemo() {
   const router = useRouter();
+  const posthog = usePostHog();
   const [step, setStep] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
+
+  // Track feature demo start
+  useEffect(() => {
+    posthog.capture('feature_demo_started');
+  }, [posthog]);
 
   // Step 1: Feature Demo
   if (step === 0) {
@@ -40,7 +47,10 @@ export default function FeatureDemo() {
       {/* Continue Button */}
       <TouchableOpacity
           className="bg-indigo-600 rounded-full py-4 mt-5 mb-10"
-          onPress={() => setStep(1)}
+          onPress={() => {
+            posthog.capture('feature_demo_viewed');
+            setStep(1);
+          }}
         >
           <Text className="text-white text-center text-lg font-semibold">Continue</Text>
         </TouchableOpacity>
@@ -112,7 +122,10 @@ export default function FeatureDemo() {
         {/* Continue Button */}
         <TouchableOpacity
           className="bg-indigo-600 rounded-full py-4 mt-8 mb-10"
-          onPress={() => router.push({ pathname: '/(upgrade)/freeTrial', params: { plan: selectedPlan } })}
+          onPress={() => {
+            posthog.capture('onboarding_completed');
+            router.push({ pathname: '/(upgrade)/freeTrial', params: { plan: selectedPlan } });
+          }}
         >
           <Text className="text-white text-center text-lg font-semibold">Continue</Text>
         </TouchableOpacity>

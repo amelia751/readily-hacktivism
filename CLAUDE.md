@@ -139,19 +139,22 @@ Key environment variables (set in `.env` or Expo config):
 
 ## Key Features
 
-### Core Learning Features
-- **AI Conversations**: Real-time voice chat with AI tutors
-- **Stories**: Interactive mini-stories with vocabulary
-- **Roleplay**: Scenario-based conversation practice
-- **Translation**: Text translation with pronunciation
-- **OCR**: Optical Character Recognition for text extraction
-- **Pinyin**: Chinese pronunciation and tone practice
-- **Dictionary**: Smart vocabulary with usage examples
-- **Practice**: Drills, flashcards, and vocabulary exercises
-- **Reading**: Comprehension exercises with books
+### Core Learning Features (Production Ready)
+- **Mini Stories**: Interactive stories with vocabulary learning
+- **Smart Read**: Reading comprehension with books and articles
+- **Roleplay**: AI-powered conversation scenarios
+- **Translate**: Text translation with pronunciation
+- **Chat With Anyone**: Real-time messaging with language partners
+- **Custom Drills**: Personalized practice exercises
+- **Flashcards**: Spaced repetition vocabulary review
+- **Vocabulary Collections**: User's saved words and phrases
+
+### Coming Soon Features
+- **Speak**: Conversation practice mode
+- **Voice Coach**: Pronunciation improvement tool
 
 ### Technical Features
-- **Real-time Audio**: LiveKit integration for voice calls
+- **Real-time Messaging**: Chat system with translation support
 - **Offline Caching**: Audio and data caching for offline use
 - **Multi-language**: Support for multiple learning languages
 - **User Profiles**: Avatar, progress tracking, course management

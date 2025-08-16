@@ -6,6 +6,7 @@ import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { LEVELS } from '@/constants/levels';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import { account, addStoryToUserCollection, APPWRITE_RESOURCE_DATABASE_ID, archiveUserStory, databases, getUserClickedStories, getUserCourseDocument, removeStoryFromUserCollection, storage, updateStoryPrivacy } from '@/lib/appwrite';
+import { useAnalytics } from '@/lib/analytics';
 import { fetchCourse } from '@/lib/queries';
 import { storyCache } from '@/lib/redis';
 import { processSentence } from '@/utils/storySentence';
@@ -318,6 +319,7 @@ const MiniStories = () => {
   const [selectedLevel, setSelectedLevel] = useState(-1); // -1 means "All"
   const ITEMS_PER_PAGE = 10;
   const router = useRouter();
+  const analytics = useAnalytics();
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(0)).current;
   const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
@@ -416,8 +418,13 @@ const MiniStories = () => {
   // Handle story click - track if from explore tab
   const handleStoryClick = async (story: any) => {
     try {
+      // Track story click
+      analytics.trackMiniStoryStarted(story.$id);
+      analytics.trackFeatureClicked('mini_story_opened', 'mini_stories');
+      
       // Check if story is premium and user is not premium
       if (story.premium && !isUserPremium) {
+        analytics.trackPaywallShown('mini_stories', 'premium_story_clicked');
         setPremiumModalVisible(true);
         return;
       }
@@ -594,9 +601,15 @@ const MiniStories = () => {
       try {
         const user = await account.get();
         setUserId(user?.$id || '');
+        
+        // Track screen view
+        analytics.trackScreenViewed('mini_stories', {
+          user_id: user?.$id,
+          learning_language: current_learn
+        });
       } catch {}
     })();
-  }, []);
+  }, [analytics, current_learn]);
 
   // Enhanced fetch user's stories with Redis caching
   const [yourLoading, setYourLoading] = useState(false);

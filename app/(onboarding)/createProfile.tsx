@@ -1,6 +1,7 @@
 import { avatarFilenames, avatarMap } from '@/constants/preloadedAvatars';
 import { createUserFriendDocument, getCurrentUser, updateUserProfile } from '@/lib/appwrite';
 import { useRouter } from 'expo-router';
+import { usePostHog } from 'posthog-react-native';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -12,6 +13,12 @@ export default function CreateProfile() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const posthog = usePostHog();
+
+  // Track when user lands on create profile screen
+  useEffect(() => {
+    posthog.capture('profile_creation_started');
+  }, [posthog]);
 
   // Check if user already has profile and redirect if so
   useEffect(() => {
@@ -76,6 +83,23 @@ export default function CreateProfile() {
       
       // 4. Create friend collection document
       await createUserFriendDocument(appwriteUser.$id, username, appwriteUser.name || '', avatarLabel);
+      
+      // Track successful profile creation
+      posthog.capture('profile_created', {
+        username: username,
+        avatar_selected: avatarLabel,
+        has_avatar: true,
+        username_set: true
+      });
+
+      // Set user properties in PostHog
+      posthog.identify(appwriteUser.$id, {
+        username: username,
+        avatar: avatarLabel,
+        user_id: appwriteUser.$id,
+        name: appwriteUser.name || '',
+        profile_completed: true,
+      });
       
       setLoading(false);
       router.replace('/(onboarding)/chooseCourse');
