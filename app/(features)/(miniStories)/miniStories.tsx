@@ -12,6 +12,7 @@ import { storyCache } from '@/lib/redis';
 import { processSentence } from '@/utils/storySentence';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import useRevenueCat from '@/hooks/useRevenueCat';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import { Eye, EyeOff, Search, Trash2, X } from 'lucide-react-native';
@@ -354,8 +355,9 @@ const MiniStories = () => {
   const [showLearn, setShowLearn] = useState(false); // Start with learn language (Chinese)
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
   
-  // Check if user is premium
-  const isUserPremium = course?.role === 'premium' || course?.role === 'paid';
+  // Check if user is premium - consider both database role and RevenueCat subscription
+  const { isPremiumMember } = useRevenueCat();
+  const isUserPremium = course?.role === 'premium' || course?.role === 'paid' || course?.role === 'annual' || course?.role === 'monthly' || course?.role === 'trial' || isPremiumMember;
   const [premiumModalVisible, setPremiumModalVisible] = useState(false);
   
   // Translation states

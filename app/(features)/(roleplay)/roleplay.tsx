@@ -10,6 +10,7 @@ import { fetchCourse } from '@/lib/queries';
 import { retryConfig, withRetry } from '@/utils/retryUtils';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import useRevenueCat from '@/hooks/useRevenueCat';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { useRouter } from 'expo-router';
@@ -513,8 +514,9 @@ const Roleplay = () => {
   const learnLang = LEARN_LANGUAGES.find(l => l.code === current_learn);
   const [showLearn, setShowLearn] = useState(true);
 
-  // Check if user is premium
-  const isUserPremium = course?.role === 'premium' || course?.role === 'paid';
+  // Check if user is premium - consider both database role and RevenueCat subscription
+  const { isPremiumMember } = useRevenueCat();
+  const isUserPremium = course?.role === 'premium' || course?.role === 'paid' || course?.role === 'annual' || course?.role === 'monthly' || course?.role === 'trial' || isPremiumMember;
 
 
   // Helper function to determine font size based on language
