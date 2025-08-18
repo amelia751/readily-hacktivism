@@ -7,6 +7,7 @@ import {
   fetchWithJwt,
   getDictionaryEntries,
   getTranslationFromArray,
+  getUsageEntry,
   saveTermToAppwrite,
   storage
 } from '@/lib/appwrite';
@@ -188,7 +189,7 @@ const cacheInvalidation = {
  // Clear all caches for a specific term
  async invalidateTerm(language: string, term: string) {
    // Normalize term for consistent cache invalidation
-   const normalizedTerm = term.toLowerCase().trim();
+   const normalizedTerm = normalizeWordForLookup(term);
    const cacheKey = `${language}-${normalizedTerm}`;
   
    // Clear component cache
@@ -225,6 +226,23 @@ function stripCodeFences(str: string) {
    .replace(/^```\s*/i, '')
    .replace(/```$/i, '')
    .trim();
+}
+
+// Helper to normalize words for dictionary lookup by removing punctuation
+function normalizeWordForLookup(word: string): string {
+ // Remove common punctuation marks but preserve letters, numbers, spaces, hyphens, and apostrophes
+ // This handles cases like: ¡Hola!, "hello", (word), etc.
+ const cleaned = word
+   // Remove leading punctuation: ¡¿"'«»„"‚''()[]{}<>
+   .replace(/^[¡¿"'«»„"‚''()\[\]{}<>¨´`~^°§¶†‡•‰‱※‼‽⁇⁈⁉⁎⁏⁐⁑⁒⁓⁔⁕⁖⁗⁘⁙⁚⁛⁜⁝⁞⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎]+/, '')
+   // Remove trailing punctuation: !?.,:;"'«»„"‚''()[]{}<>
+   .replace(/[!?.,:;"'«»„"‚''()\[\]{}<>¨´`~^°§¶†‡•‰‱※‼‽⁇⁈⁉⁎⁏⁐⁑⁒⁓⁔⁕⁖⁗⁘⁙⁚⁛⁜⁝⁞⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎]+$/, '')
+   // Remove remaining special punctuation that shouldn't be in dictionary terms
+   .replace(/[¡¿"'«»„"‚''()<>¨´`~^°§¶†‡•‰‱※‼‽⁇⁈⁉⁎⁏⁐⁑⁒⁓⁔⁕⁖⁗⁘⁙⁚⁛⁜⁝⁞]/g, '')
+   .toLowerCase()
+   .trim();
+ 
+ return cleaned;
 }
 
 
@@ -470,6 +488,7 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
  const [userError, setUserError] = useState('');
  const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
  const [masterStates, setMasterStates] = useState<{ [key: string]: boolean }>({});
+ const [usageTranslations, setUsageTranslations] = useState<{ [key: string]: string }>({});
  const { data: courseRaw } = useQuery({ queryKey: ['course'], queryFn: fetchCourse });
  const course: Course = courseRaw || {};
  const current_learn = course.current_learn || '';
@@ -574,8 +593,25 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
 
  // Only ONE lookup: if not found, generate ALL translations at once and save
  const handleLookup = async () => {
-   // Normalize word to lowercase for consistent lookups across all cache layers
-   const normalizedWord = word.toLowerCase().trim();
+   // Normalize word by removing punctuation for consistent lookups across all cache layers
+   const normalizedWord = normalizeWordForLookup(word);
+   
+   // Debug logging for punctuation handling
+   if (word !== normalizedWord) {
+     console.log(`🔤 [DICTIONARY] Normalized "${word}" → "${normalizedWord}"`);
+   }
+   
+   // If normalized word is empty (was only punctuation), don't lookup
+   if (!normalizedWord || normalizedWord.length < 1) {
+     console.log(`⚠️ [DICTIONARY] Word "${word}" normalized to empty string, skipping lookup`);
+     setEntries([]);
+     setAudioID(null);
+     setAudioUri(null);
+     setSaveStatus('error');
+     setLoading(false);
+     return;
+   }
+   
    const cacheKey = `${current_learn}-${normalizedWord}`;
   
    // Check LRU cache first to avoid redundant database calls
@@ -587,6 +623,8 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
        setAudioID(cached.audioID);
        if (cached.entries.length > 0) {
          await fetchAndSetAudioUri(cached.entries[0].term, cached.audioID);
+         // Fetch usage translations for cached entries
+         await fetchUsageTranslations(cached.entries);
        }
        setSaveStatus('success');
        return;
@@ -617,6 +655,8 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
          if (audioId) {
            await fetchAndSetAudioUri(dictionaryStoreDef.term, audioId);
          }
+         // Fetch usage translations for Zustand store entries
+         await fetchUsageTranslations([dictionaryStoreDef]);
          setSaveStatus('success');
          return;
        }
@@ -761,6 +801,8 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
        setAudioID(newAudioID);
        if (foundArr.length > 0) {
          await fetchAndSetAudioUri(foundArr[0].term, newAudioID);
+         // Fetch usage translations for all entries
+         await fetchUsageTranslations(foundArr);
        }
       
        // Cache the result in LRU cache to avoid future database calls for the same word
@@ -853,6 +895,46 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
    return arrayToTranslations(translationsArray);
  };
 
+ // Function to fetch usage translations for all entries
+ const fetchUsageTranslations = async (entries: any[]) => {
+   if (!current_instruct) return;
+   
+   const translations: { [key: string]: string } = {};
+   
+   for (const entry of entries) {
+     if (entry.usage) {
+       try {
+         const usageData = await getUsageEntry({ language: current_learn, sentence: entry.usage });
+         if (usageData && usageData.translations) {
+           // Handle both array and object format
+           let translationText = '';
+           
+           if (Array.isArray(usageData.translations)) {
+             // Array format - convert to object first
+             const translationsObj = arrayToTranslations(usageData.translations);
+             translationText = translationsObj[current_instruct]?.definition || '';
+           } else if (typeof usageData.translations === 'object') {
+             // Already an object
+             translationText = usageData.translations[current_instruct] || '';
+           } else if (typeof usageData.translations === 'string') {
+             // Legacy JSON string format
+             const parsed = JSON.parse(usageData.translations);
+             translationText = parsed[current_instruct] || '';
+           }
+           
+           if (translationText) {
+             translations[entry.usage] = translationText;
+           }
+         }
+       } catch (error) {
+         console.error(`Failed to fetch usage translation for: ${entry.usage}`, error);
+       }
+     }
+   }
+   
+   setUsageTranslations(prev => ({ ...prev, ...translations }));
+ };
+
 
  // DictionaryCard: decodes translations object
  const DictionaryCard = ({ entry, isMaster, onMasterClick }: { entry: any; isMaster: boolean; onMasterClick: () => void }) => {
@@ -914,7 +996,13 @@ const SmartDictionary = React.forwardRef<SmartDictionaryRef, {
            {getTranslationForLanguage(entry.translations, current_instruct)}
          </Text>
          {entry.usage && (
-           <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}><Text className="font-bold">Usage: </Text>{entry.usage}</Text>
+           <Text className="text-base mb-1" style={{ fontFamily: fontFamily === 'System' ? undefined : fontFamily, fontSize, lineHeight: fontSize && lineSpacing ? fontSize * lineSpacing : undefined }}>
+             <Text className="font-bold">Usage: </Text>
+             {entry.usage}
+             {usageTranslations[entry.usage] && (
+               <Text className="text-gray-600"> ({usageTranslations[entry.usage]})</Text>
+             )}
+           </Text>
          )}
        </View>
      </View>
