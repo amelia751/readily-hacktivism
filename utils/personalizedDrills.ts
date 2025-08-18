@@ -90,9 +90,26 @@ export const generateTranslationDrill = async (
     
     if (!correctTranslation) return null;
 
-    // Get other user tokens for distractors
+    // Get usage sentence tokens to exclude from distractors
+    let usageTokens: string[] = [];
+    try {
+      const usageData = await getUsageEntry({ language: languageCode, sentence: entry.usage });
+      if (usageData?.tokens) {
+        usageTokens = JSON.parse(usageData.tokens);
+      }
+    } catch (e) {
+      // Fallback: split by spaces if tokens parsing fails
+      if (entry.usage) {
+        usageTokens = entry.usage.split(' ');
+      }
+    }
+
+    // Get other user tokens for distractors, excluding tokens from usage sentence
     const allTokens = await getUserTokens(userId, languageCode);
-    const otherTokens = allTokens.filter(t => t.text !== token.text);
+    const otherTokens = allTokens.filter(t => 
+      t.text !== token.text && 
+      !usageTokens.includes(t.text) // Exclude tokens that appear in the usage sentence
+    );
     
     // Generate distractors by getting translations of other tokens
     const distractors: string[] = [];

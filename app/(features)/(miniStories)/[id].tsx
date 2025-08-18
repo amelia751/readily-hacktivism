@@ -1,6 +1,6 @@
 import { LEVELS } from '@/constants/levels';
-import { databases, getDictionaryEntries, storage } from '@/lib/appwrite';
 import { useAnalytics } from '@/lib/analytics';
+import { databases, getDictionaryEntries, storage } from '@/lib/appwrite';
 import { Course, fetchCourse } from '@/lib/queries';
 import { storyCache } from '@/lib/redis';
 import { useDictionaryStore } from '@/store/useDictionaryStore';
@@ -247,12 +247,12 @@ const ReadStory = () => {
     
     // Track word interaction for learning progress
     analytics.trackMiniStoryWordClicked(
-      tokenData.token, 
-      tokenData.translation || 'unknown'
+      tokenData.text, 
+      'unknown' // No translation available in CalculatedTokenData
     );
     
     // Track vocabulary learning when user clicks unknown words
-    if (tokenData.statusText === 'New' || tokenData.statusText === 'Learning') {
+    if (tokenData.status === 'new' || tokenData.status === 'learning') {
       analytics.trackVocabularyLearned(1, 'story');
     }
   };
@@ -1279,14 +1279,12 @@ const ReadStory = () => {
                 if (!translation) return null;
                 
                 return (
-                  <Animated.View 
+                  <View 
                     key={`translation-${item.sentenceIdx}`} 
                     style={{ 
                       width: '100%', 
                       marginTop: 4, 
                       marginBottom: fontSize * 0.5,
-                      opacity: translationOpacity,
-                      transform: [{ scale: translationScale }]
                     }}
                   >
                     <Text
@@ -1301,7 +1299,7 @@ const ReadStory = () => {
                     >
                       {translation}
                     </Text>
-                  </Animated.View>
+                  </View>
                 );
               };
 

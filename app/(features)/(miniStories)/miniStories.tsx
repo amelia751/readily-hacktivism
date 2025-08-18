@@ -196,7 +196,8 @@ const StoryItem = ({
             : item.description}
           className={`text-gray-500 mb-2 ${getStoryFontSizes(showLearn ? current_instruct : (item.language || current_learn)).descriptionClass}`}
         />
-        <View className="flex-row items-center mt-0.5">
+        {/* Learning progress indicators - Commented out as not implemented yet */}
+        {/* <View className="flex-row items-center mt-0.5">
           <View className="flex-row items-center mr-4">
             <View className="w-4 h-2 bg-sky-400 rounded mr-1" />
             <Text className="text-sky-400 font-semibold text-sm">18</Text>
@@ -209,7 +210,7 @@ const StoryItem = ({
             <View className="w-4 h-2 bg-green-500 rounded mr-1" />
             <Text className="text-green-500 font-semibold text-sm">88%</Text>
           </View>
-        </View>
+        </View> */}
       </View>
       </TouchableOpacity>
       
