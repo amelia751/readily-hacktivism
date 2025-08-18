@@ -122,13 +122,29 @@ async function translateAndTokenize(message: string, targetLanguage: string): Pr
   staticTokens: string[] 
 }> {
   return withRetry(async () => {
-  const prompt = `You are a multilingual expert language assistant. 
+  const prompt = `You are an expert multilingual translator specializing in casual conversation, slang, and code-switching between languages.
 
-CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${targetLanguage} language. Do NOT translate to any other language, even if the message is short or unclear. If the target language is Chinese (zh-CN), translate ONLY to Chinese. If the target language is English (en), translate ONLY to English. Never deviate from the specified target language.
+CRITICAL INSTRUCTION: You MUST translate the message to EXACTLY ${targetLanguage} language. Do NOT translate to any other language, even if the message is short or unclear.
+
+SPECIAL HANDLING FOR MULTILINGUAL MESSAGES:
+- The user may mix multiple languages in one message (code-switching)
+- Recognize slang, informal expressions, and cultural terms from ANY language
+- Understand the FULL MEANING including cultural context and emotional tone
+- Translate the COMPLETE INTENT, not just literal words
+
+EXAMPLES OF MULTILINGUAL HANDLING:
+- "Hello em iu" (English + Vietnamese) → "Ni hao baobei" (Chinese) - "em iu" means "baby/darling" in Vietnamese
+- "Je t'aime so much" (French + English) → "Wo ai ni hen duo" (Chinese) - expressing deep love
+- "Gracias bro" (Spanish + English) → "Xie xie xiongdi" (Chinese) - casual thanks to a friend
+- "Arigato gozaimasu my friend" (Japanese + English) → "Xie xie wo de pengyou" (Chinese)
 
 Given the following message, please perform these 4 tasks:
 
-1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational, appropriate for friendly chat between language learners). 
+1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational, capturing full cultural meaning). 
+   - CRITICAL: Analyze ALL parts of mixed-language messages
+   - Identify slang, informal terms, and cultural expressions from ANY source language
+   - Translate the complete emotional and cultural intent, not just literal meaning
+   - Use appropriate level of formality/informality matching the original tone
    - IMPORTANT: If ${targetLanguage} is "zh-CN" or contains "Chinese", translate ONLY to Chinese
    - IMPORTANT: If ${targetLanguage} is "en" or contains "English", translate ONLY to English
    - IMPORTANT: If ${targetLanguage} is "es" or contains "Spanish", translate ONLY to Spanish

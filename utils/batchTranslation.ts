@@ -105,8 +105,24 @@ TARGET LANGUAGE ENFORCEMENT FOR ${targetLanguage}:
 - If ${targetLanguage} is "ko" or contains "Korean", ALL translations must be in Korean
 - NEVER mix languages in your response
 
+SPECIAL HANDLING FOR MULTILINGUAL MESSAGES:
+- Users may mix multiple languages in one message (code-switching)
+- Recognize slang, informal expressions, and cultural terms from ANY language
+- Understand the FULL MEANING including cultural context and emotional tone
+- Translate the COMPLETE INTENT, not just literal words
+
+EXAMPLES OF MULTILINGUAL HANDLING:
+- "Hello em iu" (English + Vietnamese) → "Ni hao baobei" (Chinese) - "em iu" means "baby/darling" in Vietnamese
+- "Je t'aime so much" (French + English) → "Wo ai ni hen duo" (Chinese) - expressing deep love
+- "Gracias bro" (Spanish + English) → "Xie xie xiongdi" (Chinese) - casual thanks to a friend
+- "Arigato gozaimasu my friend" (Japanese + English) → "Xie xie wo de pengyou" (Chinese)
+
 For each message below, perform these 4 tasks:
-1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational)
+1. TRANSLATE the message into ${targetLanguage} language ONLY (natural, conversational, capturing full cultural meaning)
+   - CRITICAL: Analyze ALL parts of mixed-language messages
+   - Identify slang, informal terms, and cultural expressions from ANY source language
+   - Translate the complete emotional and cultural intent, not just literal meaning
+   - Use appropriate level of formality/informality matching the original tone
 2. TOKENIZE the TRANSLATED sentence into natural language learning units
 3. CATEGORIZE CLICKABLE TOKENS (actual words/characters, not punctuation or foreign words)
 4. CATEGORIZE STATIC TOKENS (punctuation marks and foreign words)
