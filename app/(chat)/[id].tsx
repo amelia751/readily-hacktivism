@@ -1,5 +1,4 @@
 import ChatBubble from '@/components/ChatBubble';
-import ConnectionStatus from '@/components/ConnectionStatus';
 import { CourseToggle } from '@/components/courseToggle';
 import { avatarMap } from '@/constants/preloadedAvatars';
 import { account, client, databases, fetchWithJwt, getDictionaryEntries, Query, RealtimeResponseEvent, restoreConsoleLogging, suppressAppwriteErrors } from '@/lib/appwrite';
@@ -197,7 +196,6 @@ REMINDER: Translate ONLY to ${targetLanguage}, no other language allowed.`;
       staticTokens: Array.isArray(parsed.staticTokens) ? parsed.staticTokens : []
     };
   }, retryConfig.translation).catch(error => {
-    // console.error('Translation failed after retries:', error);
     return {
       translation: 'Translation unavailable',
       allTokens: [],
@@ -253,8 +251,6 @@ export default function ChatScreen() {
   const [currentLearnLanguage, setCurrentLearnLanguage] = useState<string>('');
   const [isTyping, setIsTyping] = useState(false);
   const [friendTyping, setFriendTyping] = useState(false);
-  const [connectionState, setConnectionState] = useState<'connected' | 'disconnected' | 'reconnecting'>('connected');
-  const [showConnectionStatus, setShowConnectionStatus] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const navigation = useNavigation();
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -300,7 +296,6 @@ export default function ChatScreen() {
   // Watch for language changes and reload messages
   useEffect(() => {
     if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
-      // console.log('Language changed from', currentLearnLanguage, 'to', courseLearnLanguage);
       setCurrentLearnLanguage(courseLearnLanguage);
       
       // Check for failed translations before reloading
@@ -332,7 +327,6 @@ export default function ChatScreen() {
       const failedMessageIds = detectFailedTranslations(allMessagesResponse.documents, language);
       
       if (failedMessageIds.length > 0) {
-        // console.log(`🔄 [CHAT RETRY] Found ${failedMessageIds.length} failed translations for ${language}`);
         
         const retryResults = await retryFailedTranslations(
           failedMessageIds,
@@ -343,7 +337,6 @@ export default function ChatScreen() {
         );
 
         if (retryResults.length > 0) {
-          // console.log(`✅ [CHAT RETRY] Successfully retried ${retryResults.length} translations`);
           
           // Update local state with successful retries
           setMessages(prev => prev.map(msg => {
@@ -362,7 +355,6 @@ export default function ChatScreen() {
         }
       }
     } catch (error) {
-      // console.error('❌ [CHAT RETRY] Failed to retry failed translations:', error);
     }
   };
 
@@ -396,10 +388,8 @@ export default function ChatScreen() {
         await Promise.all(updatePromises);
         
         if (unreadResponse.documents.length > 0) {
-          // console.log(`Marked ${unreadResponse.documents.length} messages as read`);
         }
       } catch (error) {
-        // console.error('Failed to mark messages as read:', error);
       }
     };
 
@@ -424,7 +414,6 @@ export default function ChatScreen() {
   }, [id, currentUserId]);
 
   const setupRealtimeSubscriptions = () => {
-    console.log('🔄 [REALTIME] Setting up real-time subscriptions for room:', id);
 
     // 1. Subscribe to new messages in this room
     try {
@@ -434,13 +423,9 @@ export default function ChatScreen() {
           try {
             // Check for error events first
             if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
-              console.log('🔄 [REALTIME] Connection error detected (suppressed)');
-              setConnectionState('disconnected');
-              setShowConnectionStatus(true);
               return;
             }
             
-            // console.log('✅ [REALTIME] Message event:', response.events);
             
             if (response.events.includes('databases.*.collections.*.documents.*.create')) {
               // New message created
@@ -456,24 +441,13 @@ export default function ChatScreen() {
               }
             }
           } catch (error) {
-            console.error('❌ [REALTIME] Message handling error:', error);
-            setConnectionState('disconnected');
-            setShowConnectionStatus(true);
           }
         }
       );
 
       messageSubscriptionRef.current = messageUnsubscribe;
-      console.log('✅ [REALTIME] Message subscription established');
-      
-      // Mark as connected when subscription succeeds
-      setConnectionState('connected');
-      setShowConnectionStatus(false);
       
     } catch (error) {
-      console.error('❌ [REALTIME] Failed to subscribe to messages:', error);
-      setConnectionState('disconnected');
-      setShowConnectionStatus(true);
     }
 
     // 2. Subscribe to room updates (typing indicators, etc.)
@@ -484,32 +458,21 @@ export default function ChatScreen() {
           try {
             // Check for error events first
             if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
-              console.log('🔄 [REALTIME] Room connection error detected (suppressed)');
-              setConnectionState('disconnected');
-              setShowConnectionStatus(true);
               return;
             }
             
-            // console.log('✅ [REALTIME] Room event:', response.events);
             
             if (response.events.includes('databases.*.collections.*.documents.*.update')) {
               const updatedRoom = response.payload;
               handleRoomUpdate(updatedRoom);
             }
           } catch (error) {
-            console.error('❌ [REALTIME] Room handling error:', error);
-            setConnectionState('disconnected');
-            setShowConnectionStatus(true);
           }
         }
       );
 
       roomSubscriptionRef.current = roomUnsubscribe;
-      console.log('✅ [REALTIME] Room subscription established');
     } catch (error) {
-      console.error('❌ [REALTIME] Failed to subscribe to room updates:', error);
-      setConnectionState('disconnected');
-      setShowConnectionStatus(true);
     }
 
     // 3. Subscribe to friend status updates
@@ -523,41 +486,28 @@ export default function ChatScreen() {
               try {
                 // Check for error events first
                 if (response.events.some(event => event.includes('error') || event.includes('disconnect'))) {
-                  console.log('🔄 [REALTIME] Friend connection error detected (suppressed)');
-                  setConnectionState('disconnected');
-                  setShowConnectionStatus(true);
                   return;
                 }
                 
-                // console.log('✅ [REALTIME] Friend status event:', response.events);
                 
                 if (response.events.includes('databases.*.collections.*.documents.*.update')) {
                   const updatedFriend = response.payload;
                   setFriend(prev => prev ? { ...prev, status: updatedFriend.status || 'offline' } : null);
                 }
               } catch (error) {
-                console.error('❌ [REALTIME] Friend handling error:', error);
-                setConnectionState('disconnected');
-                setShowConnectionStatus(true);
               }
             }
           );
 
           friendSubscriptionRef.current = friendUnsubscribe;
-          console.log('✅ [REALTIME] Friend subscription established');
         }
       } catch (error) {
-        console.error('❌ [REALTIME] Failed to subscribe to friend updates:', error);
-        setConnectionState('disconnected');
-        setShowConnectionStatus(true);
       }
     }
     
-    console.log('✅ [REALTIME] All subscriptions established successfully');
   };
 
   const cleanupSubscriptions = () => {
-    console.log('Cleaning up real-time subscriptions');
     
     if (messageSubscriptionRef.current) {
       messageSubscriptionRef.current();
@@ -576,11 +526,7 @@ export default function ChatScreen() {
   };
 
   const handleNewRealtimeMessage = async (newMessage: any) => {
-    // console.log('Handling new real-time message:', newMessage);
     
-    // Mark connection as healthy when receiving messages
-    setConnectionState('connected');
-    setShowConnectionStatus(false);
     
     // Convert UTC timestamp to local timezone
     const utcDate = new Date(newMessage.$createdAt);
@@ -619,7 +565,6 @@ export default function ChatScreen() {
         clickableTokens = JSON.parse(existingClickableTokensStr);
         staticTokens = JSON.parse(existingStaticTokensStr);
       } catch (error) {
-        // console.error('Failed to parse existing tokens:', error);
       }
 
       chatMessage = {
@@ -662,7 +607,6 @@ export default function ChatScreen() {
       // Check if message already exists in current state
       const existingIndex = prev.findIndex(msg => msg.id === newMessage.$id);
       if (existingIndex !== -1) {
-        // console.log('Message already exists in state, skipping duplicate');
         return prev;
       }
 
@@ -686,7 +630,6 @@ export default function ChatScreen() {
   };
 
   const handleUpdatedRealtimeMessage = (updatedMessage: any) => {
-    // console.log('Handling updated real-time message:', updatedMessage);
     
     setMessages(prev => prev.map(msg => {
       if (msg.id === updatedMessage.$id) {
@@ -716,7 +659,6 @@ export default function ChatScreen() {
             clickableTokens = JSON.parse(newClickableTokensStr);
             staticTokens = JSON.parse(newStaticTokensStr);
           } catch (error) {
-            // console.error('Failed to parse updated tokens:', error);
           }
 
           return {
@@ -742,7 +684,6 @@ export default function ChatScreen() {
   };
 
   const handleRoomUpdate = (updatedRoom: any) => {
-    // console.log('Handling room update:', updatedRoom);
     
     // Update local room state
     setChatRoom(updatedRoom);
@@ -752,7 +693,6 @@ export default function ChatScreen() {
       const typingUsers = updatedRoom.typing_users || [];
       const friendTypingNow = typingUsers.some((userId: string) => userId !== currentUserId);
       setFriendTyping(friendTypingNow);
-      // console.log(`👁️ Friend typing status: ${friendTypingNow}`);
     }
   };
 
@@ -765,7 +705,6 @@ export default function ChatScreen() {
         { have_read: true }
       );
     } catch (error) {
-      // console.error('Failed to mark message as read:', error);
     }
   };
 
@@ -810,10 +749,7 @@ export default function ChatScreen() {
         return msg;
       }));
 
-      console.log(`✅ Background translation completed for ${language}: "${result.translation}"`);
-      console.log(`🔄 UI updated manually for message ${messageDoc.$id}`);
     } catch (error) {
-      console.error('❌ Failed to translate message in background:', error);
       
       // Update UI to show translation failed
       setMessages(prev => prev.map(msg => {
@@ -858,11 +794,9 @@ export default function ChatScreen() {
         );
 
         setIsTyping(typing);
-        // console.log(`✅ Typing indicator updated: ${typing ? 'started' : 'stopped'} typing`);
       } catch (updateError: any) {
         // Check if it's a schema/attribute error
         if (updateError.message?.includes('typing_users') || updateError.message?.includes('Unknown attribute')) {
-          // console.log('⚠️ typing_users attribute not found in database schema. Skipping typing indicator.');
           // Still update local state for UI feedback
           setIsTyping(typing);
           return;
@@ -870,7 +804,6 @@ export default function ChatScreen() {
         throw updateError; // Re-throw if it's a different error
       }
     } catch (error: any) {
-      // console.error('Failed to update typing indicator:', error);
       // Don't show this error to users since typing indicators are not critical
     }
   };
@@ -902,7 +835,6 @@ export default function ChatScreen() {
       setLoading(true);
 
       if (!APPWRITE_CHAT_DATABASE_ID || !APPWRITE_ROOM_COLLECTION_ID || !APPWRITE_USER_DATABASE_ID || !APPWRITE_FRIEND_COLLECTION_ID) {
-        console.error('Missing database configuration');
         return;
       }
 
@@ -916,9 +848,7 @@ export default function ChatScreen() {
         const courseData = await fetchCourse();
         userLearnLanguage = courseData.current_learn || '';
         setCurrentLearnLanguage(userLearnLanguage);
-        console.log('Current learning language:', userLearnLanguage);
       } catch (error) {
-        console.error('Failed to fetch course data:', error);
       }
 
       // 🚀 PARALLEL LOADING: Load room data and messages simultaneously
@@ -941,7 +871,6 @@ export default function ChatScreen() {
         ) : { documents: [] }
       ]);
 
-      console.log('✅ [PARALLEL LOAD] Room and messages loaded simultaneously');
       setChatRoom(roomDoc as unknown as ChatRoom);
 
       // Find the other participant (friend)
@@ -965,7 +894,6 @@ export default function ChatScreen() {
             status: friendDoc.status || 'offline' // Add friend's online status
           });
         } catch (error) {
-          console.log('⚠️ Friend info not found (user may have deleted account), using fallback');
           // Fallback for deleted users - gray avatar and "User" name
           setFriendAccountDeleted(true);
           setFriend({
@@ -989,11 +917,6 @@ export default function ChatScreen() {
         
         setMessages(processedMessages);
         
-        console.log('📥 [PAGINATION] Loaded initial messages:', {
-          messagesCount: processedMessages.length,
-          hasMore: messagesResponse.documents.length === INITIAL_MESSAGE_LOAD,
-          oldestId: messagesResponse.documents[messagesResponse.documents.length - 1].$id
-        });
         
         // Handle translations in background
         const messagesToTranslate = findMessagesToTranslate(messagesResponse.documents, userLearnLanguage);
@@ -1012,8 +935,6 @@ export default function ChatScreen() {
         });
 
         if (tokensToPrefetch.size > 0) {
-          console.log(`🚀 [CHAT PREFETCH] Starting dictionary prefetch for ${tokensToPrefetch.size} tokens`);
-          console.log('📝 [CHAT PREFETCH] Tokens:', Array.from(tokensToPrefetch));
           
           const startTime = Date.now();
           const defs: any[] = [];
@@ -1026,14 +947,11 @@ export default function ChatScreen() {
               if (entries && entries.length > 0) {
                 defs.push({ language: userLearnLanguage, term: token, definition: entries[0] });
                 successCount++;
-                console.log(`✅ [CHAT PREFETCH] Fetched "${token}"`);
               } else {
                 failureCount++;
-                console.log(`⚠️ [CHAT PREFETCH] No definition found for "${token}"`);
               }
             } catch (error) {
               failureCount++;
-              console.error(`❌ [CHAT PREFETCH] Failed to fetch "${token}":`, error);
             }
           }));
 
@@ -1041,14 +959,6 @@ export default function ChatScreen() {
           
           if (defs.length > 0) {
             useDictionaryStore.getState().setDefinitions(defs);
-            console.log(`
-🎯 [CHAT PREFETCH] Summary:
-- Total tokens: ${tokensToPrefetch.size}
-- Successful: ${successCount}
-- Failed: ${failureCount}
-- Cache rate: ${Math.round((successCount / tokensToPrefetch.size) * 100)}%
-- Duration: ${duration}ms
-- Avg time per token: ${Math.round(duration / tokensToPrefetch.size)}ms`);
           }
         }
 
@@ -1064,7 +974,6 @@ export default function ChatScreen() {
       }
 
     } catch (error) {
-      console.error('Failed to load chat data:', error);
       setChatRoom(null);
       setFriend(null);
     } finally {
@@ -1078,7 +987,6 @@ export default function ChatScreen() {
     
     setLoadingOlderMessages(true);
     try {
-      console.log('📥 [PAGINATION] Loading more messages before:', oldestMessageId);
       
       const olderMessagesResponse = await databases.listDocuments(
         APPWRITE_CHAT_DATABASE_ID,
@@ -1101,11 +1009,6 @@ export default function ChatScreen() {
         setOldestMessageId(olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id);
         setHasMoreMessages(olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE);
         
-        console.log('📥 [PAGINATION] Loaded older messages:', {
-          count: olderMessages.length,
-          hasMore: olderMessagesResponse.documents.length === MESSAGE_BATCH_SIZE,
-          newOldestId: olderMessagesResponse.documents[olderMessagesResponse.documents.length - 1].$id
-        });
 
         // Handle translations for new messages
         const messagesToTranslate = findMessagesToTranslate(olderMessagesResponse.documents, currentLearnLanguage);
@@ -1124,8 +1027,6 @@ export default function ChatScreen() {
         });
 
         if (tokensToPrefetch.size > 0) {
-          console.log(`🚀 [CHAT PREFETCH] Starting dictionary prefetch for ${tokensToPrefetch.size} tokens`);
-          console.log('📝 [CHAT PREFETCH] Tokens:', Array.from(tokensToPrefetch));
           
           const startTime = Date.now();
           const defs: any[] = [];
@@ -1138,14 +1039,11 @@ export default function ChatScreen() {
               if (entries && entries.length > 0) {
                 defs.push({ language: currentLearnLanguage, term: token, definition: entries[0] });
                 successCount++;
-                console.log(`✅ [CHAT PREFETCH] Fetched "${token}"`);
               } else {
                 failureCount++;
-                console.log(`⚠️ [CHAT PREFETCH] No definition found for "${token}"`);
               }
             } catch (error) {
               failureCount++;
-              console.error(`❌ [CHAT PREFETCH] Failed to fetch "${token}":`, error);
             }
           }));
 
@@ -1153,14 +1051,6 @@ export default function ChatScreen() {
           
           if (defs.length > 0) {
             useDictionaryStore.getState().setDefinitions(defs);
-            console.log(`
-🎯 [CHAT PREFETCH] Summary:
-- Total tokens: ${tokensToPrefetch.size}
-- Successful: ${successCount}
-- Failed: ${failureCount}
-- Cache rate: ${Math.round((successCount / tokensToPrefetch.size) * 100)}%
-- Duration: ${duration}ms
-- Avg time per token: ${Math.round(duration / tokensToPrefetch.size)}ms`);
           }
         }
 
@@ -1172,10 +1062,8 @@ export default function ChatScreen() {
         });
       } else {
         setHasMoreMessages(false);
-        console.log('📥 [PAGINATION] No more messages to load');
       }
     } catch (error) {
-      console.error('Failed to load more messages:', error);
     } finally {
       setLoadingOlderMessages(false);
     }
@@ -1211,7 +1099,6 @@ export default function ChatScreen() {
         if (clickableTokensStr) clickableTokens = JSON.parse(clickableTokensStr);
         if (staticTokensStr) staticTokens = JSON.parse(staticTokensStr);
       } catch (e) {
-        console.error('Error parsing tokens:', e);
       }
 
       // Convert UTC timestamp to local timezone
@@ -1287,7 +1174,6 @@ export default function ChatScreen() {
   const translateMessagesInBackground = async (messagesToTranslate: any[], language: string) => {
     try {
       setBatchTranslating(true);
-      console.log(`🚀 [BATCH CHAT] Starting batch translation for ${messagesToTranslate.length} messages`);
       
       // Import the batch translation utility
       const { batchTranslateMessages } = await import('@/utils/batchTranslation');
@@ -1301,7 +1187,6 @@ export default function ChatScreen() {
       }));
       
       const translationResults = await batchTranslateMessages(translationRequests);
-      console.log(`✅ [BATCH CHAT] Got translation results:`, translationResults.length);
       
       // Step 2: Update UI immediately with translations (don't wait for database)
       setMessages(prev => prev.map(msg => {
@@ -1327,7 +1212,6 @@ export default function ChatScreen() {
         return msg;
       }));
       
-      console.log(`✅ [BATCH CHAT] Updated UI with translations`);
       
       // Step 3: Only update database with successful translations
       const { batchUpdateChatMessages } = await import('@/utils/batchTranslation');
@@ -1361,7 +1245,6 @@ export default function ChatScreen() {
           });
         
         await batchUpdateChatMessages(dbUpdates);
-        console.log(`✅ [BATCH CHAT] Updated database with ${successfulTranslations.length} successful translations`);
       }
 
       // Step 4: Schedule retry for failed translations
@@ -1371,7 +1254,6 @@ export default function ChatScreen() {
       );
 
       if (failedTranslations.length > 0) {
-        console.log(`⏰ [BATCH CHAT] Scheduling retry for ${failedTranslations.length} failed translations`);
         
         // Retry after a delay
         setTimeout(async () => {
@@ -1409,13 +1291,11 @@ export default function ChatScreen() {
               }));
             }
           } catch (retryError) {
-            console.error('❌ [BATCH CHAT] Retry attempt failed:', retryError);
           }
         }, 5000); // Retry after 5 seconds
       }
       
     } catch (error) {
-      console.error('❌ [BATCH CHAT] Batch translation failed:', error);
       
       // Fallback: update UI to show translation failed for all messages
       const messageIds = messagesToTranslate.map(({ doc }) => doc.$id);
@@ -1509,7 +1389,6 @@ export default function ChatScreen() {
           );
         }, retryConfig.database);
       } catch (error) {
-        console.error('Failed to send message:', error);
         // Show error to user (could add error state/toast here)
         setMessage(messageToSend); // Restore the message
       } finally {
@@ -1552,9 +1431,7 @@ export default function ChatScreen() {
         );
       }, retryConfig.database);
 
-      console.log(`Message ${messageId} bookmark ${newSavedState ? 'saved' : 'removed'}`);
     } catch (error) {
-      console.error('Failed to update bookmark status:', error);
       // Revert UI change on error
       setMessages(prev => prev.map(msg => 
         msg.id === messageId ? { ...msg, saved: currentSaved } : msg
@@ -1665,10 +1542,8 @@ Your response:`;
           const validSuggestions = parts.map(part => part.trim());
           setSuggestions(validSuggestions);
           setShowSuggestions(true);
-          console.log(`✅ [CHAT SUGGESTIONS] Generated valid suggestions in ${currentLearnLanguage}:`, validSuggestions);
           return;
         } else {
-          console.warn(`⚠️ [CHAT SUGGESTIONS] Invalid format: expected 3 parts, got ${parts.length}, retrying...`);
         }
         
         if (attempt === 3) {
@@ -1676,7 +1551,6 @@ Your response:`;
         }
       }
     } catch (error) {
-      console.error('❌ [CHAT SUGGESTIONS] Failed to generate suggestions:', error);
     } finally {
       setLoadingSuggestions(false);
     }
@@ -1893,18 +1767,6 @@ Your response:`;
         </View>
       )}
       
-      {/* Connection Status */}
-      <ConnectionStatus
-        isVisible={showConnectionStatus}
-        status={connectionState}
-        onTimeout={() => setShowConnectionStatus(false)}
-        onRetry={() => {
-          setConnectionState('reconnecting');
-          setShowConnectionStatus(true);
-          setupRealtimeSubscriptions();
-        }}
-        timeoutDuration={connectionState === 'connected' ? 2000 : 0} // Auto-hide success, keep others visible
-      />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
