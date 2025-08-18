@@ -1644,7 +1644,7 @@ Your response:`;
           <CourseToggle />
         </View>
       </View>
-        
+
       {/* Messages */}
       <ScrollView 
         ref={scrollViewRef}
@@ -1653,6 +1653,13 @@ Your response:`;
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1 }}
       >
+        {/* Message Deletion Notice */}
+        <View className="mb-4 items-center">
+          <Text className="text-gray-600 text-xs text-center">
+            Messages older than 24 hours will be deleted. Save them if you want to practice later.
+          </Text>
+        </View>
+
         {/* 🚀 OPTIMIZATION 1: Load More Messages Button */}
         {hasMoreMessages && (
           <View className="mb-4">
