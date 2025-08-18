@@ -15,6 +15,7 @@ export default function CreateProfile() {
   const router = useRouter();
   const posthog = usePostHog();
 
+
   // Track when user lands on create profile screen
   useEffect(() => {
     posthog.capture('profile_creation_started');

@@ -7,32 +7,56 @@ import { Platform } from 'react-native';
 
 // Get comprehensive device and user context data
 const getDeviceContext = () => {
-  return {
-    // Device Information
-    device_brand: Device.brand,
-    device_model: Device.modelName,
-    device_os: Platform.OS,
-    device_os_version: Platform.Version,
-    device_type: Device.deviceType,
-    device_year_class: Device.deviceYearClass,
-    
-    // App Information
-    app_version: Constants.expoConfig?.version || 'unknown',
-    expo_version: Constants.expoConfig?.sdkVersion || 'unknown',
-    build_number: Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || 'unknown',
-    
-    // Localization
-    user_locale: Localization.locale,
-    user_timezone: Localization.timezone,
-    user_region: Localization.region,
-    uses_24h_time: Localization.uses24HourClock,
-    uses_metric: Localization.usesMetricSystem,
-    
-    // Platform specific
-    is_device: Device.isDevice, // false if running on simulator/emulator
-    platform_os: Platform.OS,
-    platform_version: Platform.Version.toString(),
-  };
+  try {
+    return {
+      // Device Information
+      device_brand: Device.brand || 'unknown',
+      device_model: Device.modelName || 'unknown',
+      device_os: Platform.OS || 'unknown',
+      device_os_version: Platform.Version?.toString() || 'unknown',
+      device_type: Device.deviceType || 'unknown',
+      device_year_class: Device.deviceYearClass || 'unknown',
+      
+      // App Information
+      app_version: Constants.expoConfig?.version || 'unknown',
+      expo_version: Constants.expoConfig?.sdkVersion || 'unknown',
+      build_number: Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || 'unknown',
+      
+      // Localization (with fallbacks)
+      user_locale: Localization.getLocales()?.[0]?.languageTag || 'en-US',
+      user_timezone: Localization.getCalendars()?.[0]?.timeZone || 'UTC',
+      user_region: Localization.getLocales()?.[0]?.regionCode || 'US',
+      uses_24h_time: Localization.getCalendars()?.[0]?.uses24hourClock || false,
+      uses_metric: Localization.getLocales()?.[0]?.measurementSystem === 'metric',
+      
+      // Platform specific
+      is_device: Device.isDevice || false, // false if running on simulator/emulator
+      platform_os: Platform.OS || 'unknown',
+      platform_version: Platform.Version?.toString() || 'unknown',
+    };
+  } catch (error) {
+    console.error('Error getting device context:', error);
+    // Return safe fallback values
+    return {
+      device_brand: 'unknown',
+      device_model: 'unknown',
+      device_os: Platform.OS || 'unknown',
+      device_os_version: 'unknown',
+      device_type: 'unknown',
+      device_year_class: 'unknown',
+      app_version: 'unknown',
+      expo_version: 'unknown',
+      build_number: 'unknown',
+      user_locale: 'en-US',
+      user_timezone: 'UTC',
+      user_region: 'US',
+      uses_24h_time: false,
+      uses_metric: false,
+      is_device: false,
+      platform_os: Platform.OS || 'unknown',
+      platform_version: 'unknown',
+    };
+  }
 };
 
 // Get user acquisition context
@@ -62,16 +86,43 @@ const getUserAcquisitionContext = async () => {
 export const useAnalytics = () => {
   const posthog = usePostHog();
 
+  // Check if PostHog is available and properly initialized
+  const isPostHogAvailable = () => {
+    try {
+      return posthog && typeof posthog.capture === 'function';
+    } catch {
+      return false;
+    }
+  };
+
   // Enhanced capture function with device context
   const captureWithContext = async (eventName: string, properties: any = {}) => {
-    const deviceContext = getDeviceContext();
-    const acquisitionContext = await getUserAcquisitionContext();
-    
-    posthog.capture(eventName, {
-      ...properties,
-      ...deviceContext,
-      ...acquisitionContext,
-    });
+    // Early return if PostHog is not available
+    if (!isPostHogAvailable()) {
+      console.warn('PostHog not available, skipping event:', eventName);
+      return;
+    }
+
+    try {
+      const deviceContext = getDeviceContext();
+      const acquisitionContext = await getUserAcquisitionContext();
+      
+      posthog.capture(eventName, {
+        ...properties,
+        ...deviceContext,
+        ...acquisitionContext,
+      });
+    } catch (error) {
+      console.error(`Failed to capture event ${eventName}:`, error);
+      // Fallback: try to capture basic event without context
+      try {
+        if (isPostHogAvailable()) {
+          posthog.capture(eventName, properties);
+        }
+      } catch (fallbackError) {
+        console.error(`Failed to capture basic event ${eventName}:`, fallbackError);
+      }
+    }
   };
 
   return {
@@ -233,17 +284,19 @@ export const useAnalytics = () => {
         });
 
         // Set user properties in PostHog
-        posthog.identify(null, {
-          device_brand: deviceContext.device_brand,
-          device_model: deviceContext.device_model,
-          device_os: deviceContext.device_os,
-          user_locale: deviceContext.user_locale,
-          user_timezone: deviceContext.user_timezone,
-          user_region: deviceContext.user_region,
-          app_version: deviceContext.app_version,
-          install_date: acquisitionContext.install_date,
-          total_sessions: newSessionCount,
-        });
+        if (isPostHogAvailable()) {
+          posthog.identify(undefined, {
+            device_brand: deviceContext.device_brand,
+            device_model: deviceContext.device_model,
+            device_os: deviceContext.device_os,
+            user_locale: deviceContext.user_locale,
+            user_timezone: deviceContext.user_timezone,
+            user_region: deviceContext.user_region,
+            app_version: deviceContext.app_version,
+            install_date: acquisitionContext.install_date,
+            total_sessions: newSessionCount,
+          });
+        }
 
         // Session recording is automatically managed by PostHog configuration
         // No manual start required for React Native
@@ -255,7 +308,16 @@ export const useAnalytics = () => {
 
     // Update user properties when profile is completed
     setUserProperties: (properties: any) => {
-      posthog.identify(null, properties);
+      if (!isPostHogAvailable()) {
+        console.warn('PostHog not available, skipping user properties update');
+        return;
+      }
+      
+      try {
+        posthog.identify(undefined, properties);
+      } catch (error) {
+        console.error('Failed to set user properties:', error);
+      }
     }
   };
 };

@@ -1,7 +1,7 @@
 import { MAIN_FEATURES } from '@/constants/features';
 import { useRouter } from 'expo-router';
-import LottieView from 'lottie-react-native';
 import { usePostHog } from 'posthog-react-native';
+import LottieView from 'lottie-react-native';
 import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
@@ -15,6 +15,7 @@ export default function FeatureDemo() {
   useEffect(() => {
     posthog.capture('feature_demo_started');
   }, [posthog]);
+
 
   // Step 1: Feature Demo
   if (step === 0) {

@@ -1,11 +1,11 @@
 import { LEARN_LANGUAGES } from '@/constants/learnLanguages';
 import { NATIVE_LANGUAGES } from '@/constants/nativeLanguages';
 import i18n from '@/i18n';
+import { usePostHog } from 'posthog-react-native';
 import { useAddCourse, useUpdateUserProfile, useUser } from '@/lib/queries';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import LottieView from 'lottie-react-native';
-import { usePostHog } from 'posthog-react-native';
 import { useEffect, useState } from 'react';
 import { Dimensions, Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { LEVELS } from '../../constants/levels';
@@ -31,6 +31,7 @@ export default function ChooseCourse() {
   useEffect(() => {
     posthog.capture('course_selection_started');
   }, [posthog]);
+
 
   // Ensure i18n is ready before using translations
   useEffect(() => {

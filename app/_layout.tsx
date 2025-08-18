@@ -29,6 +29,7 @@ function AnalyticsInitializer({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   
@@ -92,7 +93,7 @@ export default function RootLayout() {
   return (
     <PostHogProvider 
       apiKey={process.env.EXPO_PUBLIC_POSTHOG_API_KEY || ''} 
-                    options={{
+      options={{
         host: "https://us.i.posthog.com",
         disabled: !process.env.EXPO_PUBLIC_POSTHOG_API_KEY,
       }}

@@ -87,6 +87,7 @@ export default function HomeScreen() {
    }
  }, [posthog, userLoading, courseLoading, user.id, current_learn, course.current_level]);
 
+
  const checkNotificationPermissions = async () => {
    try {
      // Check if user has already interacted with notification prompt
