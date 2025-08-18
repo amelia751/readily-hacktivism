@@ -293,7 +293,7 @@ export default function ChatScreen() {
     }
   }, [id]);
 
-  // Watch for language changes and reload messages
+  // Watch for language changes and handle translation
   useEffect(() => {
     if (courseLearnLanguage && currentUserId && id && courseLearnLanguage !== currentLearnLanguage) {
       setCurrentLearnLanguage(courseLearnLanguage);
@@ -301,6 +301,26 @@ export default function ChatScreen() {
       // Check for failed translations before reloading
       if (messages.length > 0) {
         checkAndRetryFailedTranslations(courseLearnLanguage);
+      }
+      
+      // Also check for messages that are still "Translating..." and trigger translation
+      const messagesToTranslate = messages.filter(msg => 
+        msg.translation === 'Translating...' && msg.sender === 'other'
+      );
+      
+      if (messagesToTranslate.length > 0) {
+        // Simulate message documents for translation
+        messagesToTranslate.forEach(msg => {
+          const mockMessageDoc = {
+            $id: msg.id,
+            message: msg.text,
+            translations: [],
+            all_tokens: [],
+            clickable_tokens: [],
+            static_tokens: []
+          };
+          translateMessageInBackground(mockMessageDoc, courseLearnLanguage);
+        });
       }
       
       // Reload all chat data with new language
@@ -547,10 +567,12 @@ export default function ChatScreen() {
     const existingClickableTokens = newMessage.clickable_tokens || [];
     const existingStaticTokens = newMessage.static_tokens || [];
 
-    const existingTranslation = findByLanguage(existingTranslations, currentLearnLanguage);
-    const existingAllTokensStr = findByLanguage(existingAllTokens, currentLearnLanguage);
-    const existingClickableTokensStr = findByLanguage(existingClickableTokens, currentLearnLanguage);
-    const existingStaticTokensStr = findByLanguage(existingStaticTokens, currentLearnLanguage);
+    // Use courseLearnLanguage as fallback for consistency
+    const languageToUse = courseLearnLanguage || currentLearnLanguage;
+    const existingTranslation = findByLanguage(existingTranslations, languageToUse);
+    const existingAllTokensStr = findByLanguage(existingAllTokens, languageToUse);
+    const existingClickableTokensStr = findByLanguage(existingClickableTokens, languageToUse);
+    const existingStaticTokensStr = findByLanguage(existingStaticTokens, languageToUse);
 
     let chatMessage: ChatMessage;
 
@@ -576,7 +598,7 @@ export default function ChatScreen() {
         staticTokens: staticTokens,
         sender: newMessage.sender === currentUserId ? 'me' : 'other',
         timestamp: localTime,
-        language: currentLearnLanguage,
+        language: languageToUse,
         have_read: newMessage.have_read || false,
         saved: newMessage.saved || false,
       };
@@ -591,14 +613,14 @@ export default function ChatScreen() {
         staticTokens: [],
         sender: newMessage.sender === currentUserId ? 'me' : 'other',
         timestamp: localTime,
-        language: currentLearnLanguage,
+        language: languageToUse,
         have_read: newMessage.have_read || false,
         saved: newMessage.saved || false,
       };
 
-      // Translate in background
-      if (currentLearnLanguage) {
-        translateMessageInBackground(newMessage, currentLearnLanguage);
+      // Translate in background - languageToUse is already defined above
+      if (languageToUse) {
+        translateMessageInBackground(newMessage, languageToUse);
       }
     }
 
@@ -644,10 +666,12 @@ export default function ChatScreen() {
         const existingClickableTokens = updatedMessage.clickable_tokens || [];
         const existingStaticTokens = updatedMessage.static_tokens || [];
 
-        const newTranslation = findByLanguage(existingTranslations, currentLearnLanguage);
-        const newAllTokensStr = findByLanguage(existingAllTokens, currentLearnLanguage);
-        const newClickableTokensStr = findByLanguage(existingClickableTokens, currentLearnLanguage);
-        const newStaticTokensStr = findByLanguage(existingStaticTokens, currentLearnLanguage);
+        // Use courseLearnLanguage as fallback in case currentLearnLanguage is not set yet
+        const languageToCheck = courseLearnLanguage || currentLearnLanguage;
+        const newTranslation = findByLanguage(existingTranslations, languageToCheck);
+        const newAllTokensStr = findByLanguage(existingAllTokens, languageToCheck);
+        const newClickableTokensStr = findByLanguage(existingClickableTokens, languageToCheck);
+        const newStaticTokensStr = findByLanguage(existingStaticTokens, languageToCheck);
 
         if (newTranslation && newAllTokensStr && newClickableTokensStr && newStaticTokensStr) {
           let allTokens: string[] = [];
