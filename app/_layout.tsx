@@ -69,6 +69,7 @@ export default function RootLayout() {
     checkI18nReady();
   }, []);
 
+
   React.useEffect(() => {
     // Only check auth for non-(auth) routes
     const inAuth = segments[0] === '(auth)';
@@ -116,6 +117,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(read)" options={{ headerShown: false }} />
                 <Stack.Screen name="(grammar)" options={{ headerShown: false }} />
                 <Stack.Screen name="(voice)" options={{ headerShown: false }} />
+                <Stack.Screen name="(update)" options={{ headerShown: false }} />
                 <Stack.Screen name="+not-found" />
               </Stack>
               <StatusBar style="auto" />

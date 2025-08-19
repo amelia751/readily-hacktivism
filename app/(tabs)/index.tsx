@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryHeader from '../../components/primaryHeader';
 import { COURSE_FEATURES } from '../../constants/features';
 import { Course, fetchCourse, fetchUser, User } from '../../lib/queries';
+import { checkForceUpdate } from '../../utils/versionCheck';
 
 
 const { width } = Dimensions.get('window');
@@ -122,6 +123,19 @@ export default function HomeScreen() {
  useEffect(() => {
    const checkUserSetup = async () => {
      if (userLoading || courseLoading) return;
+     
+     // First, check for force update before anything else
+     try {
+       const updateResult = await checkForceUpdate();
+       if (updateResult.updateRequired) {
+         router.replace('/(update)/forceUpdate');
+         return;
+       }
+     } catch (error) {
+       console.error('Force update check failed:', error);
+       // Continue with normal flow if version check fails
+     }
+     
      if (!user.id) {
        setChecking(false);
        return;
