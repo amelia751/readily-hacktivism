@@ -188,9 +188,7 @@ export default function ProfileScreen() {
       // Clear RevenueCat data to prevent premium status from persisting
       try {
         await resetUser();
-        console.log('✅ RevenueCat data cleared successfully');
       } catch (error) {
-        console.error('⚠️ Failed to clear RevenueCat data:', error);
         // Continue with sign out even if RevenueCat reset fails
       }
       
@@ -263,9 +261,7 @@ export default function ProfileScreen() {
           // Clear RevenueCat data as well
           try {
             await resetUser();
-            console.log('✅ RevenueCat data cleared after deletion');
           } catch (error) {
-            console.error('⚠️ Failed to clear RevenueCat data after deletion:', error);
             // Continue even if RevenueCat reset fails
           }
         } catch (error) {

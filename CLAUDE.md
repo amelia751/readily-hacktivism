@@ -15,6 +15,7 @@ This is a React Native language learning app called "Readily" built with Expo 53
 - `npm run ios` - Run on iOS simulator  
 - `npm run web` - Run on web browser
 - `npm run lint` - Run ESLint for code quality checks
+- `npm run upload-speech-voices` - Upload voice files for speech demo
 
 ### Build Commands
 - `npx prebuild` - Generate native code for development builds
@@ -38,9 +39,12 @@ This is a React Native language learning app called "Readily" built with Expo 53
 - **State Management**: Zustand stores + React Query for server state
 - **Backend**: Appwrite (BaaS) + Supabase for additional data
 - **Real-time**: LiveKit for voice/video calls
-- **Audio**: Expo Audio + Speech Recognition + Text-to-Speech
+- **Audio**: Expo Audio + Speech Recognition + Text-to-Speech + Audio Studio
 - **Internationalization**: i18next + react-i18next
 - **Storage**: Appwrite Storage + Expo FileSystem for caching
+- **Analytics**: PostHog for analytics and feature flags
+- **Push Notifications**: OneSignal for push notifications
+- **Subscriptions**: RevenueCat for in-app purchases and subscriptions
 
 ### File Structure
 - `app/` - Main application screens using Expo Router
@@ -129,6 +133,18 @@ The app uses Expo Router with grouped routes:
 - `scripts/generate-locales.js` - Generate translation files for new languages
 - `scripts/reset-project.js` - Reset project to clean state
 - `scripts/test-i18n.js` - Test internationalization setup
+- `scripts/upload-speech-demo-voices.js` - Upload voice files for speech demo using readily-tts-admin endpoint
+- `scripts/run-voice-upload.js` - Helper script for voice upload process
+- `scripts/update-speech-demo-file-ids.js` - Update speech demo file IDs in database
+
+### Device Permissions
+The app requires several device permissions for full functionality:
+- **Camera**: For OCR text recognition and user avatars
+- **Microphone**: For speech recognition and voice conversations
+- **Photo Library**: For uploading profile pictures
+- **Speech Recognition**: For pronunciation practice
+- **Bluetooth**: For audio device connectivity during calls
+- **Network Access**: For real-time features and API calls
 
 ### Environment Variables
 Key environment variables (set in `.env` or Expo config):
@@ -136,6 +152,7 @@ Key environment variables (set in `.env` or Expo config):
 - `EXPO_PUBLIC_APPWRITE_PROJECT_ID`
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+- `EXPO_PUBLIC_BUILD_PROFILE` - Set by EAS build profiles (development/preview/production)
 
 ## Key Features
 

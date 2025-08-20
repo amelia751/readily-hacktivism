@@ -417,20 +417,6 @@ export default function FreeTrial() {
         </View>
       </View>
       
-      {/* Subscription Details - Required by Apple */}
-      <View className="border border-black rounded-xl px-4 py-3 mb-4">
-        <Text className="text-center text-lg font-semibold mb-1">Readily Premium Subscription</Text>
-        <Text className="text-center text-base text-gray-700 mb-2">
-          {selectedPlan === 'annual' 
-            ? `Annual Subscription (12 months) - 7-day free trial`
-            : `Monthly Subscription (1 month) - 7-day free trial`}
-        </Text>
-        <Text className="text-center text-indigo-800 text-lg font-semibold whitespace-pre-line">{pricingInfo[selectedPlan].line}</Text>
-        <Text className="text-center text-sm text-gray-600 mt-2">
-          Cancel anytime in your Apple ID settings. Payment charged after free trial.
-        </Text>
-      </View>
-      
       {/* Continue Button */}
       <View className='items-center'>
         <TouchableOpacity
@@ -448,25 +434,6 @@ export default function FreeTrial() {
         <TouchableOpacity className="mt-2 mb-4" onPress={handleRestorePurchases} disabled={loading}>
           <Text className="text-center text-base font-semibold text-[#4E4D4D]">Restore Purchases</Text>
         </TouchableOpacity>
-        
-        {/* Auto-Renewal and Management Info - Required by Apple */}
-        <View className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-4">
-          <Text className="text-center text-sm text-gray-700 mb-2 font-medium">
-            Auto-Renewable Subscription Terms
-          </Text>
-          <Text className="text-center text-xs text-gray-600 mb-1">
-            • Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period
-          </Text>
-          <Text className="text-center text-xs text-gray-600 mb-1">
-            • Account will be charged for renewal within 24 hours prior to the end of the current period
-          </Text>
-          <Text className="text-center text-xs text-gray-600 mb-1">
-            • Any unused portion of free trial will be forfeited when you purchase a subscription
-          </Text>
-          <Text className="text-center text-xs text-gray-600">
-            • Manage subscriptions and turn off auto-renewal: Settings → Apple ID → Subscriptions
-          </Text>
-        </View>
 
         {/* Terms and Privacy Policy */}
         <View className="flex-row justify-center items-center flex-wrap px-2 mb-4">
