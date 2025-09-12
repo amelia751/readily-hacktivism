@@ -458,7 +458,11 @@ export default function RolePlayChat() {
   // Only start conversation if we have a scenario, messages are loaded, no messages exist, and we haven't started yet
   useEffect(() => {
     if (scenario && messagesLoaded && messages.length === 0 && !conversationStarted) {
-      startConversation();
+      startConversation().catch(() => {
+        // If startConversation fails completely, ensure loading screen is dismissed
+        setLoadingRoleplay(false);
+        setAiGenerating(false);
+      });
     }
   }, [scenario, messagesLoaded, messages.length, conversationStarted]);
 
@@ -672,6 +676,11 @@ export default function RolePlayChat() {
       // If no messages exist, we'll show loading screen when AI starts conversation
       if (messagesResponse.documents.length === 0) {
         setLoadingRoleplay(true);
+        
+        // Safety timeout to prevent infinite loading
+        setTimeout(() => {
+          setLoadingRoleplay(false);
+        }, 15000); // 15 seconds timeout
       }
     } catch (error) {
       // Error loading scenario and messages
@@ -1036,6 +1045,7 @@ Start the conversation now with an appropriate opening message (2-3 sentences ma
       setConversationStarted(true);
     } finally {
       setAiGenerating(false); // Hide loading state
+      setLoadingRoleplay(false); // Ensure loading screen is dismissed even if real-time fails
     }
   };
 

@@ -1,10 +1,10 @@
 import CustomAlert from '@/components/ui/CustomAlert';
-import { OneSignal } from 'react-native-onesignal';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Bell, BellOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { OneSignal } from 'react-native-onesignal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 export default function NotificationSettings() {
   const router = useRouter();
@@ -266,7 +266,7 @@ export default function NotificationSettings() {
       <CustomAlert
         visible={showAlert}
         title={alertConfig.title}
-        message={alertConfig.text}
+        text={alertConfig.text}
         type={alertConfig.type}
         onClose={() => setShowAlert(false)}
         confirmText={alertConfig.confirmText}

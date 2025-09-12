@@ -517,6 +517,7 @@ export interface SmartTokenProps {
   index?: number;
   tokens?: string[];
   preventOrphanPunctuation?: boolean;
+  disableHighlighting?: boolean;
 }
 
 export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
@@ -530,7 +531,8 @@ export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
   showErrorFeedback = false,
   index = 0,
   tokens = [token],
-  preventOrphanPunctuation = true
+  preventOrphanPunctuation = true,
+  disableHighlighting = false
 }) => {
   const {
     tokenData,
@@ -552,7 +554,7 @@ export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
 
   // Enhanced visual styles for interactive tokens - MUST be called before any early returns
   const containerStyle = useMemo(() => ({
-    backgroundColor,
+    backgroundColor: disableHighlighting ? 'transparent' : backgroundColor,
     paddingHorizontal: 1,
     paddingVertical: 0, // Remove vertical padding to fix alignment
     marginLeft: spacing.marginLeft,
@@ -564,7 +566,7 @@ export const SmartToken: React.FC<SmartTokenProps> = React.memo(({
     ...(isTrackingLoading && {
       transform: [{ scale: 0.98 }],
     }),
-  }), [backgroundColor, spacing, isTrackingLoading]);
+  }), [backgroundColor, spacing, isTrackingLoading, disableHighlighting]);
 
   const finalTextStyle = useMemo(() => [
     { 
@@ -698,6 +700,7 @@ export interface SmartTokenizedTextProps {
   containerStyle?: object;
   showErrorFeedback?: boolean;
   preventOrphanPunctuation?: boolean;
+  disableHighlighting?: boolean;
 }
 
 export const SmartTokenizedText: React.FC<SmartTokenizedTextProps> = React.memo(({
@@ -711,7 +714,8 @@ export const SmartTokenizedText: React.FC<SmartTokenizedTextProps> = React.memo(
   textStyle,
   containerStyle,
   showErrorFeedback = false,
-  preventOrphanPunctuation = true
+  preventOrphanPunctuation = true,
+  disableHighlighting = false
 }) => {
   // Memoize tokenization to avoid recalculation
   const tokens = useMemo(() => tokenizeFunction(text), [text, tokenizeFunction]);
@@ -741,6 +745,7 @@ export const SmartTokenizedText: React.FC<SmartTokenizedTextProps> = React.memo(
           index={index}
           tokens={tokens}
           preventOrphanPunctuation={preventOrphanPunctuation}
+          disableHighlighting={disableHighlighting}
         />
       ))}
     </View>

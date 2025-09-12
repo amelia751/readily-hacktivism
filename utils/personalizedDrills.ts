@@ -45,9 +45,9 @@ export const generateListeningDrill = async (
       return null; // Skip this drill if no audio is available
     }
     
-    // Get other user tokens for distractors
+    // Get other user tokens for distractors (case-insensitive)
     const allTokens = await getUserTokens(userId, languageCode);
-    const otherTokens = allTokens.filter(t => t.text !== token.text).slice(0, 10);
+    const otherTokens = allTokens.filter(t => t.text.toLowerCase() !== token.text.toLowerCase()).slice(0, 10);
     
     // Create distractors from similar sounding or related words
     const distractors = getRandomElements(otherTokens, 3).map(t => t.text);
@@ -104,11 +104,11 @@ export const generateTranslationDrill = async (
       }
     }
 
-    // Get other user tokens for distractors, excluding tokens from usage sentence
+    // Get other user tokens for distractors, excluding tokens from usage sentence (case-insensitive)
     const allTokens = await getUserTokens(userId, languageCode);
     const otherTokens = allTokens.filter(t => 
-      t.text !== token.text && 
-      !usageTokens.includes(t.text) // Exclude tokens that appear in the usage sentence
+      t.text.toLowerCase() !== token.text.toLowerCase() && 
+      !usageTokens.some(ut => ut.toLowerCase() === t.text.toLowerCase()) // Exclude tokens that appear in the usage sentence
     );
     
     // Generate distractors by getting translations of other tokens
@@ -120,7 +120,7 @@ export const generateTranslationDrill = async (
           const otherTranslation = Array.isArray(otherEntries[0].translations)
             ? getTranslationFromArray(otherEntries[0].translations, instructLanguage)
             : null;
-          if (otherTranslation && otherTranslation !== correctTranslation) {
+          if (otherTranslation && otherTranslation.toLowerCase() !== correctTranslation.toLowerCase()) {
             distractors.push(otherTranslation);
           }
         }
@@ -184,9 +184,9 @@ export const generateSentenceBuilderDrill = async (
       translatedSentence = getTranslationFromArray(usageData.translations, instructLanguage) || translatedSentence;
     }
 
-    // Get other user tokens for additional word bank options
+    // Get other user tokens for additional word bank options (case-insensitive)
     const allTokens = await getUserTokens(userId, languageCode);
-    const otherTokens = allTokens.filter(t => t.text !== token.text);
+    const otherTokens = allTokens.filter(t => t.text.toLowerCase() !== token.text.toLowerCase());
     const additionalWords = getRandomElements(otherTokens, 4).map(t => t.text);
 
     // Create word bank with correct tokens + distractors
@@ -294,9 +294,9 @@ export const generateFillBlankDrill = async (
     // Create sentence with blank
     const sentenceWithBlank = tokens.map((t, i) => i === targetIndex ? '___' : t).join(' ');
 
-    // Get other user tokens and extract words from their usage sentences for more diverse distractors
+    // Get other user tokens and extract words from their usage sentences for more diverse distractors (case-insensitive)
     const allTokens = await getUserTokens(userId, languageCode);
-    const otherTokens = allTokens.filter(t => t.text !== token.text);
+    const otherTokens = allTokens.filter(t => t.text.toLowerCase() !== token.text.toLowerCase());
     const distractors: string[] = [];
 
     // Get words from other usage sentences to make it more challenging
@@ -313,9 +313,9 @@ export const generateFillBlankDrill = async (
               otherUsageTokens = otherEntries[0].usage.split(' ');
             }
             
-            // Add random words from other usage sentences as distractors
+            // Add random words from other usage sentences as distractors (case-insensitive)
             const randomWords = getRandomElements(otherUsageTokens, 2).filter(word => 
-              word !== tokens[targetIndex] && word.length > 1 && !word.includes('___')
+              word.toLowerCase() !== tokens[targetIndex].toLowerCase() && word.length > 1 && !word.includes('___')
             );
             distractors.push(...randomWords);
           }
@@ -329,8 +329,8 @@ export const generateFillBlankDrill = async (
     const directTokenDistractors = getRandomElements(otherTokens, 3).map(t => t.text);
     distractors.push(...directTokenDistractors);
 
-    // Remove duplicates and filter out the correct answer
-    const uniqueDistractors = [...new Set(distractors)].filter(d => d !== tokens[targetIndex]);
+    // Remove duplicates and filter out the correct answer (case-insensitive)
+    const uniqueDistractors = [...new Set(distractors)].filter(d => d.toLowerCase() !== tokens[targetIndex].toLowerCase());
 
     // Ensure we have enough distractors (4 options total)
     while (uniqueDistractors.length < 3) {

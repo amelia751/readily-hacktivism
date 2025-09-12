@@ -61,10 +61,17 @@ export default function ExploreScreen() {
       </TouchableOpacity>
       <TouchableOpacity
         style={{ backgroundColor: '#6366F1', padding: 16, borderRadius: 8 }}
+        onPress={() => router.push('/(onboarding)/chatDemo')}
+      >
+        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18 }}>Chat Demo</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={{ backgroundColor: '#6366F1', padding: 16, borderRadius: 8 }}
         onPress={() => router.push('/(upgrade)/paywall')}
       >
         <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18 }}>Upgrade</Text>
       </TouchableOpacity>
+
     </View>
   );
 }
