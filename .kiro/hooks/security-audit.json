@@ -1,0 +1,15 @@
+{
+  "name": "Security Audit",
+  "description": "Perform security analysis when sensitive code is modified or on-demand",
+  "trigger": {
+    "type": "manual",
+    "button_text": "🔒 Security Audit"
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "Please perform a comprehensive security audit of the Readily language learning app:\n\n## Security Areas to Review:\n\n1. **Authentication & Authorization**:\n   - Review OAuth implementation for security best practices\n   - Check token storage and management (secure storage usage)\n   - Analyze session management and timeout handling\n   - Verify proper logout and token cleanup\n   - Check for authentication bypass vulnerabilities\n\n2. **Data Protection**:\n   - Review sensitive data encryption (user profiles, learning progress)\n   - Check for proper input validation and sanitization\n   - Analyze data transmission security (HTTPS, certificate pinning)\n   - Review local storage security (AsyncStorage vs Keychain/Keystore)\n   - Check for data leakage in logs or error messages\n\n3. **API Security**:\n   - Review API endpoint security and rate limiting\n   - Check for proper error handling without information disclosure\n   - Analyze request/response validation\n   - Review third-party API integration security (Appwrite, ElevenLabs, etc.)\n   - Check for injection vulnerabilities\n\n4. **Privacy Compliance**:\n   - Review GDPR/CCPA compliance implementation\n   - Check data collection consent mechanisms\n   - Analyze data retention and deletion procedures\n   - Review analytics data privacy (PostHog configuration)\n   - Check for proper age verification and COPPA compliance\n\n5. **Mobile-Specific Security**:\n   - Review app transport security configuration\n   - Check for certificate pinning implementation\n   - Analyze deep link security and validation\n   - Review biometric authentication implementation\n   - Check for reverse engineering protection\n\n6. **Third-Party Dependencies**:\n   - Scan for known vulnerabilities in npm packages\n   - Review third-party SDK security (RevenueCat, OneSignal, etc.)\n   - Check for unnecessary permissions in dependencies\n   - Analyze supply chain security risks\n\n7. **Language Learning Specific**:\n   - Review user-generated content security (stories, translations)\n   - Check speech data handling and privacy\n   - Analyze AI conversation data protection\n   - Review social features security (chat, friend system)\n\n## Deliverables:\n- Prioritized list of security issues with severity ratings\n- Specific remediation steps with code examples\n- Compliance checklist for privacy regulations\n- Security testing recommendations\n- Ongoing security monitoring suggestions\n\nFocus on practical, implementable security improvements that protect user data and maintain app integrity."
+    }
+  ],
+  "enabled": true
+}

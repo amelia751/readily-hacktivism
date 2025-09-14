@@ -1,0 +1,20 @@
+{
+  "name": "Learning Content Quality Reviewer",
+  "description": "Review and validate educational content for pedagogical effectiveness and accuracy",
+  "trigger": {
+    "type": "file_save",
+    "patterns": [
+      "data/**/*.json",
+      "content/**/*.json",
+      "assets/stories/**/*",
+      "assets/exercises/**/*"
+    ]
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "Learning content has been modified. Please review it for educational quality and effectiveness:\n\n## Content Quality Review:\n\n1. **Pedagogical Alignment**:\n   - Verify content matches appropriate CEFR level (A1-C2)\n   - Check alignment with language learning objectives\n   - Ensure progressive difficulty and scaffolding\n   - Validate comprehensible input principles (i+1 level)\n\n2. **Language Accuracy**:\n   - Review grammar, vocabulary, and syntax correctness\n   - Check for authentic, natural language usage\n   - Verify cultural appropriateness and context\n   - Ensure consistent language variety (American/British English, etc.)\n\n3. **Learning Effectiveness**:\n   - Assess vocabulary frequency and relevance\n   - Check for meaningful context and real-world applicability\n   - Verify spaced repetition and recycling of key concepts\n   - Ensure balanced skill development (reading, listening, speaking, writing)\n\n4. **Content Structure**:\n   - Review exercise variety and engagement level\n   - Check for clear instructions and learning objectives\n   - Verify appropriate multimedia integration\n   - Ensure accessibility for different learning styles\n\n5. **Cultural Sensitivity**:\n   - Review content for cultural bias or stereotypes\n   - Ensure diverse representation in examples and scenarios\n   - Check for appropriate cultural context explanations\n   - Verify respectful treatment of all cultures and languages\n\n6. **Technical Validation**:\n   - Verify JSON structure and data integrity\n   - Check audio file quality and pronunciation accuracy\n   - Validate image appropriateness and quality\n   - Ensure proper metadata and tagging\n\nModified content: {{file_path}}\n\n## Specific Focus Areas by Content Type:\n\n**Stories**: Plot coherence, vocabulary level, cultural context, engagement factor\n**Exercises**: Clear instructions, appropriate difficulty, effective feedback, learning objectives\n**Vocabulary**: Frequency ranking, context examples, pronunciation guides, usage notes\n**Grammar**: Rule clarity, example authenticity, exception handling, practice variety\n\nProvide specific recommendations for improvement, including alternative content suggestions where appropriate. Highlight excellent pedagogical practices when found."
+    }
+  ],
+  "enabled": true
+}

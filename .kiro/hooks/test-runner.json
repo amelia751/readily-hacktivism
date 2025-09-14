@@ -1,0 +1,26 @@
+{
+  "name": "Run Tests After Code Changes",
+  "description": "Automatically run relevant tests when code files are modified to ensure quality",
+  "trigger": {
+    "type": "file_save",
+    "patterns": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.js",
+      "**/*.jsx"
+    ],
+    "exclude": [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.spec.tsx"
+    ]
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "A code file has been modified. Please:\n1. Analyze the changed file to understand what functionality was modified\n2. Run the relevant unit tests for the modified code\n3. If tests fail, provide clear feedback on what needs to be fixed\n4. If tests pass, confirm the changes are working correctly\n5. Suggest any additional tests that might be needed for the new/modified functionality\n\nChanged file: {{file_path}}\n\nFocus on testing the specific functionality that was modified rather than running all tests."
+    }
+  ],
+  "enabled": true
+}

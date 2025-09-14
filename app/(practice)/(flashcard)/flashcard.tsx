@@ -7,8 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import LottieView from 'lottie-react-native';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react-native';
+import { BookOpen, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shuffle } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -643,7 +642,7 @@ export default function FlashcardScreen() {
   // No flashcards available
   if (!currentCard || flashcards.length === 0) {
   return (
-      <SafeAreaView className="flex-1 bg-gray-50" edges={["top"]}>
+      <SafeAreaView className="flex-1 bg-gray-50" edges={["top", "bottom"]}>
         <View className="flex-row items-center px-5 py-4 bg-white gap-4">
           <TouchableOpacity 
             onPress={() => router.back()}
@@ -659,26 +658,30 @@ export default function FlashcardScreen() {
       </View>
         </View>
         
-        <View className="flex-1 justify-center items-center py-20">
-          <LottieView
-            source={require('@/assets/lottie/empty-box.json')}
-            autoPlay
-            loop
-            style={{ width: 200, height: 200 }}
-          />
-          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+        <View className="flex-1 items-center justify-center px-10">
+          <BookOpen size={64} color="#9ca3af" />
+          <Text className="text-xl font-bold text-gray-700 font-inter-bold mt-4 mb-2">
             No flashcards available
           </Text>
-          <Text className="text-gray-600 text-base text-center max-w-xs">
-            You don't have any words to review right now. Try reading some stories to add words to your collection!
+          <Text className="text-base text-gray-600 font-inter-regular text-center leading-6 mb-6">
+            Start learning words in Chat or Practice to create your personalized flashcards.
           </Text>
+          
+          <TouchableOpacity
+            onPress={handleRefresh}
+            className="bg-indigo-600 px-6 py-3 rounded-lg"
+          >
+            <Text className="text-white font-inter-semibold text-base">
+              Refresh Cards
+            </Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+    <SafeAreaView className="flex-1 bg-white" edges={["top", "bottom"]}>
       {/* Header with Back Button and Progress Bar */}
       <View className="flex-row items-center px-5 py-4 bg-white gap-4">
         <TouchableOpacity
@@ -696,33 +699,29 @@ export default function FlashcardScreen() {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
             />
-        </View>
+          </View>
+          <Text className="text-xs text-gray-500 mt-1 text-center font-inter-regular">
+            {currentIndex + 1} of {filteredCards.length}
+          </Text>
         </View>
       </View>
 
-      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
-        {isLoading ? (
-          <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color="#6366f1" />
-          </View>
-        ) : flashcards.length === 0 ? (
-          <View className="flex-1 justify-center items-center py-20">
-            <LottieView
-              source={require('@/assets/lottie/empty-box.json')}
-              autoPlay
-              loop
-              style={{ width: 200, height: 200 }}
-            />
-            <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
-              No flashcards available
-            </Text>
-            <Text className="text-gray-600 text-base text-center max-w-xs">
-              You don't have any words to review right now. Try reading some stories to add words to your collection!
-            </Text>
-          </View>
-        ) : (
-          <View className="flex-1">
-            <View className="flex-1 justify-center items-center px-4">
+      {/* Main Content Area */}
+      <View className="flex-1 px-5">
+        <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
+          {isLoading ? (
+            <View className="flex-1 justify-center items-center">
+              <ActivityIndicator size="large" color="#6366f1" />
+            </View>
+          ) : flashcards.length === 0 ? (
+            <View className="flex-1 justify-center items-center">
+              <Text className="text-xl font-bold text-center mb-4">No flashcards available</Text>
+              <Text className="text-base text-gray-600 text-center">
+                You don't have any words to review right now. Try reading some stories to add words to your collection!
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-1 justify-center items-center">
               <Flashcard
                 key={currentCard.id}
                 term={currentCard.term}
@@ -736,87 +735,89 @@ export default function FlashcardScreen() {
                 audioLoading={audioLoading}
               />
             </View>
+          )}
+        </Animated.View>
+      </View>
 
-            {/* Assessment buttons - now always visible */}
-            <View className="px-4 pb-10">
-              <View className="flex-row justify-between gap-2">
-                <TouchableOpacity 
-                  className="flex-1 py-3 bg-rose-500 rounded-xl items-center shadow-sm"
-                  onPress={() => handleAssessment('again')}
-                  disabled={isAssessing}
-                >
-                  <Text className="text-white font-semibold text-base">Again</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  className="flex-1 py-3 bg-amber-500 rounded-xl items-center shadow-sm"
-                  onPress={() => handleAssessment('hard')}
-                  disabled={isAssessing}
-                >
-                  <Text className="text-white font-semibold text-base">Hard</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  className="flex-1 py-3 bg-emerald-500 rounded-xl items-center shadow-sm"
-                  onPress={() => handleAssessment('good')}
-                  disabled={isAssessing}
-                >
-                  <Text className="text-white font-semibold text-base">Good</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  className="flex-1 py-3 bg-indigo-600 rounded-xl items-center shadow-sm"
-                  onPress={() => handleAssessment('easy')}
-                  disabled={isAssessing}
-                >
-                  <Text className="text-white font-semibold text-base">Easy</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Navigation buttons */}
-            <View className="flex-row justify-between items-center px-4 pb-6">
-              <TouchableOpacity
-                onPress={handlePrevious}
-                className="p-2"
-              >
-                <ChevronLeft size={24} color="#666" />
-              </TouchableOpacity>
-
-              <View className="flex-row items-center">
-                <TouchableOpacity
-                  onPress={() => setIsAutoPlay(!isAutoPlay)}
-                  className="p-2"
-                >
-                  {isAutoPlay ? (
-                    <Pause size={24} color="#666" />
-                  ) : (
-                    <Play size={24} color="#666" />
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleShuffle}
-                  className="p-2 ml-4"
-                >
-                  <Shuffle size={24} color="#666" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleReset}
-                  className="p-2 ml-4"
-                >
-                  <RotateCcw size={24} color="#666" />
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                onPress={handleNext}
-                className="p-2"
-              >
-                <ChevronRight size={24} color="#666" />
-              </TouchableOpacity>
-            </View>
+      {/* Assessment Buttons - Fixed at bottom */}
+      {!isLoading && flashcards.length > 0 && (
+        <View className="px-5 pt-4 pb-2 bg-white border-t border-gray-200">
+          <View className="flex-row justify-between gap-2 mb-4">
+            <TouchableOpacity 
+              className="flex-1 py-3 bg-rose-500 rounded-xl items-center shadow-sm"
+              onPress={() => handleAssessment('again')}
+              disabled={isAssessing}
+            >
+              <Text className="text-white font-semibold text-base">Again</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="flex-1 py-3 bg-amber-500 rounded-xl items-center shadow-sm"
+              onPress={() => handleAssessment('hard')}
+              disabled={isAssessing}
+            >
+              <Text className="text-white font-semibold text-base">Hard</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="flex-1 py-3 bg-emerald-500 rounded-xl items-center shadow-sm"
+              onPress={() => handleAssessment('good')}
+              disabled={isAssessing}
+            >
+              <Text className="text-white font-semibold text-base">Good</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="flex-1 py-3 bg-indigo-600 rounded-xl items-center shadow-sm"
+              onPress={() => handleAssessment('easy')}
+              disabled={isAssessing}
+            >
+              <Text className="text-white font-semibold text-base">Easy</Text>
+            </TouchableOpacity>
           </View>
-        )}
-      </Animated.View>
+
+          {/* Navigation buttons */}
+          <View className="flex-row justify-between items-center">
+            <TouchableOpacity
+              onPress={handlePrevious}
+              className="p-2"
+            >
+              <ChevronLeft size={24} color="#666" />
+            </TouchableOpacity>
+
+            <View className="flex-row items-center">
+              <TouchableOpacity
+                onPress={() => setIsAutoPlay(!isAutoPlay)}
+                className="p-2"
+              >
+                {isAutoPlay ? (
+                  <Pause size={24} color="#666" />
+                ) : (
+                  <Play size={24} color="#666" />
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleShuffle}
+                className="p-2 ml-4"
+              >
+                <Shuffle size={24} color="#666" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleReset}
+                className="p-2 ml-4"
+              >
+                <RotateCcw size={24} color="#666" />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={handleNext}
+              className="p-2"
+            >
+              <ChevronRight size={24} color="#666" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <CustomAlert
         visible={showAlert}

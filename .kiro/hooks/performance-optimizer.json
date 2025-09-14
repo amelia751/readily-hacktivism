@@ -1,0 +1,15 @@
+{
+  "name": "Performance Optimization Review",
+  "description": "Analyze code changes for performance implications and suggest optimizations",
+  "trigger": {
+    "type": "manual",
+    "button_text": "🚀 Optimize Performance"
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "Please perform a comprehensive performance analysis of the Readily app:\n\n## Areas to Analyze:\n\n1. **Component Performance**:\n   - Identify unnecessary re-renders using React DevTools patterns\n   - Check for missing React.memo, useMemo, and useCallback optimizations\n   - Review component prop drilling and suggest context optimizations\n   - Analyze list rendering performance (FlatList vs ScrollView usage)\n\n2. **Bundle Size Analysis**:\n   - Identify large dependencies that could be replaced or tree-shaken\n   - Check for unused imports and dead code\n   - Analyze dynamic import opportunities for code splitting\n   - Review asset optimization (images, fonts, audio files)\n\n3. **Memory Management**:\n   - Check for memory leaks in useEffect cleanup\n   - Review image caching and cleanup strategies\n   - Analyze state management for unnecessary data retention\n   - Check for proper cleanup of event listeners and subscriptions\n\n4. **Network Performance**:\n   - Review API call patterns for optimization opportunities\n   - Check caching strategies for frequently accessed data\n   - Analyze offline functionality and data synchronization\n   - Review image loading and progressive enhancement\n\n5. **React Native Specific**:\n   - Check for bridge communication bottlenecks\n   - Review native module usage efficiency\n   - Analyze animation performance (use native driver where possible)\n   - Check for proper keyboard handling and layout optimization\n\n6. **Language Learning Specific**:\n   - Optimize audio file loading and caching for TTS\n   - Review speech recognition performance\n   - Analyze vocabulary data loading and caching\n   - Check spaced repetition algorithm efficiency\n\nProvide specific, actionable recommendations with code examples where applicable. Prioritize optimizations by impact and implementation difficulty."
+    }
+  ],
+  "enabled": true
+}

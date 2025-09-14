@@ -1,0 +1,19 @@
+{
+  "name": "Accessibility Compliance Checker",
+  "description": "Review React Native components for accessibility compliance when UI components are modified",
+  "trigger": {
+    "type": "file_save",
+    "patterns": [
+      "components/**/*.tsx",
+      "app/**/*.tsx",
+      "**/components/**/*.tsx"
+    ]
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "A React Native component has been modified. Please review it for accessibility compliance:\n\n1. **Screen Reader Support**: Check for proper accessibility labels, hints, and roles\n2. **Keyboard Navigation**: Ensure all interactive elements are keyboard accessible\n3. **Color Contrast**: Verify text has sufficient contrast ratios (WCAG AA standard)\n4. **Touch Targets**: Ensure interactive elements meet minimum size requirements (44x44 points)\n5. **Focus Management**: Check proper focus handling and indicators\n6. **Semantic Structure**: Verify proper heading hierarchy and semantic elements\n7. **Alternative Text**: Ensure images have appropriate alt text or are marked as decorative\n\nComponent file: {{file_path}}\n\nProvide specific recommendations for any accessibility issues found, including code examples for fixes. If the component is fully accessible, confirm compliance and highlight good practices used."
+    }
+  ],
+  "enabled": true
+}

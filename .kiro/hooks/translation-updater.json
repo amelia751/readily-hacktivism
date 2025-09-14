@@ -1,0 +1,20 @@
+{
+  "name": "Translation File Updater",
+  "description": "Update translation files when new text is added to components or when base language files are modified",
+  "trigger": {
+    "type": "file_save",
+    "patterns": [
+      "locales/en.json",
+      "i18n/**/*.json",
+      "app/**/*.tsx",
+      "components/**/*.tsx"
+    ]
+  },
+  "actions": [
+    {
+      "type": "agent_execution",
+      "prompt": "Translation-related files have been modified. Please:\n\n1. **If English translation file was modified**:\n   - Identify new or changed translation keys\n   - Update corresponding translation files for other languages (Spanish, French, German, Chinese, Japanese, etc.)\n   - Maintain consistent translation quality and cultural appropriateness\n   - Preserve existing translations that haven't changed\n\n2. **If component files were modified**:\n   - Scan for hardcoded text that should be internationalized\n   - Identify missing translation keys\n   - Suggest proper i18n implementation using react-i18next\n   - Check for proper pluralization and context handling\n\n3. **Quality Checks**:\n   - Ensure translation keys follow consistent naming conventions\n   - Verify all languages have the same key structure\n   - Check for missing translations in any language\n   - Validate JSON syntax in all translation files\n\nModified file: {{file_path}}\n\nFor new translations, provide contextual translations that are culturally appropriate for language learners. Focus on clear, educational language that matches the app's learning-focused tone."
+    }
+  ],
+  "enabled": true
+}

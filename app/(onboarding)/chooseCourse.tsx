@@ -15,7 +15,7 @@ const { width } = Dimensions.get('window');
 export default function ChooseCourse() {
   const router = useRouter();
   const posthog = usePostHog();
-  const [i18nReady, setI18nReady] = useState(false);
+
   const [step, setStep] = useState(0);
   const [nativeLang, setNativeLang] = useState('');
   const [learnLang, setLearnLang] = useState('');
@@ -33,18 +33,7 @@ export default function ChooseCourse() {
   }, [posthog]);
 
 
-  // Ensure i18n is ready before using translations
-  useEffect(() => {
-    const checkI18nReady = () => {
-      if (i18n.isInitialized) {
-        setI18nReady(true);
-      } else {
-        // Wait a bit more for i18n to initialize
-        setTimeout(checkI18nReady, 100);
-      }
-    };
-    checkI18nReady();
-  }, []);
+
 
 
   // Progress bar width
@@ -86,13 +75,13 @@ export default function ChooseCourse() {
               if (i18n.isInitialized) {
                 await i18n.changeLanguage(nativeLang);
               }
-              
+
               // Sync language to AsyncStorage for future loads
               await AsyncStorage.setItem('language', nativeLang);
-              
+
               if (user?.id) {
                 await new Promise(resolve => setTimeout(resolve, 500));
-                
+
                 await updateUserProfileMutation.mutateAsync({
                   userId: user.id,
                   updates: { current_instruct: nativeLang }
@@ -217,15 +206,15 @@ export default function ChooseCourse() {
           setError(null);
           try {
             if (!user?.id) throw new Error('No user logged in');
-            
+
             const levelIndex = LEVELS.findIndex((lvl: string) => lvl === level); // A1=0, ..., C2=5
-            
+
             await addCourseMutation.mutateAsync({
               uid: user.id,
               learn_lang: learnLang,
               level: levelIndex,
             });
-            
+
             // Track successful course selection
             posthog.capture('course_selected', {
               native_language: nativeLang,
@@ -242,8 +231,8 @@ export default function ChooseCourse() {
               level_index: levelIndex,
               course_completed: true,
             });
-            
-            router.replace('/(onboarding)/chatDemo');
+
+            router.replace('/(onboarding)/featureDemo');
           } catch (err: any) {
             setError(err.message || 'Failed to save course');
           }
